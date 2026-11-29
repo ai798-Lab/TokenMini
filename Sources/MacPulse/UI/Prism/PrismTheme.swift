@@ -37,7 +37,11 @@ struct PrismSurface: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: Prism.radius, style: .continuous)
         content
-            .background(hover ? Prism.panelHi : Prism.panel, in: shape)
+            .background {
+                shape
+                    .fill(hover ? Prism.panelHi : Prism.panel)
+                    .shadow(color: reduceTransparency ? .clear : .black.opacity(0.12), radius: 8, y: 3)
+            }
             .overlay {
                 shape.strokeBorder(Prism.line, lineWidth: 1)
                     .allowsHitTesting(false)
@@ -51,7 +55,6 @@ struct PrismSurface: ViewModifier {
             }
             .mouseSpotlight(color: reduceTransparency ? nil : accent, at: mouse,
                             radius: 150, intensity: 0.10, clip: shape)
-            .shadow(color: reduceTransparency ? .clear : .black.opacity(0.12), radius: 8, y: 3)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: hover)
             .trackingMouse($mouse)
     }

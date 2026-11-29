@@ -135,12 +135,12 @@ extension View {
                                    center: UnitPoint(x: at.x / max(geo.size.width, 1),
                                                      y: at.y / max(geo.size.height, 1)),
                                    startRadius: 0, endRadius: radius)
-                    .blendMode(.plusLighter)      // 叠加而非覆盖,不糊掉底下的读数
-                    .transition(.opacity)
                 }
+                .clipShape(clip)
+                .blendMode(.plusLighter)      // 叠加而非覆盖,不糊掉底下的读数
+                .transition(.opacity)
                 .allowsHitTesting(false)
             }
         }
-        .clipShape(clip)
     }
 }
