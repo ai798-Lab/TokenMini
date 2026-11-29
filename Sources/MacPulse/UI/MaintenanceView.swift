@@ -90,7 +90,8 @@ struct MaintenanceView: View {
                 Text(L10n.text("展开分类可逐项选择")).font(.caption).foregroundStyle(secondaryColor)
             }.disabled(cleanup.scanning || cleanup.cleaning)
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 14) {
+                // 仅 4 个清理分类，用普通 VStack 避免 macOS 26 上 LazyVStack 懒回收与卡片合成层叠加导致文字上下倒置。
+                VStack(alignment: .leading, spacing: 14) {
                     ForEach(cleanup.results) { result in
                         VStack(alignment: .leading, spacing: 7) {
                             Toggle(isOn: Binding(get: { cleanup.selected.contains(result.category) },
@@ -163,7 +164,7 @@ struct MaintenanceView: View {
                 .foregroundStyle(system.memory.pressure > 0 ? Color.orange : Color.green)
             Text(L10n.text("macOS 会自动管理缓存。需要腾出内存时，先保存工作，再退出不用的应用。以下按单个进程的常驻内存排序，浏览器等应用可能有多个进程。"))
                 .font(.callout).foregroundStyle(secondaryColor)
-            ScrollView { LazyVStack(spacing: 8) { ForEach(system.topProcessesByMemory) { process in
+            ScrollView { VStack(spacing: 8) { ForEach(system.topProcessesByMemory) { process in
                 HStack {
                     VStack(alignment: .leading) {
                         Text(process.name)
