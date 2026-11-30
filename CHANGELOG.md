@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.4 (29)
+
+- Fix upside-down text in the cleanup categories and memory process list in the maintenance panel on macOS 26.
+
 ## 0.15.3 (28)
 
 - Add official API pricing and 2x Fast multipliers for OpenAI GPT-6.2 (`gpt-6.2-sol`, `gpt-6.2-astra`, including >272K long-context scaling) and Anthropic Claude Fable 5.2 (`claude-fable-5-2` / `claude-fable-5.2`).
