@@ -1,7 +1,7 @@
 {
-  "version": "0.15.3",
-  "build": 28,
+  "version": "0.15.4",
+  "build": 29,
   "channel": "beta",
-  "download": "https://github.com/ai798-Lab/TokenMini/releases/download/v0.15.3/TokenMini-0.15.3.dmg",
-  "sha256": "1f675071aad23ad4e3aedc69fa06d6b91bff510f4a712737c949937ca1fa8c0f"
+  "download": "https://github.com/ai798-Lab/TokenMini/releases/download/v0.15.4/TokenMini-0.15.4.dmg",
+  "sha256": "3e8a1f30a9591913f6ad39258070a484088afa704b531813609487aaf0ee7dc7"
 }
