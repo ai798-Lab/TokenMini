@@ -106,6 +106,7 @@ final class CodingAgentUsageTests: XCTestCase {
         INSERT INTO local_runtime_token_usage VALUES (2, 'mvs_b', 'mavis', 'pi-agent', 't2', 'minimax/MiniMax-M2.7', \(now), 10, 5, 0, 0, 0, 0.25, NULL);
         INSERT INTO local_runtime_token_usage VALUES (3, 'mvs_a', 'mavis', 'pi-agent', 't3', 'minimax/MiniMax-M4', \(old), 1, 1, 0, 0, 0, 0.0, NULL);
         INSERT INTO local_runtime_token_usage VALUES (4, 'mvs_a', 'mavis', 'pi-agent', 't4', 'minimax/MiniMax-M4', \(now), 0, 0, 0, 0, 0, 0.0, NULL);
+        INSERT INTO local_runtime_token_usage VALUES (5, 'mvs_a', 'mavis', 'pi-agent', 't5', 'minimax/MiniMax-M4-unpublished', \(now), 3, 1, 0, 0, 0, 0.0, NULL);
         """, at: home.appendingPathComponent(".minimax/v2/sqlite/runtime-state.sqlite"))
         try execute("""
         CREATE TABLE token_usage (id INTEGER PRIMARY KEY, session_id TEXT, agent_name TEXT, framework_type TEXT, turn_id TEXT, model TEXT, ts INTEGER, input_tokens INTEGER, output_tokens INTEGER, reasoning_tokens INTEGER, cache_read_tokens INTEGER, cache_write_tokens INTEGER, cost_usd REAL, raw TEXT);
@@ -116,8 +117,8 @@ final class CodingAgentUsageTests: XCTestCase {
 
         let result = MiniMaxCodeScanner(home: home).scanAll(cutoff: cutoff)
         XCTAssertEqual(result.failures, 0)
-        XCTAssertEqual(result.records.count, 3, "超窗口与零用量行不计")
-        XCTAssertEqual(Set(result.records.map(\.id)).count, 3, "两个库的整数 id 相同也不能撞")
+        XCTAssertEqual(result.records.count, 4, "超窗口与零用量行不计")
+        XCTAssertEqual(Set(result.records.map(\.id)).count, 4, "两个库的整数 id 相同也不能撞")
 
         let m4 = try XCTUnwrap(result.records.first { $0.model == "minimax/MiniMax-M4" })
         XCTAssertEqual(m4.tool, .minimaxCode)
@@ -125,7 +126,11 @@ final class CodingAgentUsageTests: XCTestCase {
         XCTAssertEqual(m4.input, 100)
         XCTAssertEqual(m4.cacheRead, 300)
         XCTAssertNil(m4.costUSD, "运行时 0 费用是缺价格,不能当成权威的 0 元")
-        XCTAssertFalse(PricedEvent.from(m4.event).isPriced)
+
+        // 官方未公布的型号必须保持待定价:内置价格表是精确匹配,不会继承 M4 的价格。
+        let unpublished = try XCTUnwrap(result.records.first { $0.model == "minimax/MiniMax-M4-unpublished" })
+        XCTAssertNil(unpublished.costUSD)
+        XCTAssertFalse(PricedEvent.from(unpublished.event).isPriced)
 
         let m27 = try XCTUnwrap(result.records.first { $0.model == "minimax/MiniMax-M2.7" })
         XCTAssertEqual(m27.project, "MiniMax Code", "会话临时工作区不是项目目录")
