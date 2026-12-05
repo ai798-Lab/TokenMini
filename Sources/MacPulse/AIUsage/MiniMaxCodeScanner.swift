@@ -23,7 +23,12 @@ final class MiniMaxCodeScanner: @unchecked Sendable {
 
     static let fallbackProject = "MiniMax Code"
 
-    /// 时间过滤放在 Swift 侧:两个库的 ts 单位若不一致,SQL 里按毫秒过滤会静默漏算。
+    private static let timestampUnitBoundary: Int64 = 100_000_000_000
+    /// 两类账本都可能混用秒和毫秒。分开查询两个范围，可利用已有 ts 索引。
+    private static let recentUsage = """
+    WHERE (u.ts >= ?1 AND u.ts <= \(timestampUnitBoundary))
+       OR (u.ts > \(timestampUnitBoundary) AND u.ts >= ?2)
+    """
     private static let v2SQL = """
     SELECT u.id, u.session_id, u.model, u.ts, u.input_tokens, u.output_tokens,
            u.cache_read_tokens, u.cache_write_tokens, u.cost_usd,
@@ -31,7 +36,7 @@ final class MiniMaxCodeScanner: @unchecked Sendable {
     FROM local_runtime_token_usage u
     LEFT JOIN local_runtime_sessions s ON s.session_id = u.session_id
     LEFT JOIN local_runtime_projects p ON p.project_id = s.project_id
-    LIMIT 1000000
+    \(recentUsage)
     """
     private static let legacySQL = """
     SELECT u.id, u.session_id, u.model, u.ts, u.input_tokens, u.output_tokens,
@@ -39,7 +44,7 @@ final class MiniMaxCodeScanner: @unchecked Sendable {
            s.workspace_dir, NULL, NULL
     FROM token_usage u
     LEFT JOIN sessions s ON s.session_id = u.session_id
-    LIMIT 1000000
+    \(recentUsage)
     """
 
     private let home: URL
@@ -78,6 +83,9 @@ final class MiniMaxCodeScanner: @unchecked Sendable {
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, source.sql, -1, &statement, nil) == SQLITE_OK else { throw Failure.query }
         defer { sqlite3_finalize(statement) }
+        let seconds = cutoff.timeIntervalSince1970
+        guard sqlite3_bind_double(statement, 1, seconds) == SQLITE_OK,
+              sqlite3_bind_double(statement, 2, seconds * 1000) == SQLITE_OK else { throw Failure.query }
 
         var rows: [UsageRecord] = []
         var step = sqlite3_step(statement)
@@ -125,7 +133,7 @@ final class MiniMaxCodeScanner: @unchecked Sendable {
         guard sqlite3_column_type(statement, index) != SQLITE_NULL else { return nil }
         let value = sqlite3_column_double(statement, index)
         guard value.isFinite, value > 0 else { return nil }
-        return Date(timeIntervalSince1970: value > 100_000_000_000 ? value / 1000 : value)
+        return Date(timeIntervalSince1970: value > Double(timestampUnitBoundary) ? value / 1000 : value)
     }
 
     private static func project(sessionWorkspace: String?, projectWorkspace: String?, displayName: String?) -> String {

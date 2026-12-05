@@ -82,6 +82,22 @@ final class CodingAgentUsageTests: XCTestCase {
         XCTAssertEqual(scanner.scanAll(cutoff: cutoff).records.count, 3)
     }
 
+    func testOutOfRangeSequenceUsesFallbackIdentity() throws {
+        let home = makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let now = Int(Date().timeIntervalSince1970)
+        let line = #"{"type":"assistant/message","seq":1e30,"time":\#(now),"data":{"usage":{"inputTokens":1e30,"outputTokens":1e30,"cacheReadTokens":1e30,"cacheWriteTokens":1e30}}}"#
+        try write([line, line].joined(separator: "\n"),
+                  to: home.appendingPathComponent(".dsh/sessions/project/session-x/session.jsonl"))
+        let result = DeepSeekHarnessScanner(home: home).scanAll(cutoff: cutoff)
+        XCTAssertEqual(result.failures, 0)
+        XCTAssertEqual(result.records.count, 1)
+        let row = try XCTUnwrap(result.records.first)
+        XCTAssertFalse(row.id.contains("|seq:"))
+        XCTAssertEqual([row.input, row.output, row.cacheRead, row.cacheWrite],
+                       Array(repeating: UsageValueSanitizer.maxTokensPerEvent, count: 4))
+    }
+
     func testDeepSeekHarnessReportsUnreadableArchive() throws {
         let home = makeHome()
         defer { try? FileManager.default.removeItem(at: home) }
@@ -140,6 +156,27 @@ final class CodingAgentUsageTests: XCTestCase {
         let m3 = try XCTUnwrap(result.records.first { $0.model == "minimax/MiniMax-M3" })
         XCTAssertEqual(m3.project, "legacy")
         XCTAssertEqual(m3.costUSD, 0.5)
+    }
+
+    func testRecentUsageBeyondOneMillionHistoricalRows() throws {
+        let home = makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let boundary = 1_700_000_000
+        try execute("""
+        CREATE TABLE token_usage (id INTEGER PRIMARY KEY, session_id TEXT, model TEXT, ts INTEGER,
+            input_tokens INTEGER, output_tokens INTEGER, cache_read_tokens INTEGER,
+            cache_write_tokens INTEGER, cost_usd REAL);
+        CREATE TABLE sessions (session_id TEXT PRIMARY KEY, workspace_dir TEXT);
+        WITH RECURSIVE ids(n) AS (VALUES(1) UNION ALL SELECT n + 1 FROM ids WHERE n < 1000000)
+        INSERT INTO token_usage(id, ts) SELECT n, \(boundary - 1) FROM ids;
+        INSERT INTO token_usage(session_id, ts, input_tokens) VALUES
+            ('old-ms', \(boundary * 1000 - 1), 1),
+            ('seconds', \(boundary), 1),
+            ('millis', \(boundary * 1000), 1);
+        """, at: home.appendingPathComponent(".minimax/sqlite.db"))
+        let result = MiniMaxCodeScanner(home: home).scanAll(cutoff: Date(timeIntervalSince1970: Double(boundary)))
+        XCTAssertEqual(result.failures, 0)
+        XCTAssertEqual(result.records.map(\.session).sorted(), ["minimax:millis", "minimax:seconds"])
     }
 
     func testAdditionalScannerPublishesBothSources() throws {

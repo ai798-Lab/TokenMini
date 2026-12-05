@@ -200,8 +200,8 @@ final class DeepSeekHarnessScanner: @unchecked Sendable {
     /// 去重键优先用会话内唯一的 seq;同一会话里 token 数可以合法重复,不能只用计数。
     private static func identity(session: String, seq: Double?, when: Date,
                                  input: Int, output: Int, cacheRead: Int, cacheWrite: Int) -> String {
-        if let seq, seq.isFinite, seq == seq.rounded(), seq >= 0 {
-            return "\(session)|seq:\(Int(seq))"
+        if let seq, let number = Int(exactly: seq), number >= 0 {
+            return "\(session)|seq:\(number)"
         }
         return "\(session)|\(when.timeIntervalSince1970)|\(input)|\(output)|\(cacheRead)|\(cacheWrite)"
     }
