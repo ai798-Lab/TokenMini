@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Track DeepSeek Harness usage from local `~/.dsh/sessions` logs (v4 / v3 / unversioned formats, zstd streaming). Each `assistant/message` usage is counted once; duplicated stream and chunk snapshots are ignored, and reasoning tokens are not added on top of output.
+- Track MiniMax Code usage from the local read-only SQLite ledgers (`~/.minimax/v2/sqlite/runtime-state.sqlite` and the legacy `~/.minimax/sqlite.db`). A runtime `cost_usd` of 0 is treated as missing pricing, not as a $0 bill.
+- Add `DeepSeek Harness` and `MiniMax Code` to the tool filters and the data-source list. `MiniMax-M4` has no verified price yet, so its tokens are counted and the amount stays unpriced.
+
 ## 0.15.4 (29)
 
 - Fix upside-down text in the cleanup categories and memory process list in the maintenance panel on macOS 26.
