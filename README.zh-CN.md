@@ -30,7 +30,7 @@
 ![TokenMini 品牌主视觉](website/public/brand/hero.png)
 
 > [!IMPORTANT]
-> **TokenMini 0.15.4（Build 29）** 修复了 macOS 26 上维护面板的文字上下颠倒问题。清理分类和内存列表里的进程名称现在可以正常阅读。[下载已公证安装包](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.15.4)。
+> **TokenMini 0.15.5（Build 30）** 新增 DeepSeek Harness 和 MiniMax Code 的本地用量统计，支持按工具筛选，并按 MiniMax-M4 官方价格估算费用。[下载已公证安装包](https://download.tokenmini.cc/releases/v0.15.5/TokenMini-0.15.5.dmg)。
 
 ## 为什么是 TokenMini
 
