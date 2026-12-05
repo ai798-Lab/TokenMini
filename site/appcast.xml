@@ -4,27 +4,31 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>TokenMini</title>
         <item>
-            <title>0.15.4</title>
-            <pubDate>Mon, 30 Nov 2026 08:08:04 +0800</pubDate>
+            <title>0.15.5</title>
+            <pubDate>Sat, 05 Dec 2026 15:39:24 +0800</pubDate>
             <link>https://tokenmini.cc</link>
-            <sparkle:version>29</sparkle:version>
-            <sparkle:shortVersionString>0.15.4</sparkle:shortVersionString>
+            <sparkle:version>30</sparkle:version>
+            <sparkle:shortVersionString>0.15.5</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[# TokenMini 0.15.4
+            <description sparkle:format="markdown"><![CDATA[# TokenMini 0.15.5
 
-- 修复 macOS 26 上维护面板文字偶尔上下颠倒的问题，涉及清理分类和按内存占用排列的进程列表。
+- 用量面板新增 DeepSeek Harness 和 MiniMax Code，可按工具筛选。在 Mac 本地读取用量记录，同一条调用只计一次。
+- 新增 MiniMax-M4 费用估算。每百万 token 的输入、输出和缓存读取分别为 0.80、3.10 和 0.05 美元。MiniMax Code 有有效费用记录时优先使用该记录。
 
-Apple Silicon · macOS 14+ · Build 29
+Apple Silicon · macOS 14+ · Build 30
 
 ## English
 
-- Fix an issue on macOS 26 where text could appear upside down in the maintenance panel’s cleanup categories and memory process list.
+- Track DeepSeek Harness and MiniMax Code usage locally and filter the dashboard by tool. Duplicate records for the same call are counted once.
+- Estimate MiniMax-M4 costs at $0.80 for input, $3.10 for output and $0.05 for cache reads per million tokens. MiniMax Code uses the recorded cost when available.
+
+Apple Silicon · macOS 14+ · Build 30
 ]]></description>
-            <enclosure url="https://download.tokenmini.cc/releases/v0.15.4/TokenMini-0.15.4.dmg" length="6474953" type="application/octet-stream" sparkle:edSignature="VEY3ODazLfu5/wGzABgC7xZYATVyJ+soTxEQsVfH49R+chp/LHk+PuOE/s8LlG8Qf6C5lmUQUSZAwX+81OGSBQ=="></enclosure>
+            <enclosure url="https://download.tokenmini.cc/releases/v0.15.5/TokenMini-0.15.5.dmg" length="6517638" type="application/octet-stream" sparkle:edSignature="1ztVI67gRpoXjw1GnOT7eIhw6WwjHNvDIO98HjzRzmrdglybc3TrufU6030qRYFzaloSAiWazN7RY8wBol+qBw=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: wwssKDeVRAh8ZicAOlC7g5bN0Hg47/K57gtaQaONPIoY+GOMpC/kTg7m8t6PkZCBRnzVdL3/daiT+K5Yot/cDQ==
-length: 1574
+edSignature: hRsc4tXIh1UZ8FzIE96+Wg33ZHuyzDSevLFZU63T/MyZJD8x7ZcoNzp0Zs5UcK/D2BD1udrumC2eB8AogoCbCQ==
+length: 1985
 -->

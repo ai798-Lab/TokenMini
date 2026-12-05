@@ -30,7 +30,7 @@
 ![TokenMini brand](website/public/brand/hero.png)
 
 > [!IMPORTANT]
-> **TokenMini 0.15.4 (Build 29)** fixes upside-down text in the Maintenance panel on macOS 26. Cleanup categories and memory process names now display upright. [Download the notarized installer](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.15.4).
+> **TokenMini 0.15.5 (Build 30)** adds local usage tracking for DeepSeek Harness and MiniMax Code, plus official MiniMax-M4 rates for cost estimates. [Download the notarized installer](https://download.tokenmini.cc/releases/v0.15.5/TokenMini-0.15.5.dmg).
 
 ## Why TokenMini
 
