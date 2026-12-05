@@ -76,7 +76,7 @@ export default function Home() {
     <section className="install-section" id="download">
       <div className="shell">
         <div className="install-intro" data-reveal><p className="eyebrow">{t("小巧工具，清晰掌控。")}</p><h2>{t("现在，")}<br />{t("看个清楚。")}</h2><a className="install-arrow" data-analytics-entry="install_download" href={releaseUrl} aria-label={t("下载 TokenMini 安装包")}><ArrowUpRight strokeWidth={1} aria-hidden="true" /></a></div>
-        <div className="install-bottom" data-reveal><a className="button nav-download" data-analytics-entry="footer_download" href={releaseUrl}><Download size={19} aria-hidden="true" /> {t("免费下载 TokenMini")} v{publicVersion} <ArrowUpRight size={19} aria-hidden="true" /></a><p>TokenMini {publicVersion} {t("Public Beta · 原名 MacPulse")}<br />{t("Apple Silicon · macOS 14+ · 免费开源")}</p></div>
+        <div className="install-bottom" data-reveal><a className="button nav-download" data-analytics-entry="footer_download" href={releaseUrl}><Download size={19} aria-hidden="true" /> {t("免费下载 TokenMini")} v{publicVersion} <ArrowUpRight size={19} aria-hidden="true" /></a><p>TokenMini {publicVersion} {t("Public Beta")}<br />{t("Apple Silicon · macOS 14+ · 免费开源")}</p></div>
         <ol className="install-steps"><li><span>01</span><h3>{t("下载")}</h3><p>{t("从 GitHub Releases 下载 DMG 安装包。")}</p></li><li><span>02</span><h3>{t("拖入应用程序")}</h3><p>{t("将 TokenMini 拖入 Applications 后打开。")}</p></li><li><span>03</span><h3>{t("从菜单栏开始")}</h3><p>{t("选择主题和提醒偏好，本地读取你的用量。")}</p></li></ol>
         <p className="cost-note">{t("费用显示为 API 等价估算，不是订阅实际扣款。")}</p>
       </div>

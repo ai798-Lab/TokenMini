@@ -1,5 +1,5 @@
 #!/bin/zsh
-# 构建 MacPulse.app:SPM 编译 release 二进制 → 组装 .app bundle → ad-hoc 签名
+# 构建 TokenMini.app:SPM 编译 release 二进制 → 组装 .app bundle → ad-hoc 签名
 #
 # 注意:本机 CLT(Swift 6.0.3)安装损坏 —— 存在两个旧版本残留文件,
 # 会导致任何 swift build 失败。下面的 workaround 已在本机实测通过。
@@ -11,16 +11,16 @@ cd "$(dirname "$0")/.."
 PROJ_DIR="$(pwd)"
 
 APP_NAME="TokenMini"
-EXECUTABLE_NAME="MacPulse"
+EXECUTABLE_NAME="TokenMini"
 DISPLAY_NAME="TokenMini"
 BUNDLE_ID="com.liangheping.macpulse"
 BUILD_DIR=".build/release"
 APP_DIR="dist/${APP_NAME}.app"
-VERSION="${1:-0.15.5}"
-BUILD_NUMBER="${2:-30}"
-SITE_URL="${MACPULSE_SITE_URL:-https://tokenmini.cc}"
-UPDATE_FEED_URL="${MACPULSE_UPDATE_FEED_URL:-${SITE_URL}/appcast.xml}"
-SOURCE_URL="${MACPULSE_SOURCE_URL:-https://github.com/ai798-Lab/TokenMini}"
+VERSION="${1:-0.16.0}"
+BUILD_NUMBER="${2:-31}"
+SITE_URL="${TOKENMINI_SITE_URL:-${MACPULSE_SITE_URL:-https://tokenmini.cc}}"
+UPDATE_FEED_URL="${TOKENMINI_UPDATE_FEED_URL:-${MACPULSE_UPDATE_FEED_URL:-${SITE_URL}/appcast.xml}}"
+SOURCE_URL="${TOKENMINI_SOURCE_URL:-${MACPULSE_SOURCE_URL:-https://github.com/ai798-Lab/TokenMini}}"
 SPARKLE_KEY_FILE="Config/SparklePublicKey.txt"
 SPARKLE_FRAMEWORK_SOURCE=".build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
 
@@ -96,9 +96,9 @@ cat > "${APP_DIR}/Contents/Info.plist" << PLIST
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSHumanReadableCopyright</key><string>Copyright © 2026 Liang Heping · MIT License</string>
-    <key>MacPulseHomepageURL</key><string>${SITE_URL}</string>
-    <key>MacPulsePrivacyURL</key><string>${SITE_URL}/privacy</string>
-    <key>MacPulseSourceURL</key><string>${SOURCE_URL}</string>
+    <key>TokenMiniHomepageURL</key><string>${SITE_URL}</string>
+    <key>TokenMiniPrivacyURL</key><string>${SITE_URL}/privacy</string>
+    <key>TokenMiniSourceURL</key><string>${SOURCE_URL}</string>
     <key>SUFeedURL</key><string>${UPDATE_FEED_URL}</string>
     <key>SUEnableAutomaticChecks</key><false/>
     <key>SUAutomaticallyUpdate</key><false/>
@@ -109,7 +109,7 @@ cat > "${APP_DIR}/Contents/Info.plist" << PLIST
     <key>CFBundleURLTypes</key>
     <array><dict>
         <key>CFBundleURLName</key><string>${BUNDLE_ID}</string>
-        <key>CFBundleURLSchemes</key><array><string>macpulse</string><string>tokenmini</string></array>
+        <key>CFBundleURLSchemes</key><array><string>tokenmini</string><string>macpulse</string></array>
     </dict></array>
 </dict>
 </plist>
@@ -164,7 +164,7 @@ cp "Resources/Brand/HeaderMark.pdf" "Resources/Brand/MenuBarMark.pdf" "Resources
 
 cp "Resources/Prism/PrismCore.png" "${APP_DIR}/Contents/Resources/"
 
-ditto "${BUILD_DIR}/MacPulse_MacPulse.bundle" "${APP_DIR}/Contents/Resources/MacPulse_MacPulse.bundle"
+ditto "${BUILD_DIR}/TokenMini_TokenMini.bundle" "${APP_DIR}/Contents/Resources/TokenMini_TokenMini.bundle"
 ditto "Resources/ThirdParty" "${APP_DIR}/Contents/Resources/ThirdParty"
 mkdir -p "${APP_DIR}/Contents/Resources/Integrations"
 cp "Resources/Integrations/README.md" "Resources/Integrations/tokenmini_deepseek.py" "${APP_DIR}/Contents/Resources/Integrations/"

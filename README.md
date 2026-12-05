@@ -113,7 +113,7 @@ All app screenshots above were captured from the built macOS app with privacy mo
 3. Open the app and review the first-run privacy explanation before enabling optional features.
 
 > [!NOTE]
-> There is another macOS product using the `macpulse` Homebrew cask name. TokenMini does not currently publish a Homebrew install command, so use this repository's signed GitHub Release.
+> Install TokenMini from the signed release linked above.
 
 ## Privacy model
 

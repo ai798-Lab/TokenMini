@@ -34,6 +34,6 @@ jobs:
         run: ./scripts/build.sh
       - name: Verify bundle
         run: |
-          test "$(lipo -archs dist/TokenMini.app/Contents/MacOS/MacPulse)" = "arm64"
+          test "$(lipo -archs dist/TokenMini.app/Contents/MacOS/TokenMini)" = "arm64"
           codesign --verify --strict --deep --verbose=2 dist/TokenMini.app
           /usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' dist/TokenMini.app/Contents/Info.plist | grep '^14.0$'

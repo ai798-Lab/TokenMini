@@ -24,7 +24,7 @@ if args.initialize and not key_path.exists():
         f.write(key.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()))
 key = Ed25519PrivateKey.from_private_bytes(key_path.read_bytes())
 public = base64.b64encode(key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)).decode()
-source = ROOT / "Sources/MacPulse/AIUsage/CatalogPublicKey.swift"
+source = ROOT / "Sources/TokenMini/AIUsage/CatalogPublicKey.swift"
 expected = '// Public verification key. Private signing material is never bundled.\nenum CatalogPublicKey { static let value = "' + public + '" }\n'
 if source.exists() and source.read_text() != expected:
     raise SystemExit("Signing key does not match the client verification key; refusing key rotation.")

@@ -5,7 +5,7 @@
 #   3. App 专用密码(account.apple.com → 登录与安全 → App 专用密码 → 生成)
 set -euo pipefail
 
-echo "== MacPulse 公证凭据初始化 =="
+echo "== TokenMini 公证凭据初始化 =="
 read "APPLE_ID?Apple ID 邮箱: "
 read "TEAM_ID?Team ID(10 位): "
 read -s "APP_PW?App 专用密码(输入不回显): "
