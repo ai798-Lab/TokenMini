@@ -6,7 +6,7 @@ import Foundation
 enum PricingTable {
 
     /// 随排行榜日汇总一起上报，便于后台识别不同版本价格表造成的估值差异。
-    static let snapshotVersion = "2026-11-26"
+    static let snapshotVersion = "2026-12-05"
 
     // 计价热路径:每次 pricing(for:) 都做 normalize(多个正则)+ 前缀匹配,
     // 而 distinct 模型只有几十个。memo 把十几万次调用降到几十次实算。
@@ -190,6 +190,9 @@ enum PricingTable {
         "minimax-m2.7": ModelPricing(inputPerMTok: 0.3, outputPerMTok: 1.2, cacheWritePerMTok: 0.375, cacheReadPerMTok: 0.06),
         "minimax-m2.7-highspeed": ModelPricing(inputPerMTok: 0.6, outputPerMTok: 2.4, cacheWritePerMTok: 0.375, cacheReadPerMTok: 0.06),
         "minimax-m3": ModelPricing(inputPerMTok: 0.3, outputPerMTok: 1.2, cacheWritePerMTok: 0, cacheReadPerMTok: 0.06, fullRequestThreshold: 512000, fullRequestInputMultiplier: 2, fullRequestOutputMultiplier: 2),
+        // Verified 2026-12-05, official standard USD / MTok. 官方只公布缓存读取价,没有缓存写入价。
+        // https://platform.minimax.io/docs/pricing/overview
+        "minimax-m4": ModelPricing(inputPerMTok: 0.8, outputPerMTok: 3.1, cacheWritePerMTok: 0, cacheReadPerMTok: 0.05),
         "gemini-3.8-flash": ModelPricing(inputPerMTok: 0.75, outputPerMTok: 3.75, cacheWritePerMTok: 0, cacheReadPerMTok: 0.075),
         "gemini-3.7-flash": ModelPricing(inputPerMTok: 0.75, outputPerMTok: 3.75, cacheWritePerMTok: 0, cacheReadPerMTok: 0.075),
         "gemini-3.6-flash": ModelPricing(inputPerMTok: 0.75, outputPerMTok: 3.75, cacheWritePerMTok: 0, cacheReadPerMTok: 0.075),
@@ -380,3 +383,4 @@ enum PricingTable {
 // https://platform.minimax.io/subscribe/token-plan
 // https://ai.google.dev/gemini-api/docs/pricing
 // Sonnet 5 launch price became permanent. Gemini 3.6–3.8 Flash promo ends 2026-12-31.
+// MiniMax-M4 verified 2026-12-05: https://platform.minimax.io/docs/pricing/overview

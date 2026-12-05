@@ -5,6 +5,7 @@
 - Track DeepSeek Harness usage from local `~/.dsh/sessions` logs (v4 / v3 / unversioned formats, zstd streaming). Each `assistant/message` usage is counted once; duplicated stream and chunk snapshots are ignored, and reasoning tokens are not added on top of output.
 - Track MiniMax Code usage from the local read-only SQLite ledgers (`~/.minimax/v2/sqlite/runtime-state.sqlite` and the legacy `~/.minimax/sqlite.db`). A runtime `cost_usd` of 0 is treated as missing pricing, not as a $0 bill.
 - Add `DeepSeek Harness` and `MiniMax Code` to the tool filters and the data-source list.
+- Add official MiniMax-M4 pricing: $0.80 input, $3.10 output and $0.05 cache read per million tokens. No cache-write price is published, so cache writes are not charged.
 
 ## 0.15.4 (29)
 
