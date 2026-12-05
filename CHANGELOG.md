@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add official MiniMax-M4 pricing: $0.80 input, $3.10 output and $0.05 cache read per million tokens. No cache-write price is published, so cache writes are not charged.
+
 ## 0.15.4 (29)
 
 - Fix upside-down text in the cleanup categories and memory process list in the maintenance panel on macOS 26.
