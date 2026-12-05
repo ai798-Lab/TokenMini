@@ -30,6 +30,7 @@ enum ProjectName {
 
 enum ToolKind: String, Sendable, CaseIterable, Identifiable, Codable {
     case claude, codex, kimi, cursor, trae, traeWork, gemini, opencode, deepseekAPI
+    case deepseekHarness, minimaxCode
     case windsurf, copilot, cline, rooCode, kiloCode, qoder, workbuddy, antigravity, other
     var id: String { rawValue }
     var label: String {
@@ -43,6 +44,8 @@ enum ToolKind: String, Sendable, CaseIterable, Identifiable, Codable {
         case .gemini: return "Gemini CLI"
         case .opencode: return "OpenCode"
         case .deepseekAPI: return "DeepSeek API / Agent"
+        case .deepseekHarness: return "DeepSeek Harness"
+        case .minimaxCode: return "MiniMax Code"
         case .windsurf: return "Windsurf"
         case .copilot: return "GitHub Copilot"
         case .cline: return "Cline"
@@ -54,7 +57,7 @@ enum ToolKind: String, Sendable, CaseIterable, Identifiable, Codable {
         case .other: return L10n.text("其他工具")
         }
     }
-    var localScanner: Bool { [.claude, .codex, .kimi, .gemini, .opencode, .antigravity].contains(self) }
+    var localScanner: Bool { [.claude, .codex, .kimi, .gemini, .opencode, .antigravity, .deepseekHarness, .minimaxCode].contains(self) }
     init?(sourceApp: String) { self.init(rawValue: sourceApp) }
 }
 

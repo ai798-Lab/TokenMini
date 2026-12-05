@@ -21,10 +21,10 @@ Apple Silicon · macOS 14+ · Build 29
 
 - Fix an issue on macOS 26 where text could appear upside down in the maintenance panel’s cleanup categories and memory process list.
 ]]></description>
-            <enclosure url="https://github.com/ai798-Lab/TokenMini/releases/download/v0.15.4/TokenMini-0.15.4.dmg" length="6474953" type="application/octet-stream" sparkle:edSignature="VEY3ODazLfu5/wGzABgC7xZYATVyJ+soTxEQsVfH49R+chp/LHk+PuOE/s8LlG8Qf6C5lmUQUSZAwX+81OGSBQ=="></enclosure>
+            <enclosure url="https://download.tokenmini.cc/releases/v0.15.4/TokenMini-0.15.4.dmg" length="6474953" type="application/octet-stream" sparkle:edSignature="VEY3ODazLfu5/wGzABgC7xZYATVyJ+soTxEQsVfH49R+chp/LHk+PuOE/s8LlG8Qf6C5lmUQUSZAwX+81OGSBQ=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: BPbGByHMTh4V5VIr3R4TFp2TNWsTlXM92iYO2QFHDc9UvADt5Al3F4opQNneqG96sUej87K26mTlp9TSqCwyCg==
-length: 1592
+edSignature: wwssKDeVRAh8ZicAOlC7g5bN0Hg47/K57gtaQaONPIoY+GOMpC/kTg7m8t6PkZCBRnzVdL3/daiT+K5Yot/cDQ==
+length: 1574
 -->

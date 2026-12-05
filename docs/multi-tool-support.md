@@ -19,6 +19,8 @@
 | Claude Code、Codex | 本地会话自动扫描 | 60 秒自动更新 |
 | Kimi Code | 本地 wire.jsonl，新旧目录去重 | 60 秒自动更新；缺少模型标识时不猜价格 |
 | Gemini CLI | 本地 session JSON | 60 秒自动更新 |
+| DeepSeek Harness | 本地 ~/.dsh/sessions 会话（v4 / v3 / 无版本号，zstd 流式读） | 60 秒自动更新；只认 assistant/message 的 usage，stream chunk 与 assistant/chunk 重复快照不计 |
+| MiniMax Code | 本机 SQLite 用量账本（v2 运行时与旧运行时），只读 | 60 秒自动更新；运行时 0 费用视为缺价格，按待定价处理 |
 | OpenCode | 本地 SQLite，只读 | 60 秒自动更新 |
 | Cursor | 官方 CSV 导入 | 手动导入，重复记录去重 |
 | Trae Work CN | 可选的官方只读查询 | 点击同步近 30 天，保存会话汇总；不是后台持续同步 |

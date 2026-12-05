@@ -35,4 +35,16 @@ final class LatestModelPricingTests: XCTestCase {
         XCTAssertNil(PricingTable.pricing(for: "gpt-6-sol-unknown"))
         XCTAssertEqual(PricingTable.fastMultiplier(for: "claude-opus-4-80"), 1)
     }
+
+    func testMiniMaxM4OfficialRatesAndUnpublishedVariants() throws {
+        let p = try XCTUnwrap(PricingTable.pricing(for: "minimax/MiniMax-M4"))
+        XCTAssertEqual(p.inputPerMTok, 0.8)
+        XCTAssertEqual(p.outputPerMTok, 3.1)
+        XCTAssertEqual(p.cacheReadPerMTok, 0.05)
+        XCTAssertEqual(p.cacheWritePerMTok, 0, "官方未公布缓存写入价,不能凭空定价")
+        XCTAssertEqual(PricingTable.fastMultiplier(for: "minimax-m4"), 1)
+        // 官方没有公布的变体不能套用 M4 的价格。
+        XCTAssertNil(PricingTable.pricing(for: "minimax-m4-highspeed"))
+        XCTAssertNil(PricingTable.pricing(for: "minimax/MiniMax-M4.1"))
+    }
 }

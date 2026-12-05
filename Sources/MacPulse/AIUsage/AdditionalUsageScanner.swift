@@ -26,8 +26,14 @@ final class AdditionalUsageScanner: @unchecked Sendable {
     private static let hexTable: [UInt8] = Array("0123456789abcdef".utf8)
     private let home: URL
     private let apiScanner = APIUsageScanner()
+    private let harnessScanner: DeepSeekHarnessScanner
+    private let minimaxScanner: MiniMaxCodeScanner
     private var cache: [String: Cached] = [:]
-    init(home: URL = FileManager.default.homeDirectoryForCurrentUser) { self.home = home }
+    init(home: URL = FileManager.default.homeDirectoryForCurrentUser) {
+        self.home = home
+        harnessScanner = DeepSeekHarnessScanner(home: home)
+        minimaxScanner = MiniMaxCodeScanner(home: home)
+    }
 
     func scanAll() -> Result {
         let cutoff = Date().addingTimeInterval(-90 * 86400)
@@ -82,9 +88,20 @@ final class AdditionalUsageScanner: @unchecked Sendable {
         }
         cache = cache.filter { visited.contains($0.key) }
         do { records += try scanOpenCode(cutoff: cutoff) } catch { errors[.opencode, default: 0] += 1 }
+        // DeepSeek Harness 与 MiniMax Code 各自只读本机会话/账本,不读凭证,不外发内容。
+        let harness = harnessScanner.scanAll(cutoff: cutoff)
+        errors[.deepseekHarness, default: 0] += harness.failures
+        for row in harness.records where row.timestamp >= cutoff && seen.insert(row.id).inserted {
+            records.append(row)
+        }
+        let minimax = minimaxScanner.scanAll(cutoff: cutoff)
+        errors[.minimaxCode, default: 0] += minimax.failures
+        for row in minimax.records where row.timestamp >= cutoff && seen.insert(row.id).inserted {
+            records.append(row)
+        }
         do { records += try TraeUsageClient.cached(home: home).filter { $0.timestamp >= cutoff } }
         catch { errors[.traeWork, default: 0] += 1 }
-        var statuses: [ToolSourceStatus] = [ToolKind.kimi, .gemini, .opencode, .antigravity].map { tool in
+        var statuses: [ToolSourceStatus] = [ToolKind.kimi, .gemini, .opencode, .antigravity, .deepseekHarness, .minimaxCode].map { tool in
             let count = records.filter { $0.tool == tool }.count
             let detail = errors[tool, default: 0] > 0 ? L10n.text("部分记录读取失败（\(errors[tool]!) 处）") : count > 0 ? L10n.text("本地记录 · 自动更新") : L10n.text("近 90 天未发现可读取用量")
             return ToolSourceStatus(tool: tool, count: count, detail: detail)
