@@ -1,6 +1,7 @@
 "use client";
 
 import { useLanguage, LanguageSwitcher } from "../language";
+import { releaseUrl } from "../brand-config";
 import RankingsClient from "./rankings-client";
 import Link from "next/link";
 import Image from "next/image";
@@ -17,7 +18,7 @@ export default function RankingsPage() {
         </Link>
         <div className="nav-links">
           <Link href="/">{t("首页")}</Link>
-          <a href="https://github.com/ai798-Lab/TokenMini/releases/tag/v0.11.0">{t("下载")}</a>
+          <a href={releaseUrl}>{t("下载")}</a>
         </div>
       <LanguageSwitcher /></nav>
       <section className="rank-shell shell">
@@ -27,7 +28,7 @@ export default function RankingsPage() {
             <h1>{t("本周社区排行")}</h1>
             <p>{t("用户自愿登录后参与；只同步 Token 总量与 API 等价费用，不包含会话正文。")}</p>
           </div>
-          <a className="button secondary" href="https://github.com/ai798-Lab/TokenMini/releases/tag/v0.11.0"> {t("下载 TokenMini")} </a>
+          <a className="button secondary" href={releaseUrl}> {t("下载 TokenMini")} </a>
         </div>
         <RankingsClient />
       </section>
