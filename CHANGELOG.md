@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased · 0.16.0 (31)
+## 0.16.0 (31)
 
 - Hover over cost bars in the menu bar popover or dashboard to see the exact Token count, included cache reads and estimated cost for that period. Explore 90 days, six months or one year, and select a weekly bar to see its individual days.
 - Open Token activity in either the popover or dashboard to explore daily, weekly and cumulative calendar views. Select a day to inspect usage in 15-minute intervals on its local clock.
