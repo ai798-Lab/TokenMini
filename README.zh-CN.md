@@ -30,7 +30,7 @@
 ![TokenMini 品牌主视觉](website/public/brand/hero.png)
 
 > [!IMPORTANT]
-> **TokenMini 0.15.5（Build 30）** 新增 DeepSeek Harness 和 MiniMax Code 的本地用量统计，支持按工具筛选，并按 MiniMax-M4 官方价格估算费用。[下载已公证安装包](https://download.tokenmini.cc/releases/v0.15.5/TokenMini-0.15.5.dmg)。
+> **TokenMini 0.16.0（Build 31）** 在菜单栏浮窗和监控台，把鼠标移到费用柱上就能看 Token 用量。趋势最长可看一年，点活动日历里的某天可看每 15 分钟的消耗。[下载已公证安装包](https://download.tokenmini.cc/releases/v0.16.0/TokenMini-0.16.0.dmg)。
 
 ## 为什么是 TokenMini
 

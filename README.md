@@ -30,7 +30,7 @@
 ![TokenMini brand](website/public/brand/hero.png)
 
 > [!IMPORTANT]
-> **TokenMini 0.15.5 (Build 30)** adds local usage tracking for DeepSeek Harness and MiniMax Code, plus official MiniMax-M4 rates for cost estimates. [Download the notarized installer](https://download.tokenmini.cc/releases/v0.15.5/TokenMini-0.15.5.dmg).
+> **TokenMini 0.16.0 (Build 31)** shows token usage when you hover over a cost bar. Explore up to a year of history and select a day to see activity in 15-minute intervals, in the menu bar or dashboard. [Download the notarized installer](https://download.tokenmini.cc/releases/v0.16.0/TokenMini-0.16.0.dmg).
 
 ## Why TokenMini
 

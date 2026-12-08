@@ -4,29 +4,35 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>TokenMini</title>
         <item>
-            <title>0.14.1</title>
-            <pubDate>Thu, 24 Sep 2026 14:37:01 +0800</pubDate>
+            <title>0.16.0</title>
+            <pubDate>Wed, 09 Dec 2026 02:51:26 +0800</pubDate>
             <link>https://tokenmini.cc</link>
-            <sparkle:version>24</sparkle:version>
-            <sparkle:shortVersionString>0.14.1</sparkle:shortVersionString>
+            <sparkle:version>31</sparkle:version>
+            <sparkle:shortVersionString>0.16.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[# TokenMini 0.14.1 Public Beta
+            <description sparkle:format="markdown"><![CDATA[# TokenMini 0.16.0
 
-- 修复菜单栏短数值（如“1亿”）仍占用长数值宽度的问题，图标与数值按实际内容紧凑排列。
-- 补齐全主题紧凑更新提示：面板内显示“新版本可用”，展开后可滚动查看说明，“跳过此版本”和“下载更新”并排显示。
-- 保留多选筛选按钮整块可点击、统一 Prism 外观、完整中控台、多工具多模型筛选和签名模型目录更新。
-- 更新官网下载入口与签名更新清单；更新清单要求缓存重新验证。
-- 可选匿名产品统计仍默认关闭，未配置正式接收服务，不上传产品统计。
+- 在菜单栏浮窗和监控台，把鼠标移到费用柱上，就能同时看到该时段的 Token 数、缓存读取量和预估费用。
+- 趋势新增近 90 天、半年和 1 年。半年和一年按周汇总，点一周可看每天的用量。可见历史取决于本机保存的记录。
+- 两个入口都新增了 Token 活动日历。点选一天，可以按当地时间查看每 15 分钟的用量。
+- 监控台的费用、剩余额度、消耗速度和缓存复用率会随窗口等宽排开。窄窗口也能看全额度和环比说明。
 
-Apple Silicon · macOS 14+ · Build 24。费用是 API 等价估算，不是订阅实际扣款。
+Apple Silicon · macOS 14+ · Build 31
 
-Fixes excessive menu-bar spacing for short token values. Includes the existing in-panel update notice, release notes, download action and skip-version control. Preserves previous UI fixes and local-first features.
+## English
+
+- Hover over a cost bar in the menu bar panel or dashboard to see tokens, cache reads and estimated cost for the same period.
+- Explore the past 90 days, six months or one year. The two longest ranges show weekly totals. Select a week to see each day. Available history depends on the records stored on your Mac.
+- Open the Token activity calendar in either view. Select a day to see usage in 15-minute intervals in local time.
+- The dashboard's four summary cards now share the window width evenly. Remaining quota and cost comparisons stay readable in narrow windows.
+
+Apple Silicon · macOS 14+ · Build 31
 ]]></description>
-            <enclosure url="https://github.com/ai798-Lab/TokenMini/releases/download/v0.14.1/TokenMini-0.14.1.dmg" length="6189270" type="application/octet-stream" sparkle:edSignature="afF/Ki96QjN9SMJUQ71EpDjENoebnWmS6+lacp8w5GnT+2cmW5U/vFEK0CiuTqnowDwuTGXROMn3n9Pf6BlbBA=="></enclosure>
+            <enclosure url="https://download.tokenmini.cc/releases/v0.16.0/TokenMini-0.16.0.dmg" length="6608332" type="application/octet-stream" sparkle:edSignature="lqyCh75oaOdyN2IbE6Rqmq5SiTlwYHS2xigSbt1LMZ2zf22OsBVfFi35VIOpbn30W922zpTnUUlVF2t3vJM6Aw=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 3/2nJQWsfHrzuOJdG2D6oe32XJi19myTcLvbhifG8iW+OAkLb3ZQ0ssI1i0qPz7UGDXymghd3Uqb4C/c04VLCg==
-length: 2222
+edSignature: rj4jMVHHEQ8sfNfbdNYJIUmhZ3pyCXr+QtzUHG8+/MrfA9lXbOYbgVgOnumscoCpaDpoSESSyLjaFMaABkmiAw==
+length: 2471
 -->
