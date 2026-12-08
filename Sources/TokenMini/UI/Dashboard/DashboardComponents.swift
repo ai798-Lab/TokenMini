@@ -113,6 +113,8 @@ struct MetricTile: View {
         Group {
             if settings.isPrism { prismBody } else if settings.isLED { ledBody } else { plainBody }
         }
+        // All four metrics take an equal share of the row and align to its tallest detail.
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // LED 数字由 Canvas 绘制，VoiceOver 无法自行读取；整块磁贴统一提供语义值。
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
@@ -188,25 +190,33 @@ struct MetricTile: View {
 
     private func details(font: Font, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            if delta != nil || deltaContext != nil || deltaAbsolute != nil {
-                HStack(spacing: 5) {
-                    if let delta { DeltaChip(delta: delta) }
-                    if let deltaAbsolute {
-                        Text(deltaAbsolute).foregroundStyle(color)
+            if let delta {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 5) {
+                        deltaAmount(delta)
+                        if let deltaContext { Text(deltaContext) }
                     }
-                    if let deltaContext {
-                        Text(deltaContext).foregroundStyle(color)
+                    VStack(alignment: .leading, spacing: 3) {
+                        deltaAmount(delta)
+                        if let deltaContext { Text(deltaContext).fixedSize(horizontal: false, vertical: true) }
                     }
                 }
-                .font(font)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .font(font).foregroundStyle(color)
             }
             if let subtitle {
                 Text(subtitle)
                     .font(font)
                     .foregroundStyle(color)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func deltaAmount(_ delta: Double) -> some View {
+        HStack(spacing: 5) {
+            DeltaChip(delta: delta)
+            if let deltaAbsolute {
+                Text(deltaAbsolute).lineLimit(1).minimumScaleFactor(0.75)
             }
         }
     }

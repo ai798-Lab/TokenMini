@@ -471,7 +471,7 @@ private struct TokenCompositionCard: View {
 
 // MARK: - 概览卡
 
-private struct OverviewCards: View {
+struct OverviewCards: View {
     @EnvironmentObject var usage: UsageStore
     @EnvironmentObject var quota: QuotaStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -479,7 +479,7 @@ private struct OverviewCards: View {
 
     var body: some View {
         let o = usage.dashboard.overview
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 176), spacing: 16)], spacing: 16) {
+        HStack(alignment: .top, spacing: 16) {
             GlassCard {
                 MetricTile(title: L10n.text("API 等价预估"), value: settings.currencyStr(o.totalCostUSD),
                            delta: o.deltaPct,
@@ -502,6 +502,7 @@ private struct OverviewCards: View {
                            accent: settings.isLED ? LED.green : HUD.green)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.8),
                    value: o.totalCostUSD)
     }
@@ -517,14 +518,15 @@ private struct OverviewCards: View {
         if let w = quota.mostConstrained(now: now) {
             let used = w.effectiveUsed(now: now)
             let available = max(0, 100 - used)
-            MetricTile(title: L10n.text("额度状态"),
-                       value: L10n.text("\(w.tool.label) \(String(format: "%.0f", available))% 可用"),
+            let window = "\(w.tool.label) · \(w.kind.shortLabel)"
+            MetricTile(title: L10n.text("剩余额度"),
+                       value: (available / 100).formatted(.percent.precision(.fractionLength(0)).locale(AppLanguage.current.locale)),
                        subtitle: w.hasReset(now: now)
-                        ? L10n.text("\(w.kind.shortLabel) · 已重置，等待新快照")
-                        : L10n.text("\(w.kind.shortLabel) · \(QuotaFormat.duration(w.remaining(now: now))) 后重置"),
+                        ? L10n.text("\(window) · 已重置，等待新快照")
+                        : L10n.text("\(window) · \(QuotaFormat.duration(w.remaining(now: now))) 后重置"),
                        accent: quotaColor(used))
         } else {
-            MetricTile(title: L10n.text("额度状态"), value: L10n.text("暂不可用"),
+            MetricTile(title: L10n.text("剩余额度"), value: L10n.text("暂不可用"),
                        subtitle: L10n.text("等待 Claude / Codex 额度数据"))
         }
     }

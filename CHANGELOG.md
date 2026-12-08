@@ -5,6 +5,7 @@
 - Hover over cost bars in the menu bar popover or dashboard to see the exact Token count, included cache reads and estimated cost for that period. Explore 90 days, six months or one year, and select a weekly bar to see its individual days.
 - Open Token activity in either the popover or dashboard to explore daily, weekly and cumulative calendar views. Select a day to inspect usage in 15-minute intervals on its local clock.
 - Show the activity calendar on the popover overview. Compact the header, simplify section titles and make narrow layouts and dark panels easier to read.
+- Keep the four dashboard metrics in one evenly spaced row as the window resizes. Show the remaining quota as a percentage and wrap longer cost comparisons.
 - Use TokenMini throughout the app, source tree and project links. Existing installations keep their settings and update identity.
 
 ## 0.15.5 (30)

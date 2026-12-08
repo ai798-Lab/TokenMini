@@ -2646,7 +2646,7 @@
     "ar": "كل الأدوات"
   },
   "{0} 次调用": {
-    "en": "{0} calls",
+    "en": "Calls: {0}",
     "zh-Hant": "{0} 次呼叫",
     "ja": "{0} 回の呼び出し",
     "ko": "{0}회 호출",
@@ -2905,21 +2905,21 @@
     "ar": "غير محتسب ضمن حجم المعالجة الجديدة"
   },
   "共 {0} 次调用 · 缓存复用单列，因此不会再与输入/输出合计产生误解": {
-    "en": "{0} calls total · Cache reuse is shown separately to avoid confusion with input/output totals",
+    "en": "Total calls: {0} · Cache reuse is shown separately from input and output.",
     "zh-Hant": "共 {0} 次呼叫 · 快取重複使用另列，避免與輸入／輸出合計混淆",
     "ja": "合計 {0} 回の呼び出し · 入出力合計との混同を避けるため、キャッシュ再利用は別に表示します",
     "ko": "총 {0}회 호출 · 입력/출력 합계와 혼동되지 않도록 캐시 재사용은 별도 표시합니다",
     "ar": "إجمالي {0} استدعاء · تُعرض إعادة استخدام ذاكرة التخزين المؤقت منفصلة لتجنب الخلط مع مجموع الإدخال والإخراج"
   },
   "API 等价预估": {
-    "en": "Estimated API equivalent",
+    "en": "API cost estimate",
     "zh-Hant": "API 等價預估",
     "ja": "API 換算推計",
     "ko": "API 환산 추정",
     "ar": "تقدير مكافئ API"
   },
   "筛选范围 · {0} 次调用": {
-    "en": "Filtered range · {0} calls",
+    "en": "Calls in range: {0}",
     "zh-Hant": "篩選範圍 · {0} 次呼叫",
     "ja": "絞り込み範囲 · {0} 回の呼び出し",
     "ko": "필터 범위 · {0}회 호출",
@@ -2940,7 +2940,7 @@
     "ar": "الساعة الماضية · نافذة متحركة ثابتة المدة"
   },
   "输入缓存复用率": {
-    "en": "Input cache reuse rate",
+    "en": "Input cache reuse",
     "zh-Hant": "輸入快取重複使用率",
     "ja": "入力キャッシュ再利用率",
     "ko": "입력 캐시 재사용률",
