@@ -46,7 +46,7 @@ def key(raw):
     return out
 
 langs=['en','zh-Hant','ja','ko','ar']
-entries=json.loads((root/'Sources/MacPulse/Localization/Translations.json').read_text())
+entries=json.loads((root/'Sources/TokenMini/Localization/Translations.json').read_text())
 errors=[]
 pattern=re.compile(r'\{[0-9]+\}|%(?:[0-9]+\$)?[-+0#]*(?:[0-9]+)?(?:\.[0-9]+)?(?:ll|l|z)?[diuoxXfFeEgGcs@%]')
 for source,translations in entries.items():
@@ -55,7 +55,7 @@ for source,translations in entries.items():
         if not value:errors.append(f'{lang}: missing {source}')
         elif sorted(pattern.findall(source))!=sorted(pattern.findall(value)):errors.append(f'{lang}: placeholder mismatch: {source}')
 used=set()
-for p in (root/'Sources/MacPulse').rglob('*.swift'):
+for p in (root/'Sources/TokenMini').rglob('*.swift'):
     if 'Localization' in p.parts:continue
     s=p.read_text()
     for a,b,raw in tokens(s):

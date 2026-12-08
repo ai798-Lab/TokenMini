@@ -4,21 +4,21 @@
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:MAC监控器}",
-            "name": "Debug MacPulse",
-            "target": "MacPulse",
+            "cwd": "${workspaceFolder}",
+            "name": "Debug TokenMini",
+            "target": "TokenMini",
             "configuration": "debug",
-            "preLaunchTask": "swift: Build Debug MacPulse"
+            "preLaunchTask": "swift: Build Debug TokenMini"
         },
         {
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:MAC监控器}",
-            "name": "Release MacPulse",
-            "target": "MacPulse",
+            "cwd": "${workspaceFolder}",
+            "name": "Release TokenMini",
+            "target": "TokenMini",
             "configuration": "release",
-            "preLaunchTask": "swift: Build Release MacPulse"
+            "preLaunchTask": "swift: Build Release TokenMini"
         }
     ]
 }

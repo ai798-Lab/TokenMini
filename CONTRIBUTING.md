@@ -10,7 +10,7 @@
 
 ## 代码约定
 
-- 共享数据类型统一放在 `Sources/MacPulse/Models.swift`。
+- 共享数据类型统一放在 `Sources/TokenMini/Models.swift`。
 - `SystemMonitor` 与 `UsageStore` 的跨 tick 状态只能在各自串行队列访问。
 - 修改 `CleanupScanner` 必须覆盖危险路径、路径穿越与符号链接安全测试。
 - 不记录 OAuth token、会话正文或真实项目路径。

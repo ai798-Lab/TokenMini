@@ -19,6 +19,6 @@ for key, entry in source.items():
                 cacheRead=cost.get('cache_read', cost['input']))
     if all(type(n) in (int, float) and math.isfinite(n) and 0 <= n <= 1e6 for n in rate.values()):
         rates[key] = rate
-output = pathlib.Path(__file__).resolve().parents[1] / 'Sources/MacPulse/AIUsage/CommunityPrices.json'
+output = pathlib.Path(__file__).resolve().parents[1] / 'Sources/TokenMini/AIUsage/CommunityPrices.json'
 output.write_text(json.dumps(rates, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n')
 print(f'{len(rates)} entries written; {len(source)-len(rates)} skipped (tiers/invalid prices).')

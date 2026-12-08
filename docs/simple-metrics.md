@@ -1,6 +1,6 @@
 # 免费统计与迁移约定
 
-下载使用 GitHub Release asset 的 `download_count`。运行 `scripts/查看下载统计.command` 获取实时快照，输出保存在被 Git 忽略的 `dist/metrics/`，包括 HTML、JSON、CSV 和历史快照。统计只包含公开安装 DMG；TokenMini 和旧名 MacPulse 分开，校验文件、源码压缩包和调试符号不计入。下载次数无法推导人数或安装数。
+下载使用 GitHub Release asset 的 `download_count`。运行 `scripts/查看下载统计.command` 获取实时快照，输出保存在被 Git 忽略的 `dist/metrics/`，包括 HTML、JSON、CSV 和历史快照。统计只包含公开安装 DMG；TokenMini 和旧名 TokenMini 分开，校验文件、源码压缩包和调试符号不计入。下载次数无法推导人数或安装数。
 
 0.14.0 保留默认关闭、需明确同意的匿名产品统计客户端。正式接收服务尚未配置时，设置中禁用开关并说明原因，不发送统计，也不把缺失的日活/周活标为零。GitHub 不提供应用日活/周活；不要把仓库访问量当成应用活跃量。
 

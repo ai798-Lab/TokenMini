@@ -1,5 +1,5 @@
 #!/bin/zsh
-# MacPulse 官网分发版：构建 → 嵌套签名 → 公证 → DMG → Sparkle appcast。
+# TokenMini 官网分发版：构建 → 嵌套签名 → 公证 → DMG → Sparkle appcast。
 #
 # 用法:
 #   ./scripts/release.sh 0.10.0 3
@@ -11,13 +11,13 @@ cd "$(dirname "$0")/.."
 VERSION="${1:?用法: ./scripts/release.sh <版本,如 0.10.0> <递增构建号,如 3>}"
 BUILD_NUMBER="${2:?用法: ./scripts/release.sh <版本,如 0.10.0> <递增构建号,如 3>}"
 APP_NAME="TokenMini"
-EXECUTABLE_NAME="MacPulse"
+EXECUTABLE_NAME="TokenMini"
 APP_DIR="dist/${APP_NAME}.app"
 NOTARY_PROFILE="${NOTARY_PROFILE:-macpulse-notary}"
 SKIP_NOTARIZE="${SKIP_NOTARIZE:-0}"
 SKIP_APPCAST="${SKIP_APPCAST:-0}"
 GITHUB_REPOSITORY="${GITHUB_REPOSITORY:-ai798-Lab/TokenMini}"
-SITE_URL="${MACPULSE_SITE_URL:-https://tokenmini.cc}"
+SITE_URL="${TOKENMINI_SITE_URL:-${MACPULSE_SITE_URL:-https://tokenmini.cc}}"
 DMG_PATH="dist/${APP_NAME}-${VERSION}.dmg"
 CHECKSUM_PATH="${DMG_PATH}.sha256"
 PRIVATE_DIR="dist/private"
@@ -143,7 +143,8 @@ if [ "${SKIP_APPCAST}" != "1" ]; then
     rm -f "${UPDATES_DIR}/${APP_NAME}-${VERSION}.dmg" "${UPDATES_DIR}/${APP_NAME}-${VERSION}.md"
     cp "${DMG_PATH}" "${UPDATES_DIR}/"
     cp "${RELEASE_NOTES}" "${UPDATES_DIR}/${APP_NAME}-${VERSION}.md"
-    DOWNLOAD_PREFIX="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/"
+    DOWNLOAD_PREFIX="${TOKENMINI_DOWNLOAD_PREFIX:-https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/}"
+    DOWNLOAD_PREFIX="${DOWNLOAD_PREFIX%/}/"
     # Generate from this exact archive in a fresh directory. Reusing an old feed
     # can retain another build under the same immutable version download URL.
     APPCAST_STAGE="$(mktemp -d)"
@@ -160,8 +161,8 @@ if [ "${SKIP_APPCAST}" != "1" ]; then
     cp "${APPCAST_STAGE}/appcast.xml" "dist/appcast.xml"
     rm -rf "${APPCAST_STAGE}"
 
-    if ! grep -q "${DOWNLOAD_PREFIX}${APP_NAME}-${VERSION}.dmg" "dist/appcast.xml"; then
-        echo "错误:appcast 未指向不可变 GitHub Release 地址" >&2
+    if ! grep -Fq "${DOWNLOAD_PREFIX}${APP_NAME}-${VERSION}.dmg" "dist/appcast.xml"; then
+        echo "错误:appcast 未指向此版本的安装包地址" >&2
         exit 1
     fi
 else

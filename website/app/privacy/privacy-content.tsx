@@ -34,7 +34,7 @@ export default function PrivacyPage() {
         <header className="policy-heading">
           <p className="eyebrow">{t("隐私 · 2026-09-20")}</p>
           <h1>{t("隐私说明")}</h1>
-          <p>{t("TokenMini（原名 MacPulse）是本地优先的开源 macOS 应用。默认没有账号、产品分析、广告追踪或自动崩溃上报；只有主动使用 Google 登录后，才会加入社区排行榜并同步必要的每日汇总。")}</p>
+          <p>{t("TokenMini 是本地优先的开源 macOS 应用。默认没有账号、产品分析、广告追踪或自动崩溃上报；只有主动使用 Google 登录后，才会加入社区排行榜并同步必要的每日汇总。")}</p>
         </header>
 
         <section>

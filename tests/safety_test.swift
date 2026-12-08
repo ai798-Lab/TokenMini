@@ -1,6 +1,6 @@
 import Foundation
 
-// 兼容旧入口,但不再复制生产守卫逻辑:直接运行 @testable import MacPulse 的真实回归用例。
+// 兼容旧入口,但不再复制生产守卫逻辑:直接运行 @testable import TokenMini 的真实回归用例。
 let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 let task = Process()
 task.currentDirectoryURL = repo

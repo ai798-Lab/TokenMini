@@ -112,7 +112,7 @@ TokenMini 面向高频使用 AI 编程工具、同时又希望看清电脑状态
 3. 打开应用，先阅读首次启动隐私说明，再决定是否开启可选功能。
 
 > [!NOTE]
-> Homebrew 已有另一个 macOS 产品使用 `macpulse` cask 名称。本项目目前不提供 Homebrew 安装命令，请使用本仓库的已签名 GitHub Release。
+> 请从上方链接下载 TokenMini 的已签名安装包。
 
 ## 隐私模型
 

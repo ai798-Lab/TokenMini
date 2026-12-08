@@ -1,0 +1,272 @@
+import SwiftUI
+import Charts
+import AppKit
+
+extension DisplaySettings {
+    var historyInk: Color {
+        switch theme {
+        case .prism: Prism.silver
+        case .hud: HUD.text
+        case .led: LED.text
+        case .classic: .primary
+        }
+    }
+
+    var historySecondary: Color {
+        switch theme {
+        case .prism: Prism.secondary
+        case .hud: HUD.dim
+        case .led: LED.dim
+        case .classic: .secondary
+        }
+    }
+}
+
+enum HistoryText {
+    enum Stamp { case date, time }
+
+    static func stamp(_ date: Date, _ style: Stamp) -> String {
+        let format: Date.FormatString = style == .date ? "\(year: .defaultDigits)/\(month: .twoDigits)/\(day: .twoDigits)" : "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)"
+        return date.formatted(Date.VerbatimFormatStyle(format: format, timeZone: .current, calendar: .current))
+    }
+
+    static func hourRange(_ interval: DateInterval) -> String {
+        let cal = Calendar.current
+        let start = stamp(interval.start, .date) + " " + stamp(interval.start, .time)
+        let end = (cal.isDate(interval.start, inSameDayAs: interval.end) ? "" : stamp(interval.end, .date) + " ") + stamp(interval.end, .time)
+        if cal.timeZone.secondsFromGMT(for: interval.start) != cal.timeZone.secondsFromGMT(for: interval.end) {
+            return start + " " + (cal.timeZone.abbreviation(for: interval.start) ?? "") + " – " + end + " " + (cal.timeZone.abbreviation(for: interval.end) ?? "")
+        }
+        return start + " – " + end
+    }
+
+    static func title(_ point: TrendPoint) -> String {
+        guard let interval = point.interval else { return stamp(point.date, .date) }
+        switch point.unit {
+        case .hour: return hourRange(interval)
+        case .day: return stamp(point.date, .date)
+        case .week:
+            return stamp(interval.start, .date) + " – " + stamp(max(interval.start, interval.end.addingTimeInterval(-0.001)), .date)
+        }
+    }
+
+    static func exactTokens(_ tally: UsageTally) -> String {
+        tally.tokens.formatted(.number.locale(AppLanguage.current.locale)) + " Token"
+    }
+
+    @MainActor static func cost(_ tally: UsageTally, _ settings: DisplaySettings) -> String {
+        if tally.records == 0 { return L10n.text("无用量记录") }
+        if tally.unpriced == tally.records { return L10n.text("费用待定价") }
+        let amount = settings.currencyStr(tally.costUSD)
+        return tally.unpriced > 0 ? L10n.text("已定价部分 \(amount)") : L10n.text("等价成本 \(amount)")
+    }
+}
+
+// The hit target is the entire category band, including an empty day or an unpriced model.
+private struct PlotPointerReader: NSViewRepresentable {
+    let moved: (CGFloat?) -> Void
+
+    final class Reader: NSView {
+        var moved: ((CGFloat?) -> Void)?
+        private var monitor: Any?
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            stop()
+            guard window != nil else { return }
+            // A native scroll view can deliver wheel or drag events without a SwiftUI hover transition.
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .scrollWheel]) { [weak self] event in
+                if let self, event.window === window {
+                    let point = convert(event.locationInWindow, from: nil)
+                    moved?(visibleRect.contains(point) ? point.x : nil)
+                }
+                return event
+            }
+        }
+
+        func stop() {
+            if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }
+        }
+    }
+
+    func makeNSView(context: Context) -> Reader { Reader() }
+    func updateNSView(_ view: Reader, context: Context) { view.moved = moved }
+    static func dismantleNSView(_ view: Reader, coordinator: ()) { view.stop() }
+}
+
+struct UsagePlotOverlay: View {
+    let proxy: ChartProxy
+    let points: [TrendPoint]
+    @Binding var selected: String?
+    let accent: Color
+    var onSelect: (TrendPoint) -> Void = { _ in }
+    @ObservedObject private var settings = DisplaySettings.shared
+
+    var body: some View {
+        GeometryReader { geometry in
+            if let anchor = proxy.plotFrame {
+                let frame = geometry[anchor]
+                ZStack(alignment: .topLeading) {
+                    Rectangle().fill(.clear).contentShape(Rectangle())
+                        .background {
+                            PlotPointerReader { x in
+                                let key: String? = x.flatMap { proxy.value(atX: $0) }
+                                if selected != key { selected = key }
+                            }.allowsHitTesting(false)
+                        }
+                        .onContinuousHover { phase in
+                            switch phase {
+                            case .active(let location): selected = proxy.value(atX: location.x, as: String.self)
+                            case .ended: selected = nil
+                            }
+                        }
+                        .onTapGesture { location in
+                            guard let key: String = proxy.value(atX: location.x),
+                                  let point = points.first(where: { $0.label == key }) else { return }
+                            selected = key
+                            onSelect(point)
+                        }
+                        .accessibilityHidden(true)
+                    if let selected, let point = points.first(where: { $0.label == selected }),
+                       let x = proxy.position(forX: selected) {
+                        Rectangle().fill(accent.opacity(0.7)).frame(width: 1, height: frame.height)
+                            .offset(x: x).allowsHitTesting(false)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(HistoryText.title(point)).font(.caption2)
+                            if point.totals.records > 0 {
+                                Text(HistoryText.exactTokens(point.totals)).font(.caption.bold())
+                                    .lineLimit(1).minimumScaleFactor(0.8)
+                            }
+                            if point.totals.cacheRead > 0 { Text(L10n.text("其中缓存读 \(settings.tokens(point.totals.cacheRead))")).font(.caption2) }
+                            Text(HistoryText.cost(point.totals, settings)).font(.caption2)
+                        }
+                        .monospacedDigit().foregroundStyle(settings.historyInk)
+                        .padding(.horizontal, 7).padding(.vertical, 4)
+                        .background(settings.isDarkSkin ? AnyShapeStyle(Color(white: 0.13)) : AnyShapeStyle(.regularMaterial), in: RoundedRectangle(cornerRadius: 5))
+                        .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(accent.opacity(0.55)) }
+                        .frame(width: max(1, (x > frame.width / 2 ? x : frame.width - x) - 7),
+                               alignment: x > frame.width / 2 ? .trailing : .leading)
+                        .offset(x: x > frame.width / 2 ? 0 : x + 7, y: 3).allowsHitTesting(false)
+                    }
+                }
+                .frame(width: frame.width, height: frame.height)
+                .position(x: frame.midX, y: frame.midY)
+            }
+        }
+    }
+}
+
+struct CompactUsageHistoryView: View {
+    @EnvironmentObject private var usage: UsageStore
+    @ObservedObject private var settings = DisplaySettings.shared
+    @State private var range: UsageFilter.TimeRange = .last7Days
+    @State private var points: [TrendPoint] = []
+    @State private var weekKey: String?
+    let accent: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(L10n.text("等价成本趋势")).font(.system(size: 12, weight: .semibold)).foregroundStyle(settings.historyInk)
+                Spacer()
+                Menu {
+                    Picker(L10n.text("时间范围"), selection: $range) {
+                        ForEach(UsageFilter.TimeRange.historyPresets, id: \.self) { Text($0.label).tag($0) }
+                    }
+                } label: {
+                    Label(range.label, systemImage: "calendar").foregroundStyle(settings.historyInk)
+                }
+                .menuStyle(.borderlessButton).fixedSize().controlSize(.small).accessibilityLabel(L10n.text("时间范围") + " · " + range.label)
+            }
+            if usage.menuHistory.scannedAt == nil {
+                ProgressView(L10n.text("正在扫描本地会话…")).controlSize(.small).frame(maxWidth: .infinity, minHeight: 90)
+            } else {
+                if let week = points.first(where: { $0.label == weekKey }) {
+                    WeekUsageDetail(week: week, accent: accent) { weekKey = nil }
+                } else {
+                    DailyCostPlot(points: points, accent: accent) { if $0.unit == .week { weekKey = $0.label } }
+                    Text(points.first?.unit == .week ? L10n.text("点按周柱查看每天") : L10n.text("移到柱子查看 Token 和费用"))
+                        .font(.caption2).foregroundStyle(settings.historySecondary)
+                    if let first = usage.menuHistory.daily.keys.min(), let start = points.first?.date, first > start,
+                       range == .last90Days || range == .lastHalfYear || range == .lastYear {
+                        Text(L10n.text("最早可见记录 \(HistoryText.stamp(first, .date))")).font(.caption2).foregroundStyle(settings.historySecondary)
+                    }
+                }
+                Divider()
+                TokenActivityView(history: usage.menuHistory, range: range, accent: accent, compact: true)
+            }
+        }
+        .onChange(of: range, initial: true) { _, new in
+            weekKey = nil
+            points = usage.menuHistory.points(for: new)
+        }
+        .onChange(of: usage.menuHistory.scannedAt) { _, _ in points = usage.menuHistory.points(for: range) }
+    }
+}
+
+struct DailyCostPlot: View {
+    let points: [TrendPoint]
+    let accent: Color
+    var onSelect: (TrendPoint) -> Void = { _ in }
+    @State private var selected: String?
+    @ObservedObject private var settings = DisplaySettings.shared
+
+    var body: some View {
+        let domain = points.map(\.label)
+        let step = max(1, Int(ceil(Double(domain.count) / 7)))
+        let ticks = stride(from: 0, to: domain.count, by: step).map { domain[$0] }
+        Chart(points) { point in
+            BarMark(x: .value(L10n.text("日期"), point.label), y: .value(L10n.text("等价成本"), point.costUSD), width: .ratio(0.62))
+                .foregroundStyle(LinearGradient(colors: [accent, accent.opacity(0.3)], startPoint: .top, endPoint: .bottom))
+                .cornerRadius(2)
+                .accessibilityLabel(HistoryText.title(point))
+                .accessibilityValue(HistoryText.exactTokens(point.totals) + " · " + HistoryText.cost(point.totals, settings))
+            if point.costUSD == 0 && point.totals.records > 0 {
+                PointMark(x: .value(L10n.text("日期"), point.label), y: .value(L10n.text("等价成本"), 0))
+                    .symbolSize(15).foregroundStyle(accent)
+            }
+        }
+        .chartXScale(domain: domain)
+        .chartXAxis {
+            AxisMarks(values: ticks) { value in
+                if let label = value.as(String.self) { AxisValueLabel { Text(String(label.suffix(5))).font(.system(size: 9)).monospacedDigit().foregroundStyle(settings.historySecondary) } }
+            }
+        }
+        .chartYAxis {
+            AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
+                AxisGridLine().foregroundStyle(settings.historySecondary.opacity(0.16))
+                if let cost = value.as(Double.self) { AxisValueLabel { Text(settings.currencyCompact(cost)).font(.system(size: 9)).foregroundStyle(settings.historySecondary) } }
+            }
+        }
+        .chartOverlay { proxy in UsagePlotOverlay(proxy: proxy, points: points, selected: $selected, accent: accent, onSelect: onSelect) }
+        .frame(height: 90).transaction { $0.animation = nil }
+        .onChange(of: domain) { _, _ in selected = nil }
+    }
+}
+
+struct WeekUsageDetail: View {
+    let week: TrendPoint
+    let accent: Color
+    let dismiss: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(HistoryText.title(week)).font(.caption).monospacedDigit()
+                Spacer()
+                Button(action: dismiss) { Label(L10n.text("返回"), systemImage: "arrow.uturn.backward") }.controlSize(.small)
+            }
+            if let interval = week.interval {
+                let plan = BucketPlan(start: interval.start, end: interval.end, cal: .current, unit: .day)
+                let days = plan.emptyPoints().map { point in
+                    var day = point
+                    day.totals = week.daily[day.date] ?? UsageTally()
+                    return day
+                }
+                DailyCostPlot(points: days, accent: accent)
+            }
+        }
+    }
+}

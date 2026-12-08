@@ -40,7 +40,7 @@ def render(report):
     return f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TokenMini 下载统计</title><style>body{{font:16px/1.7 system-ui;margin:48px auto;padding:0 24px;max-width:960px;color:#172235;background:#f5f7fb}}h1{{margin-bottom:0}}.cards{{display:flex;gap:16px;flex-wrap:wrap;margin:28px 0}}.card{{padding:20px;background:white;border-radius:16px;flex:1;min-width:150px}}strong{{font-size:36px;display:block}}small,p{{color:#526078}}table{{width:100%;border-collapse:collapse;background:white}}td,th{{padding:12px;text-align:left;border-bottom:1px solid #eee}}.notice{{padding:20px;background:#fff5da;border-radius:12px}}</style>
 <h1>TokenMini 下载统计</h1><p>采集时间：{html.escape(report['observed_at'])} · 来源：GitHub Releases</p>
-<div class="cards"><div class="card">TokenMini 下载次数<strong>{report['tokenmini_downloads']}</strong></div><div class="card">旧版 MacPulse<strong>{report['legacy_downloads']}</strong></div><div class="card">全部安装包<strong>{report['total_downloads']}</strong></div></div>
+<div class="cards"><div class="card">TokenMini 下载次数<strong>{report['tokenmini_downloads']}</strong></div><div class="card">早期安装包<strong>{report['legacy_downloads']}</strong></div><div class="card">全部安装包<strong>{report['total_downloads']}</strong></div></div>
 <p>这些是累计下载次数，包含重复下载、升级及发布验收下载；不代表人数、安装数或活跃用户。校验文件和调试文件不计入。</p>
 <table><thead><tr><th>版本</th><th>安装包</th><th>下载次数</th></tr></thead><tbody>{rows}</tbody></table>
 <h2>日活 / 周活</h2><div class="notice">尚未接通正式活跃统计服务。这里不以 0 代替未知数据，也不从下载量估算活跃人数。接通后仅统计主动同意的匿名设备：日活按北京时间当天去重，周活按含当天的最近 7 天去重。</div>

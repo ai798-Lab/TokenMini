@@ -5,11 +5,11 @@ labels: ["bug", "needs triage"]
 body:
   - type: markdown
     attributes:
-      value: "Thanks for helping improve MacPulse. Remove usernames, project paths, tokens, credentials, and conversation content before submitting. / 感谢反馈，提交前请移除用户名、项目路径、token、凭证与会话内容。"
+      value: "Thanks for helping improve TokenMini. Remove usernames, project paths, tokens, credentials, and conversation content before submitting. / 感谢反馈，提交前请移除用户名、项目路径、token、凭证与会话内容。"
   - type: input
     id: version
     attributes:
-      label: MacPulse version and build / 版本与构建号
+      label: TokenMini version and build / 版本与构建号
       placeholder: "0.10.0 (3)"
     validations:
       required: true
