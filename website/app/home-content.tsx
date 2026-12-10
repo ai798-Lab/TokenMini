@@ -6,11 +6,11 @@ import Link from "next/link";
 import { ArrowUpRight, ArrowDown, Cpu, MemoryStick, Zap, Activity, ShieldCheck, GitBranch, Download, ArrowRight } from "lucide-react";
 import HeroMotion from "./hero-motion";
 import KineticShell from "./kinetic-shell";
-import { publicVersion, releaseUrl, sourceUrl } from "./brand-config";
+import { publicBuild, publicVersion, releaseUrl, sourceUrl } from "./brand-config";
 
 const getFeatures = (t: ReturnType<typeof useLanguage>["t"]) => [
-  { n: "01", icon: Activity, en: t("Token 用量分析"), title: t("每一枚，都有迹可循。"), copy: t("Claude Code 与 Codex，按工具、模型和项目看清 Token 构成。输入、输出、缓存，以及 API 等价费用，一目了然。"), tags: ["CLAUDE CODE", "CODEX", t("本地优先")] },
-  { n: "02", icon: Zap, en: t("额度感知"), title: t("尽兴投入，心中有数。"), copy: t("剩余额度、重置时间和接近上限的提醒，都在眼前。专注正在做的事，也知道下一次满血是什么时候。"), tags: [t("额度窗口"), t("重置倒计时"), t("按需提醒")] },
+  { n: "01", icon: Activity, en: t("Token 用量分析"), title: t("每一枚，都有迹可循。"), copy: t("按产品或模型查看输入、输出、缓存和费用。目录收录 114 款产品，其中 11 项支持读取本机记录，其余注明文件导入、官方接入或官网入口。"), tags: ["CLAUDE CODE", "CODEX", t("本地优先")] },
+  { n: "02", icon: Zap, en: t("额度感知"), title: t("尽兴投入，心中有数。"), copy: t("按账号查看服务商给出的余额、剩余额度和重置时间。多个模型共用一个套餐时，工作台会标明它们共享的额度。"), tags: [t("额度窗口"), t("重置倒计时"), t("按需提醒")] },
   { n: "03", icon: Cpu, en: t("系统脉搏"), title: t("你的 Mac，全程在线。"), copy: t("CPU、内存、网络与磁盘，实时尽在菜单栏。多套主题，自由切换。从 AI 消耗到机器状态，都能看见。"), tags: ["HUD", "LED", t("经典")] },
 ];
 
@@ -39,7 +39,7 @@ export default function Home() {
     </section>
 
     <div className="signal-ribbon" aria-label={t("每一枚 Token，都看得见")}><div className="signal-track" aria-hidden="true">{Array.from({length: 4}, (_, i) => <span key={i}>EVERY TOKEN. IN VIEW. <ArrowUpRight /> KNOW YOUR LIMITS. <ArrowUpRight /></span>)}</div></div>
-    <div className="compatibility shell"><p>Apple Silicon <span>·</span> macOS 14+ <span>·</span> {t("MIT 开源")}</p><p>{t("本地处理。主动加入排行后，仅同步每日汇总。")}</p></div>
+    <div className="compatibility shell"><p>Apple Silicon <span>·</span> macOS 14+ <span>·</span> {t("MIT 开源")}</p><p>{t("用量历史保存在这台 Mac 上。")}</p></div>
 
     <section className="first-look shell" id="features" aria-label={t("功能总览")}>
       <div className="section-heading" data-reveal><p className="eyebrow">{t("01 / 一眼看清")}</p><h2>{t("大模型的消耗，")}<br /><span>{t("不再是黑箱。")}</span></h2><p>{t("一眼看清，放手去做。")}<br />{t("把繁杂的数据，放进小小菜单栏。")}</p></div>
@@ -69,16 +69,16 @@ export default function Home() {
     </section>
 
     <section className="privacy-editorial shell">
-      <div className="privacy-title" data-reveal><p className="eyebrow">{t("03 / 默认本地处理 · 自愿加入排行")}</p><h2>{t("能力放开。")}<br /><span>{t("隐私守住。")}</span></h2><ShieldCheck size={58} strokeWidth={1.2} aria-hidden="true" /></div>
-      <div className="privacy-explanation" data-reveal><p className="privacy-lead">{t("你的会话，")}<br />{t("留在你的 Mac。")}</p><p>{t("本地监控默认不需要账号。TokenMini 读取本机的会话记录，在本地汇总用量；不会上传你的提示词或对话正文。")}</p><p>{t("TokenMini 默认定期从官网获取签名模型价格目录，不上传会话或用量。软件更新、Claude 额度和 Skill 安装会按功能需要联网；社区排行榜目前未开放。")}</p><Link className="text-link" data-analytics-entry="privacy_details" href="/privacy">{t("阅读完整隐私说明")} <ArrowRight size={19} aria-hidden="true" /></Link></div>
+      <div className="privacy-title" data-reveal><p className="eyebrow">{t("03 / 默认本地处理")}</p><h2>{t("能力放开。")}<br /><span>{t("隐私守住。")}</span></h2><ShieldCheck size={58} strokeWidth={1.2} aria-hidden="true" /></div>
+      <div className="privacy-explanation" data-reveal><p className="privacy-lead">{t("你的会话，")}<br />{t("留在你的 Mac。")}</p><p>{t("本地监控默认不需要账号。TokenMini 读取本机的会话记录，在本地汇总用量；不会上传你的提示词或对话正文。")}</p><p>{t("模型价格和软件更新来自官网。连接额度账户后，TokenMini 会查询你选定的服务商或读取指定文件。导入的用量和账单保存在本机。")}</p><Link className="text-link" data-analytics-entry="privacy_details" href="/privacy">{t("阅读完整隐私说明")} <ArrowRight size={19} aria-hidden="true" /></Link></div>
     </section>
 
     <section className="install-section" id="download">
       <div className="shell">
         <div className="install-intro" data-reveal><p className="eyebrow">{t("小巧工具，清晰掌控。")}</p><h2>{t("现在，")}<br />{t("看个清楚。")}</h2><a className="install-arrow" data-analytics-entry="install_download" href={releaseUrl} aria-label={t("下载 TokenMini 安装包")}><ArrowUpRight strokeWidth={1} aria-hidden="true" /></a></div>
-        <div className="install-bottom" data-reveal><a className="button nav-download" data-analytics-entry="footer_download" href={releaseUrl}><Download size={19} aria-hidden="true" /> {t("免费下载 TokenMini")} v{publicVersion} <ArrowUpRight size={19} aria-hidden="true" /></a><p>TokenMini {publicVersion} {t("Public Beta")}<br />{t("Apple Silicon · macOS 14+ · 免费开源")}</p></div>
-        <ol className="install-steps"><li><span>01</span><h3>{t("下载")}</h3><p>{t("从 GitHub Releases 下载 DMG 安装包。")}</p></li><li><span>02</span><h3>{t("拖入应用程序")}</h3><p>{t("将 TokenMini 拖入 Applications 后打开。")}</p></li><li><span>03</span><h3>{t("从菜单栏开始")}</h3><p>{t("选择主题和提醒偏好，本地读取你的用量。")}</p></li></ol>
-        <p className="cost-note">{t("费用显示为 API 等价估算，不是订阅实际扣款。")}</p>
+        <div className="install-bottom" data-reveal><a className="button nav-download" data-analytics-entry="footer_download" href={releaseUrl}><Download size={19} aria-hidden="true" /> {t("免费下载 TokenMini")} v{publicVersion} <ArrowUpRight size={19} aria-hidden="true" /></a><p>TokenMini {publicVersion} {t("Public Beta")} · Build {publicBuild}<br />{t("Apple Silicon · macOS 14+ · 免费开源")}</p></div>
+        <ol className="install-steps"><li><span>01</span><h3>{t("下载")}</h3><p>{t("点击下载按钮获取 DMG 安装包。")}</p></li><li><span>02</span><h3>{t("拖入应用程序")}</h3><p>{t("将 TokenMini 拖入 Applications 后打开。")}</p></li><li><span>03</span><h3>{t("从菜单栏开始")}</h3><p>{t("选择主题和提醒偏好，本地读取你的用量。")}</p></li></ol>
+        <p className="cost-note">{t("工作台分别标明官方账单扣费、来源报告的费用和按模型定价计算的估算。缺少依据的费用显示为未知。")}</p>
       </div>
     </section>
 

@@ -4982,5 +4982,1531 @@
     "ja": "キャッシュ読み取り {0}",
     "ko": "캐시 읽기 {0}",
     "ar": "منها قراءة الذاكرة المؤقتة {0}"
+  },
+  "产品": {
+    "en": "Product",
+    "zh-Hant": "產品",
+    "ja": "製品",
+    "ko": "제품",
+    "ar": "المنتج"
+  },
+  "费用按数据来源标注": {
+    "en": "Costs are labeled by source",
+    "zh-Hant": "費用按資料來源標示",
+    "ja": "費用はデータの出所別に表示されます",
+    "ko": "비용은 출처별로 표시됩니다",
+    "ar": "تُعرض التكاليف بحسب مصدرها"
+  },
+  "Token 用量": {
+    "en": "Token usage",
+    "zh-Hant": "Token 用量",
+    "ja": "トークン使用量",
+    "ko": "토큰 사용량",
+    "ar": "استهلاك الرموز"
+  },
+  "{0} 条用量记录": {
+    "en": "{0} usage records",
+    "zh-Hant": "{0} 筆用量記錄",
+    "ja": "使用記録 {0} 件",
+    "ko": "사용 기록 {0}건",
+    "ar": "{0} سجل استخدام"
+  },
+  "{0} / {1} 条记录提供 Token": {
+    "en": "{0} of {1} records report tokens",
+    "zh-Hant": "{0} / {1} 筆記錄提供 Token",
+    "ja": "{1} 件中 {0} 件にトークン数あり",
+    "ko": "기록 {1}건 중 {0}건에 토큰 수 있음",
+    "ar": "عدد السجلات التي تتضمن رموزًا {0} من {1}"
+  },
+  "已知实付": {
+    "en": "Billed amount",
+    "zh-Hant": "已知實付",
+    "ja": "確認済み請求額",
+    "ko": "확인된 청구액",
+    "ar": "المبلغ المفوتر المعروف"
+  },
+  "来自实际扣费记录": {
+    "en": "From billing records",
+    "zh-Hant": "來自實際扣費記錄",
+    "ja": "請求記録に基づく金額",
+    "ko": "실제 청구 기록 기준",
+    "ar": "من سجلات الفوترة الفعلية"
+  },
+  "另有来源报告 {0}": {
+    "en": "Source also reports {0}",
+    "zh-Hant": "另有來源回報 {0}",
+    "ja": "別途ツール報告額 {0}",
+    "ko": "도구가 별도로 보고한 금액 {0}",
+    "ar": "أبلغ المصدر أيضًا عن {0}"
+  },
+  "按已知模型价格计算": {
+    "en": "Based on known model rates",
+    "zh-Hant": "依已知模型價格計算",
+    "ja": "既知のモデル単価で算出",
+    "ko": "알려진 모델 단가 기준",
+    "ar": "محسوب بأسعار النماذج المعروفة"
+  },
+  "缓存读取 {0}": {
+    "en": "Cache reads {0}",
+    "zh-Hant": "快取讀取 {0}",
+    "ja": "キャッシュ読込 {0}",
+    "ko": "캐시 읽기 {0}",
+    "ar": "قراءة الذاكرة المؤقتة {0}"
+  },
+  "尚无已接入的用量": {
+    "en": "No usage data connected",
+    "zh-Hant": "尚無已接入的用量",
+    "ja": "使用データ未接続",
+    "ko": "연결된 사용 데이터 없음",
+    "ar": "لم تُربط بيانات استخدام بعد"
+  },
+  "本期无记录": {
+    "en": "No records in this period",
+    "zh-Hant": "本期無記錄",
+    "ja": "この期間の記録なし",
+    "ko": "이 기간에 기록 없음",
+    "ar": "لا توجد سجلات لهذه الفترة"
+  },
+  "显示全部 {0} 项": {
+    "en": "Show all {0}",
+    "zh-Hant": "顯示全部 {0} 項",
+    "ja": "全 {0} 件を表示",
+    "ko": "{0}개 모두 보기",
+    "ar": "عرض كل العناصر البالغ عددها {0}"
+  },
+  "实付 {0}": {
+    "en": "Billed {0}",
+    "zh-Hant": "實付 {0}",
+    "ja": "請求額 {0}",
+    "ko": "청구액 {0}",
+    "ar": "المبلغ المفوتر {0}"
+  },
+  "来源报告 {0}": {
+    "en": "Source reports {0}",
+    "zh-Hant": "來源回報 {0}",
+    "ja": "報告額 {0}",
+    "ko": "출처 보고액 {0}",
+    "ar": "المبلغ حسب المصدر {0}"
+  },
+  "估算 {0}": {
+    "en": "Estimated {0}",
+    "zh-Hant": "估算 {0}",
+    "ja": "推定 {0}",
+    "ko": "추정 {0}",
+    "ar": "التقدير {0}"
+  },
+  "费用待定": {
+    "en": "Cost unknown",
+    "zh-Hant": "費用待定",
+    "ja": "費用不明",
+    "ko": "비용 미확인",
+    "ar": "التكلفة غير معروفة"
+  },
+  "未披露模型": {
+    "en": "Undisclosed model",
+    "zh-Hant": "未揭露模型",
+    "ja": "モデル非開示",
+    "ko": "모델 미공개",
+    "ar": "نموذج غير معلن"
+  },
+  "用量工作台": {
+    "en": "Usage workbench",
+    "zh-Hant": "用量工作台",
+    "ja": "使用量ワークベンチ",
+    "ko": "사용량 워크벤치",
+    "ar": "لوحة الاستخدام"
+  },
+  "全部产品": {
+    "en": "All products",
+    "zh-Hant": "全部產品",
+    "ja": "すべての製品",
+    "ko": "모든 제품",
+    "ar": "كل المنتجات"
+  },
+  "按产品": {
+    "en": "By product",
+    "zh-Hant": "依產品",
+    "ja": "製品別",
+    "ko": "제품별",
+    "ar": "حسب المنتج"
+  },
+  "当前筛选没有可关联的产品额度": {
+    "en": "No product quota matches these filters",
+    "zh-Hant": "目前篩選沒有可關聯的產品額度",
+    "ja": "この条件に対応する製品枠はありません",
+    "ko": "이 조건에 해당하는 제품 한도가 없습니다",
+    "ar": "لا توجد حصة منتج تطابق عوامل التصفية"
+  },
+  "当前范围内没有产品用量，可从全部产品添加。": {
+    "en": "No product usage in this range. Add a product from All products.",
+    "zh-Hant": "目前範圍內沒有產品用量，可從「全部產品」新增。",
+    "ja": "この期間に製品の使用記録はありません。「すべての製品」から追加できます。",
+    "ko": "이 범위에 제품 사용량이 없습니다. 모든 제품에서 추가하세요.",
+    "ar": "لا يوجد استخدام في هذه الفترة. يمكنك إضافة منتج من قائمة كل المنتجات."
+  },
+  "当前范围内没有模型用量记录": {
+    "en": "No model usage records in this range",
+    "zh-Hant": "目前範圍內沒有模型用量記錄",
+    "ja": "この期間のモデル使用記録はありません",
+    "ko": "이 범위에 모델 사용 기록이 없습니다",
+    "ar": "لا توجد سجلات استخدام للنماذج في هذه الفترة"
+  },
+  "额度未提供": {
+    "en": "Quota unavailable",
+    "zh-Hant": "未提供額度",
+    "ja": "利用枠未提供",
+    "ko": "한도 미제공",
+    "ar": "الحصة غير متاحة"
+  },
+  "Token 未提供": {
+    "en": "Tokens not reported",
+    "zh-Hant": "未提供 Token",
+    "ja": "トークン数未提供",
+    "ko": "토큰 수 미제공",
+    "ar": "عدد الرموز غير متاح"
+  },
+  "仅汇总有金额的记录，含实付、来源报告和估算。": {
+    "en": "Includes only records with a billed, reported or estimated amount.",
+    "zh-Hant": "僅彙總有金額的記錄，含實付、來源回報與估算。",
+    "ja": "請求額、報告額、推定額のいずれかがある記録のみを集計します。",
+    "ko": "청구액, 출처 보고액 또는 추정액이 있는 기록만 합산합니다.",
+    "ar": "يشمل فقط السجلات ذات المبالغ المفوترة أو المبلغ عنها أو المقدرة."
+  },
+  "其余": {
+    "en": "Other",
+    "zh-Hant": "其餘",
+    "ja": "その他",
+    "ko": "기타",
+    "ar": "البقية"
+  },
+  "产品消耗趋势": {
+    "en": "Usage by product over time",
+    "zh-Hant": "產品消耗趨勢",
+    "ja": "製品別の使用量推移",
+    "ko": "제품별 사용 추이",
+    "ar": "اتجاه الاستخدام حسب المنتج"
+  },
+  "模型消耗趋势": {
+    "en": "Usage by model over time",
+    "zh-Hant": "模型消耗趨勢",
+    "ja": "モデル別の使用量推移",
+    "ko": "모델별 사용 추이",
+    "ar": "اتجاه الاستخدام حسب النموذج"
+  },
+  "费用": {
+    "en": "Cost",
+    "zh-Hant": "費用",
+    "ja": "費用",
+    "ko": "비용",
+    "ar": "التكلفة"
+  },
+  "当前范围没有可绘制的已知费用": {
+    "en": "No known costs to chart in this range",
+    "zh-Hant": "目前範圍沒有可繪製的已知費用",
+    "ja": "この期間に表示できる既知の費用はありません",
+    "ko": "이 기간에 표시할 알려진 비용이 없습니다",
+    "ar": "لا توجد تكاليف معروفة لرسمها في هذه الفترة"
+  },
+  "当前范围没有可绘制的消耗": {
+    "en": "No usage to chart in this range",
+    "zh-Hant": "目前範圍沒有可繪製的消耗",
+    "ja": "この期間に表示できる使用量はありません",
+    "ko": "이 기간에 표시할 사용량이 없습니다",
+    "ar": "لا توجد بيانات استخدام لرسمها في هذه الفترة"
+  },
+  "在本机读取支持的 AI 工具用量及你提供的计量文件。": {
+    "en": "Reads supported AI tools’ usage and metering files you provide on this Mac.",
+    "zh-Hant": "在本機讀取支援的 AI 工具用量及你提供的計量檔。",
+    "ja": "この Mac で対応する AI ツールの使用量と指定した計量ファイルを読み取ります。",
+    "ko": "이 Mac에서 지원되는 AI 도구의 사용량과 제공한 사용량 파일을 읽습니다.",
+    "ar": "يقرأ على جهاز Mac بيانات أدوات الذكاء الاصطناعي المدعومة وملفات القياس التي تقدمها."
+  },
+  "实际扣费、工具报告的费用和按模型价格计算的预估分别展示。": {
+    "en": "Shows billing records, tool-reported costs and estimates from model rates separately.",
+    "zh-Hant": "分別顯示實際扣費、工具回報的費用與依模型價格計算的預估。",
+    "ja": "実際の請求額、ツールの報告額、モデル単価による推定額を個別に表示します。",
+    "ko": "실제 청구액, 도구가 보고한 비용, 모델 단가로 계산한 추정액을 각각 표시합니다.",
+    "ar": "يعرض المبالغ المفوترة وتكاليف الأدوات والتقديرات المبنية على أسعار النماذج كلًّا على حدة."
+  },
+  "按本月至今日的日均已知费用外推整月": {
+    "en": "Projects this month from known average daily costs to date",
+    "zh-Hant": "依本月至今日的每日平均已知費用推算整月",
+    "ja": "今月の既知の一日平均費用から月額を予測",
+    "ko": "이번 달 현재까지 확인된 일평균 비용으로 월 비용 예상",
+    "ar": "تقدير شهري من متوسط التكاليف اليومية المعروفة حتى اليوم"
+  },
+  "已知费用{0}{1}": {
+    "en": "Known costs {1} {0}",
+    "zh-Hant": "已知費用{0}{1}",
+    "ja": "既知の費用は{0}{1}",
+    "ko": "확인된 비용 {0} {1}",
+    "ar": "التكلفة المعروفة {1} {0}"
+  },
+  "本时段已知费用为 {0}，暂无可比上一周期": {
+    "en": "Known costs for this period are {0}. No comparable previous period.",
+    "zh-Hant": "本時段已知費用為 {0}，尚無可比較的上一週期",
+    "ja": "この期間の既知の費用は {0}。比較可能な前期間はありません。",
+    "ko": "이 기간에 확인된 비용은 {0}이며 비교할 이전 기간이 없습니다.",
+    "ar": "تبلغ التكاليف المعروفة لهذه الفترة {0}. لا توجد فترة سابقة مماثلة."
+  },
+  "已知费用趋势": {
+    "en": "Known cost trend",
+    "zh-Hant": "已知費用趨勢",
+    "ja": "既知の費用の推移",
+    "ko": "확인된 비용 추이",
+    "ar": "اتجاه التكاليف المعروفة"
+  },
+  "已知费用 {0}": {
+    "en": "Known cost {0}",
+    "zh-Hant": "已知費用 {0}",
+    "ja": "既知の費用 {0}",
+    "ko": "확인된 비용 {0}",
+    "ar": "التكلفة المعروفة {0}"
+  },
+  "未拆分费用": {
+    "en": "Unallocated cost",
+    "zh-Hant": "未拆分費用",
+    "ja": "内訳不明の費用",
+    "ko": "미분류 비용",
+    "ar": "تكلفة غير مفصلة"
+  },
+  "DeepSeek 对话": {
+    "en": "DeepSeek Chat",
+    "zh-Hant": "DeepSeek 對話",
+    "ja": "DeepSeek チャット",
+    "ko": "DeepSeek 대화",
+    "ar": "محادثة DeepSeek"
+  },
+  "Grok 对话": {
+    "en": "Grok Chat",
+    "zh-Hant": "Grok 對話",
+    "ja": "Grok チャット",
+    "ko": "Grok 대화",
+    "ar": "محادثة Grok"
+  },
+  "Kimi 对话": {
+    "en": "Kimi Chat",
+    "zh-Hant": "Kimi 對話",
+    "ja": "Kimi チャット",
+    "ko": "Kimi 대화",
+    "ar": "محادثة Kimi"
+  },
+  "Kimi 开放平台": {
+    "en": "Kimi API Platform",
+    "zh-Hant": "Kimi 開放平台",
+    "ja": "Kimi API プラットフォーム",
+    "ko": "Kimi API 플랫폼",
+    "ar": "منصة Kimi API"
+  },
+  "MiniMax 开放平台": {
+    "en": "MiniMax API Platform",
+    "zh-Hant": "MiniMax 開放平台",
+    "ja": "MiniMax API プラットフォーム",
+    "ko": "MiniMax API 플랫폼",
+    "ar": "منصة MiniMax API"
+  },
+  "TRAE Work / SOLO 国际版": {
+    "en": "TRAE Work / SOLO International",
+    "zh-Hant": "TRAE Work / SOLO 國際版",
+    "ja": "TRAE Work / SOLO 国際版",
+    "ko": "TRAE Work / SOLO 글로벌 버전",
+    "ar": "TRAE Work / SOLO الدولي"
+  },
+  "TRAE 中国版": {
+    "en": "TRAE China",
+    "zh-Hant": "TRAE 中國版",
+    "ja": "TRAE 中国版",
+    "ko": "TRAE 중국 버전",
+    "ar": "TRAE إصدار الصين"
+  },
+  "TRAE 国际版": {
+    "en": "TRAE International",
+    "zh-Hant": "TRAE 國際版",
+    "ja": "TRAE 国際版",
+    "ko": "TRAE 글로벌 버전",
+    "ar": "TRAE الإصدار الدولي"
+  },
+  "TRAE（未区分版本）": {
+    "en": "TRAE (unspecified edition)",
+    "zh-Hant": "TRAE（未區分版本）",
+    "ja": "TRAE（エディション未指定）",
+    "ko": "TRAE (버전 미지정)",
+    "ar": "TRAE (إصدار غير محدد)"
+  },
+  "TokenMini 尚未接入此产品的 Token 计量。可前往官网查看账号提供的用量或订阅权益。": {
+    "en": "TokenMini does not yet track tokens for this product. Visit the official site to see the usage or subscription benefits available for your account.",
+    "zh-Hant": "TokenMini 尚未接入此產品的 Token 計量。可前往官網查看帳號提供的用量或訂閱權益。",
+    "ja": "この製品のトークン使用量はまだ TokenMini で取得できません。アカウントの使用量や契約内容は公式サイトで確認できます。",
+    "ko": "TokenMini는 아직 이 제품의 토큰 사용량을 수집하지 않습니다. 공식 사이트에서 계정 사용량이나 구독 혜택을 확인할 수 있습니다.",
+    "ar": "لا يتتبّع TokenMini استهلاك الرموز لهذا المنتج حالياً. تفضّل بزيارة الموقع الرسمي للاطلاع على الاستخدام أو مزايا الاشتراك المتاحة لحسابك."
+  },
+  "{0} 个产品": {
+    "en": "{0} products",
+    "zh-Hant": "{0} 個產品",
+    "ja": "製品 {0} 件",
+    "ko": "제품 {0}개",
+    "ar": "{0} من المنتجات"
+  },
+  "产品目录": {
+    "en": "Product directory",
+    "zh-Hant": "產品目錄",
+    "ja": "製品ディレクトリ",
+    "ko": "제품 목록",
+    "ar": "دليل المنتجات"
+  },
+  "仅官网查看": {
+    "en": "Official site only",
+    "zh-Hant": "僅官網查看",
+    "ja": "公式サイトで確認",
+    "ko": "공식 사이트에서 확인",
+    "ar": "الموقع الرسمي فقط"
+  },
+  "从我的产品移除 {0}": {
+    "en": "Remove {0} from My products",
+    "zh-Hant": "從我的產品移除 {0}",
+    "ja": "「マイ製品」から {0} を削除",
+    "ko": "내 제품에서 {0} 제거",
+    "ar": "إزالة {0} من منتجاتي"
+  },
+  "全部地区": {
+    "en": "All regions",
+    "zh-Hant": "全部地區",
+    "ja": "すべての地域",
+    "ko": "모든 지역",
+    "ar": "كل المناطق"
+  },
+  "全部类别": {
+    "en": "All categories",
+    "zh-Hant": "全部類別",
+    "ja": "すべてのカテゴリ",
+    "ko": "모든 분류",
+    "ar": "كل الفئات"
+  },
+  "其他": {
+    "en": "Other",
+    "zh-Hant": "其他",
+    "ja": "その他",
+    "ko": "기타",
+    "ar": "أخرى"
+  },
+  "办公与知识": {
+    "en": "Office and knowledge",
+    "zh-Hant": "辦公與知識",
+    "ja": "オフィス・ナレッジ",
+    "ko": "업무 및 지식 관리",
+    "ar": "المكتب والمعرفة"
+  },
+  "加入": {
+    "en": "Add",
+    "zh-Hant": "加入",
+    "ja": "追加",
+    "ko": "추가",
+    "ar": "إضافة"
+  },
+  "加入「我的产品」后，即使本期没有用量，也能在看板上找到它。": {
+    "en": "Add a product to My products to keep it on the dashboard, even in periods with no usage.",
+    "zh-Hant": "加入「我的產品」後，即使本期沒有用量，也能在看板上找到它。",
+    "ja": "「マイ製品」に追加すると、選択期間の使用量がなくてもダッシュボードに表示されます。",
+    "ko": "내 제품에 추가하면 해당 기간에 사용량이 없어도 대시보드에서 찾을 수 있습니다.",
+    "ar": "أضف المنتج إلى «منتجاتي» ليبقى ظاهراً في لوحة المعلومات حتى في الفترات التي لم تستخدمه فيها."
+  },
+  "千问": {
+    "en": "Qwen",
+    "zh-Hant": "千問",
+    "ja": "Qwen",
+    "ko": "Qwen",
+    "ar": "Qwen"
+  },
+  "千问办公": {
+    "en": "QwenWork",
+    "zh-Hant": "千問辦公",
+    "ja": "QwenWork",
+    "ko": "QwenWork",
+    "ar": "QwenWork"
+  },
+  "华为云 MaaS": {
+    "en": "Huawei Cloud MaaS",
+    "zh-Hant": "華為雲 MaaS",
+    "ja": "Huawei Cloud MaaS",
+    "ko": "Huawei Cloud MaaS",
+    "ar": "Huawei Cloud MaaS"
+  },
+  "华为码道": {
+    "en": "Huawei CodeArts",
+    "zh-Hant": "華為碼道",
+    "ja": "Huawei CodeArts",
+    "ko": "Huawei CodeArts",
+    "ar": "Huawei CodeArts"
+  },
+  "即梦 AI": {
+    "en": "Jimeng AI",
+    "zh-Hant": "即夢 AI",
+    "ja": "Jimeng AI",
+    "ko": "Jimeng AI",
+    "ar": "Jimeng AI"
+  },
+  "可灵 AI": {
+    "en": "Kling AI",
+    "zh-Hant": "可靈 AI",
+    "ja": "Kling AI",
+    "ko": "Kling AI",
+    "ar": "Kling AI"
+  },
+  "国内产品": {
+    "en": "Chinese products",
+    "zh-Hant": "中國產品",
+    "ja": "中国の製品",
+    "ko": "중국 제품",
+    "ar": "منتجات صينية"
+  },
+  "国际产品": {
+    "en": "International products",
+    "zh-Hant": "國際產品",
+    "ja": "海外の製品",
+    "ko": "글로벌 제품",
+    "ar": "منتجات دولية"
+  },
+  "图像、视频与音频": {
+    "en": "Image, video and audio",
+    "zh-Hant": "圖像、影片與音訊",
+    "ja": "画像・動画・音声",
+    "ko": "이미지, 동영상 및 오디오",
+    "ar": "الصور والفيديو والصوت"
+  },
+  "在本机使用产品后，TokenMini 自动读取记录中的 Token 计量。": {
+    "en": "After you use the product on this Mac, TokenMini automatically reads the token counts in its local records.",
+    "zh-Hant": "在本機使用產品後，TokenMini 會自動讀取記錄中的 Token 計量。",
+    "ja": "この Mac で製品を使用すると、TokenMini がローカル記録からトークン数を自動的に読み取ります。",
+    "ko": "이 Mac에서 제품을 사용하면 TokenMini가 로컬 기록에서 토큰 수를 자동으로 읽습니다.",
+    "ar": "بعد استخدام المنتج على جهاز Mac هذا، يقرأ TokenMini أعداد الرموز من سجلاته المحلية تلقائياً."
+  },
+  "对话助手": {
+    "en": "Chat assistants",
+    "zh-Hant": "對話助理",
+    "ja": "チャットアシスタント",
+    "ko": "대화 도우미",
+    "ar": "مساعدات المحادثة"
+  },
+  "导入 {0} 用量": {
+    "en": "Import usage for {0}",
+    "zh-Hant": "匯入 {0} 用量",
+    "ja": "{0} の使用量を読み込む",
+    "ko": "{0} 사용량 가져오기",
+    "ar": "استيراد استخدام {0}"
+  },
+  "将 {0} 加入我的产品": {
+    "en": "Add {0} to My products",
+    "zh-Hant": "將 {0} 加入我的產品",
+    "ja": "{0} を「マイ製品」に追加",
+    "ko": "내 제품에 {0} 추가",
+    "ar": "إضافة {0} إلى منتجاتي"
+  },
+  "手动同步或导入": {
+    "en": "Manual sync or import",
+    "zh-Hant": "手動同步或匯入",
+    "ja": "手動同期または読み込み",
+    "ko": "수동 동기화 또는 가져오기",
+    "ar": "مزامنة يدوية أو استيراد"
+  },
+  "打开 {0} 官网": {
+    "en": "Open the official site for {0}",
+    "zh-Hant": "開啟 {0} 官網",
+    "ja": "{0} の公式サイトを開く",
+    "ko": "{0} 공식 사이트 열기",
+    "ar": "فتح الموقع الرسمي لـ {0}"
+  },
+  "打开产品用量目录": {
+    "en": "Open product usage folder",
+    "zh-Hant": "開啟產品用量資料夾",
+    "ja": "製品使用量フォルダを開く",
+    "ko": "제품 사용량 폴더 열기",
+    "ar": "فتح مجلد استخدام المنتجات"
+  },
+  "扣子": {
+    "en": "Coze",
+    "zh-Hant": "扣子",
+    "ja": "Coze",
+    "ko": "Coze",
+    "ar": "Coze"
+  },
+  "授权后可手动查询 TRAE Work 中国版的官方用量并保存在本机，也可导入已有记录。": {
+    "en": "After granting access, you can manually fetch official usage for TRAE Work China and save it on this Mac. You can also import existing records.",
+    "zh-Hant": "授權後可手動查詢 TRAE Work 中國版的官方用量並儲存在本機，也可匯入既有記錄。",
+    "ja": "許可すると、TRAE Work 中国版の公式使用量を手動で取得し、この Mac に保存できます。既存の記録も読み込めます。",
+    "ko": "권한을 허용하면 TRAE Work 중국 버전의 공식 사용량을 수동으로 조회해 이 Mac에 저장할 수 있습니다. 기존 기록도 가져올 수 있습니다.",
+    "ar": "بعد منح الإذن، يمكنك جلب بيانات الاستخدام الرسمية لإصدار الصين من TRAE Work يدوياً وحفظها على جهاز Mac هذا. ويمكنك أيضاً استيراد السجلات الموجودة."
+  },
+  "接入调用日志": {
+    "en": "Connect request logs",
+    "zh-Hant": "接入呼叫日誌",
+    "ja": "リクエストログを接続",
+    "ko": "호출 로그 연결",
+    "ar": "ربط سجلات الطلبات"
+  },
+  "搜索产品名称或别名": {
+    "en": "Search product names or aliases",
+    "zh-Hant": "搜尋產品名稱或別名",
+    "ja": "製品名または別名を検索",
+    "ko": "제품 이름 또는 별칭 검색",
+    "ar": "البحث باسم المنتج أو اسمه البديل"
+  },
+  "文心快码": {
+    "en": "Baidu Comate",
+    "zh-Hant": "文心快碼",
+    "ja": "Baidu Comate",
+    "ko": "Baidu Comate",
+    "ar": "Baidu Comate"
+  },
+  "旧版以 Qoder / QoderWork 导入的记录仍归在这里。新记录可单独选择 QoderWork。": {
+    "en": "Records previously imported as Qoder / QoderWork remain here. You can select QoderWork separately for new records.",
+    "zh-Hant": "舊版以 Qoder / QoderWork 匯入的記錄仍歸在這裡。新記錄可單獨選擇 QoderWork。",
+    "ja": "以前 Qoder / QoderWork として読み込んだ記録はここに残ります。新しい記録では QoderWork を個別に選択できます。",
+    "ko": "이전에 Qoder / QoderWork로 가져온 기록은 여기에 유지됩니다. 새 기록에는 QoderWork를 별도로 선택할 수 있습니다.",
+    "ar": "تبقى هنا السجلات التي استُوردت سابقاً باسم Qoder / QoderWork. وللسجلات الجديدة يمكنك اختيار QoderWork بشكل مستقل."
+  },
+  "旧版导入的 TRAE 记录未标记地区。新增记录可按来源选择中国版或国际版。": {
+    "en": "Older TRAE imports have no region recorded. Select the Chinese or international edition for new records according to their source.",
+    "zh-Hant": "舊版匯入的 TRAE 記錄未標記地區。新增記錄可依來源選擇中國版或國際版。",
+    "ja": "以前読み込んだ TRAE の記録には地域情報がありません。新しい記録は提供元に応じて中国版または国際版を選択できます。",
+    "ko": "이전에 가져온 TRAE 기록에는 지역 표시가 없습니다. 새 기록은 출처에 따라 중국 버전 또는 글로벌 버전을 선택할 수 있습니다.",
+    "ar": "لا تتضمن سجلات TRAE المستوردة سابقاً معلومات المنطقة. اختر إصدار الصين أو الإصدار الدولي للسجلات الجديدة وفقاً لمصدرها."
+  },
+  "智能体与工作流": {
+    "en": "Agents and workflows",
+    "zh-Hant": "智慧代理與工作流程",
+    "ja": "エージェント・ワークフロー",
+    "ko": "에이전트 및 워크플로",
+    "ar": "الوكلاء ومسارات العمل"
+  },
+  "智谱 GLM 开放平台": {
+    "en": "Zhipu GLM API Platform",
+    "zh-Hant": "智譜 GLM 開放平台",
+    "ja": "Zhipu GLM API プラットフォーム",
+    "ko": "Zhipu GLM API 플랫폼",
+    "ar": "منصة Zhipu GLM API"
+  },
+  "智谱清言": {
+    "en": "Zhipu Qingyan",
+    "zh-Hant": "智譜清言",
+    "ja": "Zhipu Qingyan",
+    "ko": "Zhipu Qingyan",
+    "ar": "Zhipu Qingyan"
+  },
+  "本机自动读取": {
+    "en": "Read automatically on this Mac",
+    "zh-Hant": "本機自動讀取",
+    "ja": "この Mac で自動取得",
+    "ko": "이 Mac에서 자동 읽기",
+    "ar": "قراءة تلقائية على هذا الجهاز"
+  },
+  "查看 {0} 详情": {
+    "en": "View details for {0}",
+    "zh-Hant": "查看 {0} 詳情",
+    "ja": "{0} の詳細を表示",
+    "ko": "{0} 세부 정보 보기",
+    "ar": "عرض تفاصيل {0}"
+  },
+  "模型平台与 API": {
+    "en": "Model platforms and APIs",
+    "zh-Hant": "模型平台與 API",
+    "ja": "モデルプラットフォーム・API",
+    "ko": "모델 플랫폼 및 API",
+    "ar": "منصات النماذج وواجهات البرمجة"
+  },
+  "没有找到匹配的产品": {
+    "en": "No matching products",
+    "zh-Hant": "找不到符合的產品",
+    "ja": "一致する製品がありません",
+    "ko": "일치하는 제품이 없습니다",
+    "ar": "لم يُعثر على منتجات مطابقة"
+  },
+  "海螺 AI": {
+    "en": "Hailuo AI",
+    "zh-Hant": "海螺 AI",
+    "ja": "Hailuo AI",
+    "ko": "Hailuo AI",
+    "ar": "Hailuo AI"
+  },
+  "火山方舟": {
+    "en": "Volcengine Ark",
+    "zh-Hant": "火山方舟",
+    "ja": "Volcengine Ark",
+    "ko": "Volcengine Ark",
+    "ar": "Volcengine Ark"
+  },
+  "用服务商的账单明细、调用响应中的 usage 字段或本机日志填写 CSV、JSONL 或 JSON。每条记录须有时间、模型、输入和输出 Token。": {
+    "en": "Fill in a CSV, JSONL or JSON file using an itemized bill, the usage field in a provider response, or local logs. Each record needs a timestamp, model, input tokens and output tokens.",
+    "zh-Hant": "使用服務商的帳單明細、呼叫回應中的 usage 欄位或本機日誌填寫 CSV、JSONL 或 JSON。每筆記錄須有時間、模型、輸入和輸出 Token。",
+    "ja": "請求明細、サービス応答の usage フィールド、またはローカルログを基に CSV、JSONL、JSON を作成します。各記録に日時、モデル、入力・出力トークン数が必要です。",
+    "ko": "서비스 제공자의 청구 명세, 호출 응답의 usage 필드 또는 로컬 로그를 바탕으로 CSV, JSONL 또는 JSON을 작성하세요. 각 기록에는 시간, 모델, 입력 및 출력 토큰 수가 필요합니다.",
+    "ar": "املأ ملف CSV أو JSONL أو JSON من تفاصيل فاتورة المزوّد أو حقل usage في استجابة الطلب أو السجلات المحلية. يتطلب كل سجل وقتاً ونموذجاً وعدد رموز الإدخال والإخراج."
+  },
+  "百度千帆": {
+    "en": "Baidu Qianfan",
+    "zh-Hant": "百度千帆",
+    "ja": "Baidu Qianfan",
+    "ko": "Baidu Qianfan",
+    "ar": "Baidu Qianfan"
+  },
+  "百度文心": {
+    "en": "Baidu Wenxin",
+    "zh-Hant": "百度文心",
+    "ja": "Baidu Wenxin",
+    "ko": "Baidu Wenxin",
+    "ar": "Baidu Wenxin"
+  },
+  "硅基流动": {
+    "en": "SiliconFlow",
+    "zh-Hant": "矽基流動",
+    "ja": "SiliconFlow",
+    "ko": "SiliconFlow",
+    "ar": "SiliconFlow"
+  },
+  "空模板已保存。请填写真实调用的 ISO 8601 时间、模型、输入和输出 Token，再选择此文件。": {
+    "en": "Blank template saved. Enter the ISO 8601 timestamp, model, input tokens and output tokens for actual calls, then select the file.",
+    "zh-Hant": "空白範本已儲存。請填寫實際呼叫的 ISO 8601 時間、模型、輸入和輸出 Token，再選擇此檔案。",
+    "ja": "空のテンプレートを保存しました。実際のリクエストの日時（ISO 8601）、モデル、入力・出力トークン数を記入してからファイルを選択してください。",
+    "ko": "빈 템플릿을 저장했습니다. 실제 호출의 ISO 8601 시각, 모델, 입력 및 출력 토큰 수를 기입한 후 파일을 선택하세요.",
+    "ar": "حُفظ القالب الفارغ. أدخل وقت الطلبات الفعلية بصيغة ISO 8601 والنموذج وعدد رموز الإدخال والإخراج، ثم اختر الملف."
+  },
+  "编程工具": {
+    "en": "Coding tools",
+    "zh-Hant": "程式設計工具",
+    "ja": "コーディングツール",
+    "ko": "코딩 도구",
+    "ar": "أدوات البرمجة"
+  },
+  "美团 LongCat": {
+    "en": "Meituan LongCat",
+    "zh-Hant": "美團 LongCat",
+    "ja": "Meituan LongCat",
+    "ko": "Meituan LongCat",
+    "ar": "Meituan LongCat"
+  },
+  "腾讯 TokenHub / 混元": {
+    "en": "Tencent TokenHub / Hunyuan",
+    "zh-Hant": "騰訊 TokenHub / 混元",
+    "ja": "Tencent TokenHub / Hunyuan",
+    "ko": "Tencent TokenHub / Hunyuan",
+    "ar": "Tencent TokenHub / Hunyuan"
+  },
+  "腾讯 ima": {
+    "en": "Tencent ima",
+    "zh-Hant": "騰訊 ima",
+    "ja": "Tencent ima",
+    "ko": "Tencent ima",
+    "ar": "Tencent ima"
+  },
+  "腾讯元宝": {
+    "en": "Tencent Yuanbao",
+    "zh-Hant": "騰訊元寶",
+    "ja": "Tencent Yuanbao",
+    "ko": "Tencent Yuanbao",
+    "ar": "Tencent Yuanbao"
+  },
+  "自动读取 Grok Build 终端的逐轮用量。原 Cursor 编辑器的用量可从官网导出 CSV 后导入。请避免重复导入同一批调用。": {
+    "en": "Reads per-turn usage from the Grok Build terminal. For the original Cursor editor, import the CSV exported from the official site. Import each set of calls only once.",
+    "zh-Hant": "自動讀取 Grok Build 終端機的逐輪用量。原 Cursor 編輯器的用量可從官網匯出 CSV 後匯入。請避免重複匯入同一批呼叫。",
+    "ja": "Grok Build ターミナルのターンごとの使用量を自動取得します。旧 Cursor エディタは公式サイトからエクスポートした CSV を読み込めます。同じリクエストは一度だけ読み込んでください。",
+    "ko": "Grok Build 터미널에서 턴별 사용량을 자동으로 읽습니다. 기존 Cursor 편집기의 사용량은 공식 사이트에서 내보낸 CSV로 가져올 수 있습니다. 같은 호출은 한 번만 가져오세요.",
+    "ar": "تُقرأ بيانات كل دورة من طرفية Grok Build تلقائياً. لمحرر Cursor الأصلي، استورد ملف CSV المصدَّر من الموقع الرسمي. استورد كل مجموعة طلبات مرة واحدة فقط."
+  },
+  "自动读取 OpenCode 本机记录中明确标记为 OpenCode Go 的调用。通过其他客户端使用 Go 时，可导入能确认来源的真实用量。": {
+    "en": "Reads local OpenCode calls explicitly marked as OpenCode Go. For Go usage from other clients, import actual records that identify the source.",
+    "zh-Hant": "自動讀取 OpenCode 本機記錄中明確標記為 OpenCode Go 的呼叫。透過其他用戶端使用 Go 時，可匯入能確認來源的實際用量。",
+    "ja": "OpenCode のローカル記録で OpenCode Go と明示されたリクエストを自動取得します。他のクライアントから Go を使う場合は、出所が確認できる実際の使用記録を読み込めます。",
+    "ko": "로컬 OpenCode 기록에서 OpenCode Go로 명시된 호출을 자동으로 읽습니다. 다른 클라이언트에서 Go를 사용하면 출처가 확인된 실제 사용량을 가져올 수 있습니다.",
+    "ar": "تُقرأ طلبات OpenCode المحلية الموسومة صراحةً باسم OpenCode Go. عند استخدام Go من تطبيقات أخرى، يمكنك استيراد سجلات الاستخدام الفعلية التي تحدد المصدر."
+  },
+  "若有可归属到此产品的真实 Token 明细，可按模板导入。请从服务商账单、调用响应或工具日志中取得输入与输出 Token。": {
+    "en": "If you have actual token records for this product, you can import them using the template. Use the input and output token counts from a provider bill, request response or tool log.",
+    "zh-Hant": "如有可歸屬到此產品的實際 Token 明細，可依範本匯入。請從服務商帳單、呼叫回應或工具日誌取得輸入與輸出 Token。",
+    "ja": "この製品に対応する実際のトークン明細はテンプレートで読み込めます。請求明細、リクエストの応答、またはツールのログにある入力・出力トークン数を使用してください。",
+    "ko": "이 제품에 해당하는 실제 토큰 명세가 있으면 템플릿으로 가져올 수 있습니다. 제공자 청구서, 호출 응답 또는 도구 로그에 기록된 입력 및 출력 토큰 수를 사용하세요.",
+    "ar": "إذا كانت لديك سجلات فعلية للرموز تخص هذا المنتج، يمكنك استيرادها باستخدام القالب. استخدم أعداد رموز الإدخال والإخراج الواردة في فاتورة المزوّد أو استجابة الطلب أو سجل الأداة."
+  },
+  "蚂蚁灵光": {
+    "en": "Ant Lingguang",
+    "zh-Hant": "螞蟻靈光",
+    "ja": "Ant Lingguang",
+    "ko": "Ant Lingguang",
+    "ar": "Ant Lingguang"
+  },
+  "讯飞星火": {
+    "en": "iFlytek Spark",
+    "zh-Hant": "訊飛星火",
+    "ja": "iFlytek Spark",
+    "ko": "iFlytek Spark",
+    "ar": "iFlytek Spark"
+  },
+  "讯飞星辰": {
+    "en": "iFlytek Xingchen MaaS",
+    "zh-Hant": "訊飛星辰",
+    "ja": "iFlytek Xingchen MaaS",
+    "ko": "iFlytek Xingchen MaaS",
+    "ar": "iFlytek Xingchen MaaS"
+  },
+  "请只导入能归属于此产品的记录。积分、余额、消息条数和套餐金额不能换算为 Token。同一调用请只记在一个产品下。": {
+    "en": "Import only records attributable to this product. Credits, balances, message counts and plan prices cannot be converted to tokens. Count each call under one product only.",
+    "zh-Hant": "請只匯入能歸屬於此產品的記錄。點數、餘額、訊息筆數與方案金額無法換算為 Token。同一呼叫請只記在一個產品下。",
+    "ja": "この製品の記録だけを読み込んでください。ポイント、残高、メッセージ数、プラン料金はトークン数に換算できません。同じリクエストは一つの製品だけに計上してください。",
+    "ko": "이 제품에 속하는 기록만 가져오세요. 포인트, 잔액, 메시지 수, 요금제 가격은 토큰 수로 환산할 수 없습니다. 같은 호출은 하나의 제품에만 기록하세요.",
+    "ar": "استورد السجلات التي تخص هذا المنتج فقط. لا يمكن تحويل الأرصدة أو النقاط أو عدد الرسائل أو رسوم الاشتراك إلى رموز. احتسب كل طلب ضمن منتج واحد فقط."
+  },
+  "豆包": {
+    "en": "Doubao",
+    "zh-Hant": "豆包",
+    "ja": "Doubao",
+    "ko": "Doubao",
+    "ar": "Doubao"
+  },
+  "豆包工作": {
+    "en": "Doubao Work",
+    "zh-Hant": "豆包工作",
+    "ja": "Doubao Work",
+    "ko": "Doubao Work",
+    "ar": "Doubao Work"
+  },
+  "连接产品额度": {
+    "en": "Connect product quotas",
+    "zh-Hant": "連接產品額度",
+    "ja": "製品の利用枠を接続",
+    "ko": "제품 할당량 연결",
+    "ar": "ربط حصص المنتجات"
+  },
+  "通义万相": {
+    "en": "Tongyi Wanxiang",
+    "zh-Hant": "通義萬相",
+    "ja": "Tongyi Wanxiang",
+    "ko": "Tongyi Wanxiang",
+    "ar": "Tongyi Wanxiang"
+  },
+  "阶跃星辰开放平台": {
+    "en": "StepFun API Platform",
+    "zh-Hant": "階躍星辰開放平台",
+    "ja": "StepFun API プラットフォーム",
+    "ko": "StepFun API 플랫폼",
+    "ar": "منصة StepFun API"
+  },
+  "阿里云百炼": {
+    "en": "Alibaba Cloud Model Studio",
+    "zh-Hant": "阿里雲百煉",
+    "ja": "Alibaba Cloud Model Studio",
+    "ko": "Alibaba Cloud Model Studio",
+    "ar": "Alibaba Cloud Model Studio"
+  },
+  "需导入用量": {
+    "en": "Usage file required",
+    "zh-Hant": "需匯入用量",
+    "ja": "使用量ファイルを読み込み",
+    "ko": "사용량 파일 필요",
+    "ar": "يتطلب ملف استخدام"
+  },
+  "项目或智能体将真实调用用量写入本机接入目录后，TokenMini 自动读取。也可手动导入用量文件。": {
+    "en": "TokenMini automatically reads actual request usage written by a project or agent to the local usage folder. You can also import usage files manually.",
+    "zh-Hant": "專案或代理將實際呼叫用量寫入本機接入資料夾後，TokenMini 會自動讀取。也可手動匯入用量檔案。",
+    "ja": "プロジェクトやエージェントが実際のリクエスト使用量をローカルの使用量フォルダに書き込むと、TokenMini が自動取得します。使用量ファイルを手動で読み込むこともできます。",
+    "ko": "프로젝트나 에이전트가 실제 호출 사용량을 로컬 사용량 폴더에 기록하면 TokenMini가 자동으로 읽습니다. 사용량 파일을 수동으로 가져올 수도 있습니다.",
+    "ar": "يقرأ TokenMini تلقائياً استهلاك الطلبات الفعلية عندما يكتبه المشروع أو الوكيل في مجلد الاستخدام المحلي. ويمكنك أيضاً استيراد ملفات الاستخدام يدوياً."
+  },
+  "魔搭社区": {
+    "en": "ModelScope",
+    "zh-Hant": "魔搭社群",
+    "ja": "ModelScope",
+    "ko": "ModelScope",
+    "ar": "ModelScope"
+  },
+  "用量文件 / 导入账本 · 每 60 秒检查": {
+    "en": "Usage files / import ledger · checked every 60 seconds",
+    "zh-Hant": "用量檔案 / 匯入帳本 · 每 60 秒檢查",
+    "ja": "使用量ファイル / インポート台帳 · 60 秒ごとに確認",
+    "ko": "사용량 파일 / 가져오기 원장 · 60초마다 확인",
+    "ar": "ملفات الاستخدام وسجل الاستيراد · فحص كل 60 ثانية"
+  },
+  "可导入能归属到此产品的真实调用或账单明细。保留来源给出的 Token 或美元费用，模型未披露时可留空。": {
+    "en": "Import real request or billing records that belong to this product. Use the token counts or USD amounts provided by the source. Leave the model blank if undisclosed.",
+    "zh-Hant": "可匯入能歸屬到此產品的實際呼叫或帳單明細。保留來源提供的 Token 或美元費用，模型未揭露時可留空。",
+    "ja": "この製品に対応する実際のリクエストや請求明細を読み込めます。提供元のトークン数または米ドル金額を使用し、モデルが非公開の場合は空欄にしてください。",
+    "ko": "이 제품에 속한 실제 호출이나 청구 명세를 가져올 수 있습니다. 출처가 제공한 토큰 수 또는 달러 금액을 사용하고, 모델이 공개되지 않았다면 비워 두세요.",
+    "ar": "يمكن استيراد سجلات الطلبات أو الفواتير الفعلية التي تخص هذا المنتج. استخدم عدد الرموز أو المبلغ بالدولار كما ذكره المصدر، واترك خانة النموذج فارغة إذا لم يُذكر."
+  },
+  "从账单、调用响应中的 usage 字段或本机日志填写模板。写明产品标识、明细 ID 和时间，模型未披露时留空。可填输入和输出 Token，也可仅填账单实际扣取的美元金额。": {
+    "en": "Fill in the template using a bill, the usage field in a response, or local logs. Include the product ID, record ID and time. Leave the model blank if undisclosed. Provide input and output tokens, or just the USD amount actually billed.",
+    "zh-Hant": "從帳單、呼叫回應的 usage 欄位或本機日誌填寫範本。寫明產品識別碼、明細 ID 和時間，模型未揭露時留空。可填入輸入和輸出 Token，也可僅填帳單實際扣取的美元金額。",
+    "ja": "請求明細、応答の usage フィールド、またはローカルログを基にテンプレートを記入してください。製品 ID、明細 ID、日時を記入し、モデルが非公開なら空欄にします。入力・出力トークン数、または実際に請求された米ドル金額のみを記入できます。",
+    "ko": "청구서, 응답의 usage 필드 또는 로컬 로그를 바탕으로 템플릿을 작성하세요. 제품 ID, 내역 ID 및 시각을 입력하고, 모델이 공개되지 않았다면 비워 두세요. 입력 및 출력 토큰 수 또는 실제 청구된 달러 금액만 입력할 수 있습니다.",
+    "ar": "املأ القالب من فاتورة أو حقل usage في الاستجابة أو السجلات المحلية. أدخل معرّف المنتج ومعرّف السجل والوقت. اترك خانة النموذج فارغة إذا لم يُذكر. يمكنك إدخال أعداد رموز الإدخال والإخراج، أو المبلغ الفعلي المفوتر بالدولار وحده."
+  },
+  "空模板已保存。请填写产品标识、明细 ID、实际时间和来源提供的用量或账单金额，再选择此文件。": {
+    "en": "Blank template saved. Fill in the product ID, record ID, actual time, and the usage or billed amount from the source, then select the file.",
+    "zh-Hant": "空白範本已儲存。請填寫產品識別碼、明細 ID、實際時間和來源提供的用量或帳單金額，再選擇此檔案。",
+    "ja": "空のテンプレートを保存しました。製品 ID、明細 ID、実際の日時、提供元の使用量または請求額を記入してから、ファイルを選択してください。",
+    "ko": "빈 템플릿을 저장했습니다. 제품 ID, 내역 ID, 실제 시각, 출처에서 제공한 사용량이나 청구액을 기입한 후 파일을 선택하세요.",
+    "ar": "حُفظ القالب الفارغ. أدخل معرّف المنتج ومعرّف السجل والوقت الفعلي والاستهلاك أو مبلغ الفاتورة كما ورد في المصدر، ثم اختر الملف."
+  },
+  "查看文件格式": {
+    "en": "View file format",
+    "zh-Hant": "查看檔案格式",
+    "ja": "ファイル形式を確認",
+    "ko": "파일 형식 보기",
+    "ar": "عرض تنسيق الملف"
+  },
+  "产品标识": {
+    "en": "Product ID",
+    "zh-Hant": "產品識別碼",
+    "ja": "製品 ID",
+    "ko": "제품 ID",
+    "ar": "معرّف المنتج"
+  },
+  "复制产品标识 {0}": {
+    "en": "Copy product ID {0}",
+    "zh-Hant": "複製產品識別碼 {0}",
+    "ja": "製品 ID {0} をコピー",
+    "ko": "제품 ID {0} 복사",
+    "ar": "نسخ معرّف المنتج {0}"
+  },
+  "若导入时段和本机记录重叠，请参照文件格式核对明细 ID。无法对齐时，只导入本机记录未覆盖的时段。": {
+    "en": "If the import overlaps local records, use the format guide to match record IDs. If they cannot be matched, import only periods missing from the local records.",
+    "zh-Hant": "若匯入時段和本機記錄重疊，請參照檔案格式核對明細 ID。無法對齊時，只匯入本機記錄未涵蓋的時段。",
+    "ja": "読み込み期間がローカル記録と重なる場合は、ファイル形式の説明に沿って明細 ID を照合してください。照合できない場合は、ローカル記録のない期間だけを読み込みます。",
+    "ko": "가져올 기간이 로컬 기록과 겹치면 파일 형식 안내에 따라 내역 ID를 대조하세요. 대조할 수 없다면 로컬 기록에 없는 기간만 가져오세요.",
+    "ar": "إذا تداخلت فترة الاستيراد مع سجلات محلية، فاستعن بدليل تنسيق الملف لمطابقة معرّفات السجلات. إذا تعذرت المطابقة، فاستورد فقط الفترات غير المشمولة محلياً."
+  },
+  "文件含有其他产品标识。请在用量来源中导入多产品文件，或仅保留当前产品的记录。": {
+    "en": "This file contains other product IDs. Import a multi-product file from Usage sources, or keep only records for the selected product.",
+    "zh-Hant": "檔案含有其他產品識別碼。請在用量來源中匯入多產品檔案，或僅保留目前產品的記錄。",
+    "ja": "他の製品 ID が含まれています。複数の製品を含むファイルは「使用量の取得元」から読み込むか、選択中の製品の記録だけを残してください。",
+    "ko": "파일에 다른 제품 ID가 있습니다. 여러 제품이 담긴 파일은 사용량 출처에서 가져오거나 현재 제품의 기록만 남기세요.",
+    "ar": "يحتوي الملف على معرّفات منتجات أخرى. استورد الملف المتعدد المنتجات من «مصادر الاستخدام»، أو احتفظ بسجلات المنتج المحدد فقط."
+  },
+  "安装包中缺少用量文件格式说明。": {
+    "en": "The usage file format guide is missing from the app bundle.",
+    "zh-Hant": "安裝包中缺少用量檔案格式說明。",
+    "ja": "使用量ファイル形式の説明がアプリに含まれていません。",
+    "ko": "앱 패키지에 사용량 파일 형식 안내가 없습니다.",
+    "ar": "دليل تنسيق ملفات الاستخدام غير موجود في حزمة التطبيق."
+  },
+  "Claude 账户用量接口": {
+    "en": "Claude account usage API",
+    "zh-Hant": "Claude 帳戶用量介面",
+    "ja": "Claude アカウント使用量 API",
+    "ko": "Claude 계정 사용량 API",
+    "ar": "واجهة استخدام حساب Claude"
+  },
+  "{0} 个额度账户": {
+    "en": "{0} quota accounts",
+    "zh-Hant": "{0} 個額度帳戶",
+    "ja": "{0} 件の割り当てアカウント",
+    "ko": "할당량 계정 {0}개",
+    "ar": "حسابات الحصة: {0}"
+  },
+  "上次剩余 {0}": {
+    "en": "Last reported: {0} left",
+    "zh-Hant": "上次剩餘 {0}",
+    "ja": "前回の残量 {0}",
+    "ko": "마지막 잔여량 {0}",
+    "ar": "المتبقي في آخر قراءة: {0}"
+  },
+  "上次读取成功": {
+    "en": "Last successful read",
+    "zh-Hant": "上次讀取成功",
+    "ja": "最終取得成功",
+    "ko": "마지막 읽기 성공",
+    "ar": "آخر قراءة ناجحة"
+  },
+  "仅绑定你已确认供此 Harness 使用的 DeepSeek 官方账户。": {
+    "en": "Connect the DeepSeek account you have confirmed this Harness uses.",
+    "zh-Hant": "只連接你已確認供此 Harness 使用的 DeepSeek 官方帳戶。",
+    "ja": "この Harness で使用していることを確認した DeepSeek 公式アカウントを接続してください。",
+    "ko": "이 Harness에서 사용한다고 확인한 DeepSeek 공식 계정을 연결하세요.",
+    "ar": "اربط حساب DeepSeek الرسمي الذي تأكدت من استخدامه مع Harness هذا."
+  },
+  "使用已登录的原厂 arkcli，仅读取指定配置与套餐的额度。": {
+    "en": "Uses the signed-in official arkcli to read quota for the specified profile and plan.",
+    "zh-Hant": "使用已登入的官方 arkcli，只讀取指定設定檔與方案的額度。",
+    "ja": "ログイン済みの公式 arkcli で、指定のプロファイルとプランの割り当てを読み取ります。",
+    "ko": "로그인된 공식 arkcli로 지정한 프로필과 요금제의 할당량만 읽습니다.",
+    "ar": "يستخدم arkcli الرسمي المسجّل دخوله لقراءة حصة ملف التعريف والباقة المحددين فقط."
+  },
+  "使用本机已登录的 agy 1.5.22 或更新版，每 5 分钟读取当前身份的额度。Gemini API 密钥登录不提供这个读数。": {
+    "en": "Reads the current account’s quota every 5 minutes using your signed-in agy 1.5.22 or later. Gemini API key sign-in does not report this quota.",
+    "zh-Hant": "使用本機已登入的 agy 1.5.22 或更新版本，每 5 分鐘讀取目前身分的額度。使用 Gemini API 金鑰登入時無法取得此讀數。",
+    "ja": "ログイン済みの agy 1.5.22 以降で、現在のアカウントの割り当てを5分ごとに取得します。Gemini API キーでのログインでは取得できません。",
+    "ko": "로그인된 agy 1.5.22 이상으로 현재 계정의 할당량을 5분마다 읽습니다. Gemini API 키 로그인은 이 값을 제공하지 않습니다.",
+    "ar": "تُقرأ حصة الحساب الحالي كل 5 دقائق عبر agy المسجّل دخوله، الإصدار 1.5.22 أو أحدث. تسجيل الدخول بمفتاح Gemini API لا يوفّر هذه القراءة."
+  },
+  "保存并连接": {
+    "en": "Save and connect",
+    "zh-Hant": "儲存並連接",
+    "ja": "保存して接続",
+    "ko": "저장하고 연결",
+    "ar": "حفظ وربط"
+  },
+  "保存空白模板": {
+    "en": "Save blank template",
+    "zh-Hant": "儲存空白範本",
+    "ja": "空のテンプレートを保存",
+    "ko": "빈 서식 저장",
+    "ar": "حفظ قالب فارغ"
+  },
+  "剩余 {0}": {
+    "en": "{0} remaining",
+    "zh-Hant": "剩餘 {0}",
+    "ja": "残り {0}",
+    "ko": "잔여량 {0}",
+    "ar": "المتبقي {0}"
+  },
+  "单位": {
+    "en": "Unit",
+    "zh-Hant": "單位",
+    "ja": "単位",
+    "ko": "단위",
+    "ar": "الوحدة"
+  },
+  "原厂命令未能返回额度，请核对版本、登录方式与文件位置。": {
+    "en": "The official command returned no quota. Check its version, sign-in method and installation location.",
+    "zh-Hant": "官方指令未能傳回額度，請核對版本、登入方式與安裝位置。",
+    "ja": "公式コマンドで割り当てを取得できません。バージョン、ログイン方式、インストール先を確認してください。",
+    "ko": "공식 명령이 할당량을 반환하지 않았습니다. 버전, 로그인 방식 및 설치 위치를 확인하세요.",
+    "ar": "لم يُرجع الأمر الرسمي أي حصة. تحقّق من الإصدار وطريقة تسجيل الدخول ومسار التثبيت."
+  },
+  "回执的产品或账户已变更，请为新账户单独连接。": {
+    "en": "The receipt belongs to a different product or account. Create a separate connection.",
+    "zh-Hant": "回執的產品或帳戶已變更，請另行建立連接。",
+    "ja": "応答の製品またはアカウントが変わりました。個別に接続してください。",
+    "ko": "응답의 제품 또는 계정이 달라졌습니다. 별도로 연결하세요.",
+    "ar": "تغيّر المنتج أو الحساب في نتيجة القراءة. أنشئ اتصالاً منفصلاً."
+  },
+  "填入账户、含时区的 ISO 日期和实际余量后，选择该文件连接。": {
+    "en": "Enter the account, ISO dates with time zones and actual balances, then select the file to connect.",
+    "zh-Hant": "填入帳戶、含時區的 ISO 日期及實際餘量後，選擇該檔案連接。",
+    "ja": "アカウント、タイムゾーン付きの ISO 日時、実際の残量を入力し、ファイルを選んで接続してください。",
+    "ko": "계정, 시간대를 포함한 ISO 날짜와 실제 잔여량을 입력한 후 파일을 선택해 연결하세요.",
+    "ar": "أدخل الحساب وتواريخ ISO مع المنطقة الزمنية والأرصدة الفعلية ثم اختر الملف للربط."
+  },
+  "套餐": {
+    "en": "Plan",
+    "zh-Hant": "方案",
+    "ja": "プラン",
+    "ko": "요금제",
+    "ar": "الباقة"
+  },
+  "套餐共享": {
+    "en": "Shared plan",
+    "zh-Hant": "方案共用",
+    "ja": "プラン共通",
+    "ko": "요금제 공유",
+    "ar": "مشترك ضمن الباقة"
+  },
+  "套餐额度": {
+    "en": "Plan quota",
+    "zh-Hant": "方案額度",
+    "ja": "プランの割り当て",
+    "ko": "요금제 할당량",
+    "ar": "حصة الباقة"
+  },
+  "官方 API": {
+    "en": "Official API",
+    "zh-Hant": "官方 API",
+    "ja": "公式 API",
+    "ko": "공식 API",
+    "ar": "واجهة API الرسمية"
+  },
+  "官方 API（中国）": {
+    "en": "Official API (China)",
+    "zh-Hant": "官方 API（中國）",
+    "ja": "公式 API（中国）",
+    "ko": "공식 API(중국)",
+    "ar": "واجهة API الرسمية (الصين)"
+  },
+  "官方 API（国际）": {
+    "en": "Official API (global)",
+    "zh-Hant": "官方 API（國際）",
+    "ja": "公式 API（国際）",
+    "ko": "공식 API(글로벌)",
+    "ar": "واجهة API الرسمية (العالمية)"
+  },
+  "尚无额度读数": {
+    "en": "No quota reading yet",
+    "zh-Hant": "尚無額度讀數",
+    "ja": "割り当ての読み取り値なし",
+    "ko": "할당량 정보 없음",
+    "ar": "لا توجد قراءة للحصة بعد"
+  },
+  "尚无额度读数，可在「工具与模型接入」连接账户或本地快照。": {
+    "en": "No quota reading yet. Connect an account or local snapshot in Tool and Model Connections.",
+    "zh-Hant": "尚無額度讀數，可在「工具與模型接入」連接帳戶或本機快照。",
+    "ja": "割り当ての読み取り値はありません。「ツールとモデルの接続」でアカウントまたはローカルスナップショットを接続できます。",
+    "ko": "할당량 정보가 없습니다. 도구 및 모델 연결에서 계정이나 로컬 스냅샷을 연결하세요.",
+    "ar": "لا توجد قراءة للحصة بعد. اربط حساباً أو لقطة محلية من إعدادات ربط الأدوات والنماذج."
+  },
+  "已接入 · 等待额度": {
+    "en": "Connected · awaiting quota",
+    "zh-Hant": "已接入 · 等待額度",
+    "ja": "接続済み · 割り当て待ち",
+    "ko": "연결됨 · 할당량 대기 중",
+    "ar": "متصل · بانتظار الحصة"
+  },
+  "已过期 · 余量未知": {
+    "en": "Expired · balance unknown",
+    "zh-Hant": "已過期 · 餘量未知",
+    "ja": "期限切れ · 残量不明",
+    "ko": "만료됨 · 잔여량 미상",
+    "ar": "منتهية الصلاحية · الرصيد غير معروف"
+  },
+  "已连接本地额度文件。": {
+    "en": "Local quota file connected.",
+    "zh-Hant": "已連接本機額度檔案。",
+    "ja": "ローカル割り当てファイルを接続しました。",
+    "ko": "로컬 할당량 파일을 연결했습니다.",
+    "ar": "تم ربط ملف الحصة المحلي."
+  },
+  "当前 CLI 登录身份": {
+    "en": "Current CLI account",
+    "zh-Hant": "目前 CLI 登入身分",
+    "ja": "現在の CLI アカウント",
+    "ko": "현재 CLI 로그인 계정",
+    "ar": "حساب CLI الحالي"
+  },
+  "当前余量未知": {
+    "en": "Current balance unknown",
+    "zh-Hant": "目前餘量未知",
+    "ja": "現在の残量は不明",
+    "ko": "현재 잔여량 미상",
+    "ar": "الرصيد الحالي غير معروف"
+  },
+  "当前身份下没有所选套餐的可读额度。": {
+    "en": "No quota is available for this plan under the current account.",
+    "zh-Hant": "目前身分無法讀取所選方案的額度。",
+    "ja": "現在のアカウントでは選択したプランの割り当てを取得できません。",
+    "ko": "현재 계정에서 선택한 요금제의 할당량을 읽을 수 없습니다.",
+    "ar": "لا تتوفّر حصة قابلة للقراءة لهذه الباقة في الحساب الحالي."
+  },
+  "总额（可选）": {
+    "en": "Total (optional)",
+    "zh-Hant": "總額（選填）",
+    "ja": "総量（任意）",
+    "ko": "총량(선택 사항)",
+    "ar": "الإجمالي (اختياري)"
+  },
+  "手动记录": {
+    "en": "Record manually",
+    "zh-Hant": "手動記錄",
+    "ja": "手動で記録",
+    "ko": "직접 기록",
+    "ar": "تسجيل يدوي"
+  },
+  "按用量来源列出相关产品。以下额度由账户内的模型或工具共享。": {
+    "en": "Products are matched by usage source. The models or tools using each account share its quota.",
+    "zh-Hant": "依用量來源列出相關產品。以下額度由帳戶內的模型或工具共用。",
+    "ja": "使用記録の提供元に対応する製品を表示します。割り当ては各アカウントのモデルやツールで共有されます。",
+    "ko": "사용 기록 출처에 해당하는 제품을 표시합니다. 각 계정의 모델이나 도구가 아래 할당량을 공유합니다.",
+    "ar": "تُعرض المنتجات حسب مصدر سجلات الاستخدام. تتشارك النماذج أو الأدوات ضمن كل حساب حصته الموضحة أدناه."
+  },
+  "提供重置时间": {
+    "en": "Include reset time",
+    "zh-Hant": "提供重設時間",
+    "ja": "リセット時刻を含める",
+    "ko": "초기화 시간 포함",
+    "ar": "إضافة وقت إعادة التعيين"
+  },
+  "数据时间": {
+    "en": "Data as of",
+    "zh-Hant": "資料時間",
+    "ja": "データの時点",
+    "ko": "데이터 기준 시각",
+    "ar": "وقت البيانات"
+  },
+  "断开": {
+    "en": "Disconnect",
+    "zh-Hant": "中斷連接",
+    "ja": "接続解除",
+    "ko": "연결 해제",
+    "ar": "قطع الاتصال"
+  },
+  "断开此额度账户？": {
+    "en": "Disconnect this quota account?",
+    "zh-Hant": "中斷此額度帳戶的連接？",
+    "ja": "この割り当てアカウントの接続を解除しますか？",
+    "ko": "이 할당량 계정의 연결을 해제할까요?",
+    "ar": "هل تريد قطع اتصال حساب الحصة هذا؟"
+  },
+  "无法读取所选额度文件，请核对位置与读取权限。": {
+    "en": "Unable to read this quota file. Check its location and read permissions.",
+    "zh-Hant": "無法讀取所選額度檔案，請核對位置與讀取權限。",
+    "ja": "選択した割り当てファイルを読み取れません。場所と読み取り権限を確認してください。",
+    "ko": "선택한 할당량 파일을 읽을 수 없습니다. 위치와 읽기 권한을 확인하세요.",
+    "ar": "تعذّرت قراءة ملف الحصة المختار. تحقّق من موقعه وأذونات القراءة."
+  },
+  "暂时无法连接额度服务。": {
+    "en": "The quota service is temporarily unreachable.",
+    "zh-Hant": "暫時無法連接額度服務。",
+    "ja": "割り当てサービスに一時的に接続できません。",
+    "ko": "일시적으로 할당량 서비스에 연결할 수 없습니다.",
+    "ar": "يتعذر حالياً الاتصال بخدمة الحصة."
+  },
+  "月度额度": {
+    "en": "Monthly quota",
+    "zh-Hant": "每月額度",
+    "ja": "月間の割り当て",
+    "ko": "월간 할당량",
+    "ar": "الحصة الشهرية"
+  },
+  "有效至": {
+    "en": "Valid until",
+    "zh-Hant": "有效至",
+    "ja": "有効期限",
+    "ko": "유효 기한",
+    "ar": "صالحة حتى"
+  },
+  "服务拒绝了此凭证，请核对套餐、账户与地区。": {
+    "en": "The service rejected these credentials. Check the plan, account and region.",
+    "zh-Hant": "服務拒絕此憑證，請核對方案、帳戶及地區。",
+    "ja": "サービスが認証情報を拒否しました。プラン、アカウント、地域を確認してください。",
+    "ko": "서비스가 인증 정보를 거부했습니다. 요금제, 계정, 지역을 확인하세요.",
+    "ar": "رفضت الخدمة بيانات الاعتماد. تحقّق من الباقة والحساب والمنطقة."
+  },
+  "服务暂时限流，请稍后刷新。": {
+    "en": "The service is rate-limiting requests. Refresh later.",
+    "zh-Hant": "服務暫時限制請求頻率，請稍後重新整理。",
+    "ja": "リクエストが一時的に制限されています。しばらくしてから更新してください。",
+    "ko": "일시적으로 요청이 제한되었습니다. 나중에 새로 고치세요.",
+    "ar": "تحدّ الخدمة من الطلبات مؤقتاً. حدّث لاحقاً."
+  },
+  "本地会话额度回执": {
+    "en": "Local session quota record",
+    "zh-Hant": "本機工作階段額度回執",
+    "ja": "ローカルセッションの割り当て記録",
+    "ko": "로컬 세션 할당량 기록",
+    "ar": "سجل حصة الجلسة المحلي"
+  },
+  "本地额度文件": {
+    "en": "Local quota file",
+    "zh-Hant": "本機額度檔案",
+    "ja": "ローカル割り当てファイル",
+    "ko": "로컬 할당량 파일",
+    "ar": "ملف الحصة المحلي"
+  },
+  "本机 API 账户": {
+    "en": "Local API account",
+    "zh-Hant": "本機 API 帳戶",
+    "ja": "この端末の API アカウント",
+    "ko": "이 기기의 API 계정",
+    "ar": "حساب API على هذا الجهاز"
+  },
+  "本机账户": {
+    "en": "Local account",
+    "zh-Hant": "本機帳戶",
+    "ja": "この端末のアカウント",
+    "ko": "이 기기의 계정",
+    "ar": "الحساب المحلي"
+  },
+  "来源": {
+    "en": "Source",
+    "zh-Hant": "來源",
+    "ja": "取得元",
+    "ko": "출처",
+    "ar": "المصدر"
+  },
+  "次": {
+    "en": "requests",
+    "zh-Hant": "次",
+    "ja": "回",
+    "ko": "회",
+    "ar": "طلباً"
+  },
+  "此账户或文件已连接，请刷新原有连接。": {
+    "en": "This account or file is already connected. Refresh its existing connection.",
+    "zh-Hant": "此帳戶或檔案已連接，請重新整理現有連接。",
+    "ja": "このアカウントまたはファイルは接続済みです。既存の接続を更新してください。",
+    "ko": "이미 연결된 계정 또는 파일입니다. 기존 연결을 새로 고치세요.",
+    "ar": "الحساب أو الملف متصل بالفعل. حدّث الاتصال الحالي."
+  },
+  "此账户的 API 密钥": {
+    "en": "API key for this account",
+    "zh-Hant": "此帳戶的 API 金鑰",
+    "ja": "このアカウントの API キー",
+    "ko": "이 계정의 API 키",
+    "ar": "مفتاح API لهذا الحساب"
+  },
+  "每 5 分钟从 {0} 读取额度。所填密钥仅保存到本机钥匙串。": {
+    "en": "Reads quota from {0} every 5 minutes. Your key is stored only in this Mac’s Keychain.",
+    "zh-Hant": "每 5 分鐘從 {0} 讀取額度。金鑰只儲存在本機鑰匙圈。",
+    "ja": "5分ごとに {0} から割り当てを取得します。キーはこの Mac のキーチェーンにのみ保存されます。",
+    "ko": "5분마다 {0}에서 할당량을 읽습니다. 키는 이 Mac의 키체인에만 저장됩니다.",
+    "ar": "تُقرأ الحصة من {0} كل 5 دقائق. يُحفظ مفتاحك فقط في سلسلة مفاتيح هذا الجهاز."
+  },
+  "添加另一项额度": {
+    "en": "Add another quota",
+    "zh-Hant": "新增另一項額度",
+    "ja": "別の割り当てを追加",
+    "ko": "할당량 항목 추가",
+    "ar": "إضافة حصة أخرى"
+  },
+  "移除本机连接、已保存的额度读数及专用钥匙串条目。": {
+    "en": "Removes the local connection, its saved readings and its dedicated Keychain item.",
+    "zh-Hant": "移除本機連接、已儲存的額度讀數及專用鑰匙圈項目。",
+    "ja": "ローカル接続、保存済みの読み取り値、専用のキーチェーン項目を削除します。",
+    "ko": "로컬 연결, 저장된 할당량 정보 및 전용 키체인 항목을 삭제합니다.",
+    "ar": "يزيل الاتصال المحلي والقراءات المحفوظة وعنصر سلسلة المفاتيح المخصص له."
+  },
+  "移除此项": {
+    "en": "Remove this item",
+    "zh-Hant": "移除此項",
+    "ja": "この項目を削除",
+    "ko": "이 항목 삭제",
+    "ar": "إزالة هذا البند"
+  },
+  "等待额度回执": {
+    "en": "Awaiting quota reading",
+    "zh-Hant": "等待額度回執",
+    "ja": "割り当ての応答待ち",
+    "ko": "할당량 응답 대기 중",
+    "ar": "بانتظار قراءة الحصة"
+  },
+  "请提供此账户的套餐密钥，并允许存入本机钥匙串。": {
+    "en": "Enter the plan key for this account and allow it to be saved in Keychain.",
+    "zh-Hant": "請提供此帳戶的方案金鑰，並允許儲存至本機鑰匙圈。",
+    "ja": "このアカウントのプランキーを入力し、キーチェーンへの保存を許可してください。",
+    "ko": "이 계정의 요금제 키를 입력하고 키체인 저장을 허용하세요.",
+    "ar": "أدخل مفتاح الباقة لهذا الحساب واسمح بحفظه في سلسلة المفاتيح."
+  },
+  "请输入可区分账户的名称。": {
+    "en": "Enter a name that identifies this account.",
+    "zh-Hant": "請輸入可區分帳戶的名稱。",
+    "ja": "アカウントを識別できる名前を入力してください。",
+    "ko": "계정을 구분할 수 있는 이름을 입력하세요.",
+    "ar": "أدخل اسماً يميّز هذا الحساب."
+  },
+  "读取异常 · 当前余量未知": {
+    "en": "Read failed · current balance unknown",
+    "zh-Hant": "讀取異常 · 目前餘量未知",
+    "ja": "取得失敗 · 現在の残量は不明",
+    "ko": "읽기 실패 · 현재 잔여량 미상",
+    "ar": "فشلت القراءة · الرصيد الحالي غير معروف"
+  },
+  "账户余额": {
+    "en": "Account balance",
+    "zh-Hant": "帳戶餘額",
+    "ja": "アカウント残高",
+    "ko": "계정 잔액",
+    "ar": "رصيد الحساب"
+  },
+  "账户共享": {
+    "en": "Shared by account",
+    "zh-Hant": "帳戶共用",
+    "ja": "アカウント共通",
+    "ko": "계정 공유",
+    "ar": "مشتركة على مستوى الحساب"
+  },
+  "账户备注": {
+    "en": "Account label",
+    "zh-Hant": "帳戶備註",
+    "ja": "アカウントの表示名",
+    "ko": "계정 별칭",
+    "ar": "تسمية الحساب"
+  },
+  "账户额度": {
+    "en": "Account quotas",
+    "zh-Hant": "帳戶額度",
+    "ja": "アカウントの割り当て",
+    "ko": "계정 할당량",
+    "ar": "حصص الحسابات"
+  },
+  "账期": {
+    "en": "Billing period",
+    "zh-Hant": "帳期",
+    "ja": "請求期間",
+    "ko": "청구 기간",
+    "ar": "فترة الفوترة"
+  },
+  "超过有效时间或已到重置点的读数将显示为过期。": {
+    "en": "A reading expires at its validity deadline or reset time.",
+    "zh-Hant": "讀數到了有效期限或重設時間即顯示為過期。",
+    "ja": "有効期限またはリセット時刻に達した読み取り値は期限切れになります。",
+    "ko": "유효 기한 또는 초기화 시각이 지나면 해당 값은 만료된 것으로 표시됩니다.",
+    "ar": "تنتهي صلاحية القراءة عند بلوغ موعد انتهاء الصلاحية أو إعادة التعيين."
+  },
+  "连接已保存，正在读取额度。": {
+    "en": "Connection saved. Reading quota…",
+    "zh-Hant": "已儲存連接，正在讀取額度。",
+    "ja": "接続を保存しました。割り当てを取得中です。",
+    "ko": "연결을 저장했습니다. 할당량을 읽는 중입니다.",
+    "ar": "تم حفظ الاتصال. جارٍ قراءة الحصة."
+  },
+  "连接并读取额度": {
+    "en": "Connect and read quota",
+    "zh-Hant": "連接並讀取額度",
+    "ja": "接続して割り当てを取得",
+    "ko": "연결하고 할당량 읽기",
+    "ar": "ربط وقراءة الحصة"
+  },
+  "连接指定的 JSON 文件后，每分钟重读一次。也可手动记录官网显示的余量及有效时间。": {
+    "en": "A connected JSON file is reread every minute. You can also record the balance shown on the official site and how long the reading stays valid.",
+    "zh-Hant": "連接指定的 JSON 檔案後，每分鐘重新讀取一次。也可手動記錄官網顯示的餘量及有效時間。",
+    "ja": "指定した JSON ファイルを毎分再読み込みします。公式サイトの残量と読み取り値の有効期限を手動で記録することもできます。",
+    "ko": "연결한 JSON 파일을 1분마다 다시 읽습니다. 공식 사이트의 잔여량과 유효 기한을 직접 기록할 수도 있습니다.",
+    "ar": "تُعاد قراءة ملف JSON المتصل كل دقيقة. يمكنك أيضاً تسجيل الرصيد الظاهر في الموقع الرسمي ومدة صلاحية القراءة يدوياً."
+  },
+  "选择额度文件": {
+    "en": "Choose quota file",
+    "zh-Hant": "選擇額度檔案",
+    "ja": "割り当てファイルを選択",
+    "ko": "할당량 파일 선택",
+    "ar": "اختيار ملف الحصة"
+  },
+  "重置时间": {
+    "en": "Reset time",
+    "zh-Hant": "重設時間",
+    "ja": "リセット時刻",
+    "ko": "초기화 시각",
+    "ar": "وقت إعادة التعيين"
+  },
+  "限额窗口": {
+    "en": "Rate-limit window",
+    "zh-Hant": "限額時段",
+    "ja": "制限対象期間",
+    "ko": "한도 적용 구간",
+    "ar": "فترة حد الاستخدام"
+  },
+  "额度名称": {
+    "en": "Quota name",
+    "zh-Hant": "額度名稱",
+    "ja": "割り当て名",
+    "ko": "할당량 이름",
+    "ar": "اسم الحصة"
+  },
+  "额度回执缺少有效字段，当前余量未知。": {
+    "en": "The quota response has no valid reading. The current balance is unknown.",
+    "zh-Hant": "額度回執缺少有效欄位，目前餘量未知。",
+    "ja": "応答に有効な割り当ての値がなく、現在の残量は不明です。",
+    "ko": "응답에 유효한 할당량 값이 없어 현재 잔여량을 알 수 없습니다.",
+    "ar": "لا تتضمن استجابة الحصة قراءة صالحة. الرصيد الحالي غير معروف."
+  },
+  "额度已过期": {
+    "en": "Quota reading expired",
+    "zh-Hant": "額度讀數已過期",
+    "ja": "割り当ての読み取り値は期限切れ",
+    "ko": "할당량 정보 만료",
+    "ar": "قراءة الحصة منتهية الصلاحية"
+  },
+  "额度账户接入": {
+    "en": "Quota account connections",
+    "zh-Hant": "額度帳戶連接",
+    "ja": "割り当てアカウントの接続",
+    "ko": "할당량 계정 연결",
+    "ar": "اتصالات حسابات الحصة"
+  },
+  "已处理 {0} 条明细，新增 {1} 条。已有明细按标识核对。": {
+    "en": "Processed {0} records and added {1} new ones. Existing records were matched by ID.",
+    "zh-Hant": "已處理 {0} 筆明細，新增 {1} 筆。既有明細依識別碼核對。",
+    "ja": "明細 {0} 件を処理し、{1} 件を新規追加しました。既存の明細は ID で照合しました。",
+    "ko": "내역 {0}건을 처리하고 {1}건을 새로 추가했습니다. 기존 내역은 ID로 대조했습니다.",
+    "ar": "تمت معالجة {0} من السجلات وإضافة {1} منها كسجلات جديدة. تمت مطابقة السجلات الموجودة حسب المعرّف."
+  },
+  "使用仅授权查询个人套餐的腾讯云 CAM 凭证，权限动作为 tokenhub:DescribeTokenPlanPersonalPackage。": {
+    "en": "Use Tencent Cloud CAM credentials restricted to the personal-plan query action tokenhub:DescribeTokenPlanPersonalPackage.",
+    "zh-Hant": "使用僅授權查詢個人方案的騰訊雲 CAM 憑證，權限動作為 tokenhub:DescribeTokenPlanPersonalPackage。",
+    "ja": "個人プランの照会操作 tokenhub:DescribeTokenPlanPersonalPackage のみ許可した Tencent Cloud CAM 認証情報を使用してください。",
+    "ko": "개인 요금제 조회 작업 tokenhub:DescribeTokenPlanPersonalPackage만 허용한 Tencent Cloud CAM 자격 증명을 사용하세요.",
+    "ar": "استخدم بيانات اعتماد Tencent Cloud CAM التي تسمح فقط بإجراء الاستعلام عن الباقة الشخصية tokenhub:DescribeTokenPlanPersonalPackage."
+  },
+  "地区": {
+    "en": "Region",
+    "zh-Hant": "地區",
+    "ja": "リージョン",
+    "ko": "리전",
+    "ar": "المنطقة"
+  },
+  "临时凭证 Token（可选）": {
+    "en": "Temporary credential token (optional)",
+    "zh-Hant": "臨時憑證 Token（選填）",
+    "ja": "一時認証トークン（任意）",
+    "ko": "임시 자격 증명 토큰(선택 사항)",
+    "ar": "رمز بيانات الاعتماد المؤقتة (اختياري)"
+  },
+  "总额 {0} {1}": {
+    "en": "Total {0} {1}",
+    "zh-Hant": "總額 {0} {1}",
+    "ja": "総量 {0} {1}",
+    "ko": "총량 {0} {1}",
+    "ar": "الإجمالي {0} {1}"
+  },
+  "本期额度": {
+    "en": "Cycle allowance",
+    "zh-Hant": "本期額度",
+    "ja": "当期の割り当て",
+    "ko": "이번 주기 할당량",
+    "ar": "حصة الدورة الحالية"
+  },
+  "余量较低": {
+    "en": "Low remaining quota",
+    "zh-Hant": "餘量偏低",
+    "ja": "残量が少なくなっています",
+    "ko": "잔여 할당량이 적습니다",
+    "ar": "الحصة المتبقية منخفضة"
+  },
+  "当前范围没有缓存明细": {
+    "en": "No cache breakdown for this selection",
+    "zh-Hant": "目前範圍沒有快取明細",
+    "ja": "この条件のキャッシュ内訳はありません",
+    "ko": "이 범위에는 캐시 세부 정보가 없습니다",
+    "ar": "لا توجد تفاصيل للذاكرة المؤقتة ضمن هذا النطاق"
+  },
+  "账户共享额度只列一次。服务商单列的模型额度带有模型名称。": {
+    "en": "Each shared account quota appears once. Model-specific limits include the model name.",
+    "zh-Hant": "帳戶共用額度只列一次。服務商單列的模型額度會顯示模型名稱。",
+    "ja": "アカウントの共有枠は一度だけ表示します。モデル別の利用枠にはモデル名が付きます。",
+    "ko": "계정 공유 한도는 한 번만 표시되며 모델별 한도에는 모델 이름이 표시됩니다.",
+    "ar": "تظهر كل حصة مشتركة للحساب مرة واحدة. وتظهر حدود النماذج المخصصة مع اسم النموذج."
+  },
+  "适用模型": {
+    "en": "Applies to",
+    "zh-Hant": "適用模型",
+    "ja": "対象モデル",
+    "ko": "적용 모델",
+    "ar": "النماذج المعنية"
+  },
+  "模型专属": {
+    "en": "Model-specific",
+    "zh-Hant": "模型專屬",
+    "ja": "モデル専用",
+    "ko": "모델 전용",
+    "ar": "خاص بالنموذج"
+  },
+  "指定模型共享": {
+    "en": "Shared by listed models",
+    "zh-Hant": "指定模型共用",
+    "ja": "指定モデルで共有",
+    "ko": "표시된 모델 간 공유",
+    "ar": "مشتركة بين النماذج المحددة"
+  },
+  "模型组额度": {
+    "en": "Model group quota",
+    "zh-Hant": "模型群組額度",
+    "ja": "モデルグループの利用枠",
+    "ko": "모델 그룹 한도",
+    "ar": "حصة مجموعة النماذج"
+  },
+  "适用模型 ID（账户共享时留空）": {
+    "en": "Model IDs (leave blank for an account-wide quota)",
+    "zh-Hant": "適用模型 ID（帳戶共用時留空）",
+    "ja": "対象モデル ID（アカウント共有なら空欄）",
+    "ko": "적용 모델 ID(계정 공유 시 비워 두세요)",
+    "ar": "مُعرّفات النماذج (اتركها فارغة للحصة المشتركة للحساب)"
+  },
+  "按来源填写准确的模型 ID，多个模型以逗号分隔。": {
+    "en": "Enter the exact model IDs from the source, separated by commas.",
+    "zh-Hant": "請依來源填寫正確的模型 ID，多個模型以逗號分隔。",
+    "ja": "元の表示どおりのモデル ID をカンマで区切って入力してください。",
+    "ko": "출처에 표시된 정확한 모델 ID를 쉼표로 구분해 입력하세요.",
+    "ar": "أدخل مُعرّفات النماذج كما وردت في المصدر وافصل بينها بفواصل."
+  },
+  "请在 Claude Code 登录，并允许 TokenMini 读取其本机钥匙串凭证。": {
+    "en": "Sign in to Claude Code and allow TokenMini to read its credentials from the local keychain.",
+    "ja": "Claude Code にログインし、ローカルキーチェーンの認証情報を TokenMini が読み取ることを許可してください。",
+    "ko": "Claude Code에 로그인하고 TokenMini가 로컬 키체인에서 인증 정보를 읽도록 허용하세요.",
+    "ar": "سجّل الدخول إلى Claude Code واسمح لـ TokenMini بقراءة بيانات اعتماده من سلسلة المفاتيح المحلية.",
+    "zh-Hant": "請登入 Claude Code，並允許 TokenMini 讀取其本機鑰匙圈憑證。"
   }
 }

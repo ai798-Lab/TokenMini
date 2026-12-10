@@ -25,6 +25,11 @@ UPDATES_DIR="dist/updates"
 SPARKLE_BIN=".build/artifacts/sparkle/Sparkle/bin"
 RELEASE_NOTES="release-notes/${VERSION}.md"
 
+if [[ "${TOKENMINI_WORKBENCH_PREVIEW:-0}" = 1 ]]; then
+    echo "请关闭预览构建模式后再生成分发包。" >&2
+    exit 1
+fi
+
 if [[ ! "${VERSION}" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || \
    [[ ! "${BUILD_NUMBER}" =~ '^[1-9][0-9]*$' ]]; then
     echo "错误:版本必须是 0.10.0 形式,构建号必须是递增正整数" >&2
@@ -58,6 +63,11 @@ else
 fi
 
 ./scripts/build.sh "${VERSION}" "${BUILD_NUMBER}"
+
+PLIST="${APP_DIR}/Contents/Info.plist"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")" = "com.liangheping.macpulse" &&
+   "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")" = "$VERSION" &&
+   "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")" = "$BUILD_NUMBER" ]]
 
 SPARKLE_FRAMEWORK="${APP_DIR}/Contents/Frameworks/Sparkle.framework"
 SPARKLE_VERSION="${SPARKLE_FRAMEWORK}/Versions/B"
@@ -107,7 +117,7 @@ if [ "${SKIP_NOTARIZE}" != "1" ]; then
     ZIP_PATH="dist/${APP_NAME}-${VERSION}-notarize.zip"
     rm -f "${ZIP_PATH}"
     ditto -c -k --keepParent "${APP_DIR}" "${ZIP_PATH}"
-    xcrun notarytool submit "${ZIP_PATH}" --keychain-profile "${NOTARY_PROFILE}" --wait
+    xcrun notarytool submit "${ZIP_PATH}" --keychain-profile "${NOTARY_PROFILE}" --no-s3-acceleration --wait
     rm -f "${ZIP_PATH}"
     xcrun stapler staple "${APP_DIR}"
     spctl --assess --type exec -v "${APP_DIR}"
@@ -130,7 +140,7 @@ else
 fi
 if [ "${SKIP_NOTARIZE}" != "1" ]; then
     echo "==> 公证 DMG"
-    xcrun notarytool submit "${DMG_PATH}" --keychain-profile "${NOTARY_PROFILE}" --wait
+    xcrun notarytool submit "${DMG_PATH}" --keychain-profile "${NOTARY_PROFILE}" --no-s3-acceleration --wait
     xcrun stapler staple "${DMG_PATH}"
     xcrun stapler validate "${DMG_PATH}"
 fi

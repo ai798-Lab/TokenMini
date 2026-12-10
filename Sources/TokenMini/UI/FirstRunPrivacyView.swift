@@ -27,11 +27,11 @@ struct FirstRunPrivacyView: View {
 
             VStack(spacing: 10) {
                 notice("doc.text.magnifyingglass", L10n.text("本地会话统计"),
-                       L10n.text("只读扫描 Claude Code / Codex JSONL；会话正文不上传。"))
+                       L10n.text("在本机读取支持的 AI 工具用量及你提供的计量文件。"))
                 notice("hand.raised", L10n.text("默认不上传"),
                        L10n.text("不接入分析或广告；只有主动登录排行榜后才同步每日汇总。"))
-                notice("dollarsign.circle", L10n.text("费用是等价预估"),
-                       L10n.text("按 token 与公开价格计算，不代表订阅实际扣款。"))
+                notice("dollarsign.circle", L10n.text("费用按数据来源标注"),
+                       L10n.text("实际扣费、工具报告的费用和按模型价格计算的预估分别展示。"))
                 notice("trash.slash", L10n.text("清理需要再次确认"),
                        L10n.text("只展示可再生缓存；删除前仍会经过路径安全守卫。"))
             }

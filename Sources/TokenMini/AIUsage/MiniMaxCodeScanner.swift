@@ -111,7 +111,7 @@ final class MiniMaxCodeScanner: @unchecked Sendable {
                 project: Self.project(sessionWorkspace: Self.text(statement, 9),
                                       projectWorkspace: Self.text(statement, 10),
                                       displayName: Self.text(statement, 11)),
-                session: "minimax:" + session))
+                session: "minimax:" + session, hasCacheBreakdown: sqlite3_column_type(statement, 6) != SQLITE_NULL))
         }
         guard step == SQLITE_DONE else { throw Failure.query }
         return rows

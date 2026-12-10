@@ -51,14 +51,15 @@ enum HistoryText {
     }
 
     static func exactTokens(_ tally: UsageTally) -> String {
-        tally.tokens.formatted(.number.locale(AppLanguage.current.locale)) + " Token"
+        if tally.records > 0 && tally.tokenRecords == 0 { return L10n.text("Token 未提供") }
+        return tally.tokens.formatted(.number.locale(AppLanguage.current.locale)) + " Token"
     }
 
     @MainActor static func cost(_ tally: UsageTally, _ settings: DisplaySettings) -> String {
         if tally.records == 0 { return L10n.text("无用量记录") }
         if tally.unpriced == tally.records { return L10n.text("费用待定价") }
         let amount = settings.currencyStr(tally.costUSD)
-        return tally.unpriced > 0 ? L10n.text("已定价部分 \(amount)") : L10n.text("等价成本 \(amount)")
+        return tally.unpriced > 0 ? L10n.text("已定价部分 \(amount)") : L10n.text("已知费用 \(amount)")
     }
 }
 

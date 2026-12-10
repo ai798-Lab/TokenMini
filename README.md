@@ -2,7 +2,7 @@
   <img src="website/public/icon.png" width="112" alt="TokenMini app icon">
   <h1>TokenMini</h1>
   <p><strong>Monitor your Mac. Understand your AI.</strong></p>
-  <p>A native menu bar monitor for Apple Silicon: system health, Claude Code and Codex usage, cost estimates, quotas, and local-first tools.</p>
+  <p>See AI usage and costs by product or model, account quotas and Mac system health in a native Apple Silicon menu bar app.</p>
 
   <p><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
@@ -30,15 +30,15 @@
 ![TokenMini brand](website/public/brand/hero.png)
 
 > [!IMPORTANT]
-> **TokenMini 0.16.0 (Build 31)** shows token usage when you hover over a cost bar. Explore up to a year of history and select a day to see activity in 15-minute intervals, in the menu bar or dashboard. [Download the notarized installer](https://download.tokenmini.cc/releases/v0.16.0/TokenMini-0.16.0.dmg).
+> **TokenMini 0.17.0 (Build 32)** adds a usage workbench for products and models. Browse 114 products, see which ones have local readers or import options, and connect supported accounts to view their allowances and reset times. [Download the notarized installer](https://download.tokenmini.cc/releases/v0.17.0/TokenMini-0.17.0.dmg).
 
 ## Why TokenMini
 
 | | What it gives you |
 | --- | --- |
 | **System pulse** | CPU, memory, network, disk, battery, temperature, fans, and top processes in a menu bar app. |
-| **AI usage** | Local aggregation of Claude Code and Codex JSONL sessions, with token composition, trends, and API-equivalent cost estimates. |
-| **Quota awareness** | Claude and Codex quota windows, reset countdowns, optional notifications, and a compact notch experience. |
+| **AI usage** | View inputs, outputs, cache tokens and costs by product or model. Select either to see its contributors and usage history. |
+| **Quota awareness** | Connect supported accounts or open a quota file. Shared allowances, model-specific limits, balances and reset times retain the units reported by the source. |
 | **Local-first tools** | Privacy mode, safe cache cleanup, memory usage management, process termination, and recoverable Skills management. |
 
 TokenMini is designed for people who use AI coding tools heavily but still want a clear view of the Mac underneath them. The default simple mode answers three practical questions: how long the quota may last, whether today's pace is expensive, and whether the computer is under pressure. Analysis mode keeps the detailed token and model breakdown available when needed.
@@ -84,7 +84,9 @@ All app screenshots above were captured from the built macOS app with privacy mo
 - Daily and monthly API-equivalent estimates, recent burn rate, seven-day trends, model/project drill-down, and cache reuse.
 - Global `messageId:requestId` de-duplication aligned with ccusage semantics when both identifiers exist.
 - Claude OAuth quota access is optional and disabled by default; Codex quota is derived from local rollout events.
-- Cost figures are estimates for comparison and planning, not subscription invoices or actual charges.
+- The directory lists 114 products and identifies 11 with local readers, including supported WorkBuddy sessions and Grok Build terminal logs. OpenCode Go usage requires an explicit Go provider identifier. Doubao Work, Qwen Work and Grok chat can use actual metering records you provide. See the [product usage file guide](Resources/Integrations/PRODUCT-USAGE.md).
+- The workbench labels official billed charges, costs reported by the source and model-price estimates separately. Missing token, model and quota information remains visible as unknown.
+- In **Dashboard → Data Sources**, connect a supported provider, use its authorized command-line tool, or select a local quota file. Multiple accounts are supported, and models on a shared plan show the same pool.
 
 </details>
 
@@ -117,9 +119,9 @@ All app screenshots above were captured from the built macOS app with privacy mo
 
 ## Privacy model
 
-TokenMini is local-first. It does not upload conversation text, prompts, responses, private project paths, or AI credentials. Product analytics is off by default and requires explicit consent plus a configured HTTPS collection service. The 0.14 candidate without a production endpoint sends no product analytics. Advertising telemetry and automatic crash reporting are not enabled.
+Usage history, imported billing details and quota snapshots are stored on your Mac. Conversation text, prompts and private project paths stay local. Product analytics requires consent and a configured collection service. Advertising telemetry and automatic crash reporting are disabled.
 
-Network access only occurs for user-visible features such as update checks, optional Claude quota access, installing a Skill from a user-selected GitHub repository, and the optional community ranking. See the full [Privacy Notice](PRIVACY.md) and [Security Policy](SECURITY.md).
+Network features include signed model prices and updates, optional provider quota queries, user-initiated TRAE Work sync and Skill installation. Credentials entered for quota connections stay in macOS Keychain and are used only for the selected provider. Tencent Cloud requests are signed locally. See the full [Privacy Notice](PRIVACY.md) and [Security Policy](SECURITY.md).
 
 ## Build from source
 

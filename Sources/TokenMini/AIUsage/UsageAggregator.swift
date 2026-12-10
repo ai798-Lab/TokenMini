@@ -6,7 +6,8 @@ enum UsageAggregator {
 
     static func run(_ events: [PricedEvent], filter: UsageFilter,
                     now: Date, calendar cal: Calendar, topN: Int = 8,
-                    unfilteredHistory: UsageHistory? = nil, includeActivity: Bool = true) -> DashboardData {
+                    unfilteredHistory: UsageHistory? = nil, includeActivity: Bool = true,
+                    includeWorkbench: Bool = true) -> DashboardData {
         var data = DashboardData()
         let (start, end) = timeBounds(filter.time, now: now, cal: cal)
         data.timeRange = filter.time
@@ -30,6 +31,7 @@ enum UsageAggregator {
         var byModel: [String: UsageSlice] = [:]
         var byProject: [String: UsageSlice] = [:]
         var byTool: [ToolKind: UsageSlice] = [:]
+        var pairs: [ProductModelPair: WorkbenchAmount] = [:]
         var sessions: [String: SessionSlice] = [:]
         var cacheWriteTok = 0, cacheReadTok = 0, cacheSaved = 0.0
         var prevCost = 0.0
@@ -49,7 +51,7 @@ enum UsageAggregator {
             if inWindow {
                 facetTools.insert(e.tool); facetProjects.insert(e.project)
                 if filter.tools.isEmpty || filter.tools.contains(e.tool) { facetModels.insert(e.model) }
-                if !e.isPriced && filter.matchesDimensions(e) { unknownModels.insert(e.model) }
+                if !e.hasPrice(for: types) && filter.matchesDimensions(e) { unknownModels.insert(e.model) }
             }
             guard filter.matchesDimensions(e) else {
                 // 维度不匹配:仅可能贡献 facet(已在上面收集),跳过计量
@@ -78,6 +80,10 @@ enum UsageAggregator {
                 overview.input += t.input; overview.output += t.output
                 overview.cacheWrite += t.cw; overview.cacheRead += t.cr
                 overview.eventCount += 1
+                if includeWorkbench {
+                    pairs[ProductModelPair(product: e.tool, model: e.model), default: WorkbenchAmount()]
+                        .record(e, types: types, cost: selCost)
+                }
 
                 accumulate(&byModel, key: e.model, e: e, cost: selCost, types: types)
                 accumulate(&byProject, key: e.project, e: e, cost: selCost, types: types)
@@ -89,6 +95,10 @@ enum UsageAggregator {
                 if let bi = plan.bucketIndex(for: e.timestamp), bi >= 0, bi < trend.count {
                     let tally = UsageTally(e, types: types)
                     trend[bi].totals += tally
+                    if includeWorkbench {
+                        trend[bi].productUsage[e.tool, default: UsageTally()] += tally
+                        trend[bi].modelUsage[e.model, default: UsageTally()] += tally
+                    }
                     if plan.unit == .week { trend[bi].daily[cal.startOfDay(for: e.timestamp), default: UsageTally()] += tally }
                     trend[bi].byModel[e.model, default: 0] += selCost
                     trend[bi].byType += filteredBreakdown(e.cost, types)
@@ -112,11 +122,11 @@ enum UsageAggregator {
         overview.prevCostUSD = longRange && (oldest ?? .distantFuture) > prevStart ? 0 : prevCost
         data.activity = sharedHistory ?? activity
         data.overview = overview
+        data.workbench = WorkbenchBreakdown(pairs: pairs)
         data.trend = trend
         data.byModel = finalize(byModel, total: overview.totalCostUSD)
         data.byProject = finalize(byProject, total: overview.totalCostUSD)
-        data.byTool = finalize(Dictionary(uniqueKeysWithValues: byTool.map { ($0.key.label, $0.value) }),
-                               total: overview.totalCostUSD)
+        data.byTool = finalize(byTool, total: overview.totalCostUSD)
         data.cache = CacheMetrics(hitRate: overview.cacheHitRate, savedUSD: cacheSaved,
                                   writeTokens: cacheWriteTok, readTokens: cacheReadTok)
         data.burn = burnMetrics(monthCost: monthCost, burnCost: burnCost, now: now, cal: cal)
@@ -200,7 +210,7 @@ enum UsageAggregator {
     // MARK: - 累加助手
 
     private static func filteredBreakdown(_ cb: CostBreakdown, _ types: Set<TokenType>) -> CostBreakdown {
-        guard !types.isEmpty else { return cb }
+        guard !types.isEmpty && types.count != TokenType.allCases.count else { return cb }
         return CostBreakdown(
             input: types.contains(.input) ? cb.input : 0,
             output: types.contains(.output) ? cb.output : 0,
@@ -228,7 +238,7 @@ enum UsageAggregator {
         dict[key] = s
     }
 
-    private static func finalize(_ dict: [String: UsageSlice], total: Double) -> [UsageSlice] {
+    private static func finalize<Key>(_ dict: [Key: UsageSlice], total: Double) -> [UsageSlice] {
         dict.values.map { s -> UsageSlice in
             var s = s
             s.share = total > 0 ? s.costUSD / total : 0

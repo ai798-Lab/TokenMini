@@ -23,6 +23,7 @@ final class CodexScanner: @unchecked Sendable {
         let identity: String
         // Only populated when the same source record had a different key under the old parser.
         let previousIdentity: String?
+        let measuredCache: Bool?
     }
 
     private struct FileCache: Codable {
@@ -90,6 +91,7 @@ final class CodexScanner: @unchecked Sendable {
 
     private let baseDirectories: [URL]
     private let ledgerURL: URL?
+    private let initialLedger: URL?
     private var loadedLedger = false
     private var ledgerUnreadable = false
     private(set) var historyPersistenceFailed = false
@@ -97,7 +99,10 @@ final class CodexScanner: @unchecked Sendable {
         let home = ProcessInfo.processInfo.environment["CODEX_HOME"] ?? NSHomeDirectory() + "/.codex"
         self.baseDirectories = baseDirectories ?? ["sessions", "archived_sessions"].map { URL(fileURLWithPath: home).appendingPathComponent($0) }
         self.ledgerURL = ledgerURL ?? (baseDirectories == nil ? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("TokenMini/metering/codex-v1.plist") : nil)
+            .appendingPathComponent(WorkbenchPreview.supportDirectoryName).appendingPathComponent("metering/codex-v1.plist") : nil)
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        self.initialLedger = WorkbenchPreview.active && baseDirectories == nil && ledgerURL == nil
+            ? support?.appendingPathComponent("TokenMini/metering/codex-v1.plist") : nil
     }
 
     private(set) var readFailures = 0
@@ -109,6 +114,10 @@ final class CodexScanner: @unchecked Sendable {
             if let ledgerURL, FileManager.default.fileExists(atPath: ledgerURL.path) {
                 do { cache = try PropertyListDecoder().decode([String: FileCache].self, from: Data(contentsOf: ledgerURL)) }
                 catch { historyPersistenceFailed = true; ledgerUnreadable = true }
+            } else if let initialLedger, FileManager.default.fileExists(atPath: initialLedger.path) {
+                // The side-by-side preview opens the installed history read-only. Subsequent saves use its own ledger.
+                do { cache = try PropertyListDecoder().decode([String: FileCache].self, from: Data(contentsOf: initialLedger)) }
+                catch { historyPersistenceFailed = true }
             }
         }
         let cutoff = UsageAggregator.timeBounds(.lastYear, now: now, cal: .current).0
@@ -191,7 +200,7 @@ final class CodexScanner: @unchecked Sendable {
                 costUSD: nil,
                 sourceApp: "codex",
                 project: file.project,
-                sessionID: file.session))
+                sessionID: file.session, hasCacheBreakdown: e.measuredCache ?? (e.cacheReadTokens > 0)))
         }
         // A moved or compressed source may now be stored under another path. Prefer the
         // current parser's observations for the session, then replay unmatched legacy history.
@@ -271,7 +280,8 @@ final class CodexScanner: @unchecked Sendable {
                                          inputTokens: nonCached, cacheReadTokens: cached,
                                          outputTokens: output, cacheWriteTokens: write, speed: speed,
                                          identity: identity(for: model),
-                                         previousIdentity: model == turnContextModel ? nil : identity(for: turnContextModel)))
+                                         previousIdentity: model == turnContextModel ? nil : identity(for: turnContextModel),
+                                         measuredCache: UsageRecord.hasMeasuredCount(last.cachedInputTokens)))
             default: break
             }
         }

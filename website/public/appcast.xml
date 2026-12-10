@@ -4,35 +4,35 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>TokenMini</title>
         <item>
-            <title>0.16.0</title>
-            <pubDate>Wed, 09 Dec 2026 02:51:26 +0800</pubDate>
+            <title>0.17.0</title>
+            <pubDate>Thu, 10 Dec 2026 22:57:07 +0800</pubDate>
             <link>https://tokenmini.cc</link>
-            <sparkle:version>31</sparkle:version>
-            <sparkle:shortVersionString>0.16.0</sparkle:shortVersionString>
+            <sparkle:version>32</sparkle:version>
+            <sparkle:shortVersionString>0.17.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[# TokenMini 0.16.0
+            <description sparkle:format="markdown"><![CDATA[# TokenMini 0.17.0
 
-- 在菜单栏浮窗和监控台，把鼠标移到费用柱上，就能同时看到该时段的 Token 数、缓存读取量和预估费用。
-- 趋势新增近 90 天、半年和 1 年。半年和一年按周汇总，点一周可看每天的用量。可见历史取决于本机保存的记录。
-- 两个入口都新增了 Token 活动日历。点选一天，可以按当地时间查看每 15 分钟的用量。
-- 监控台的费用、剩余额度、消耗速度和缓存复用率会随窗口等宽排开。窄窗口也能看全额度和环比说明。
+- 打开 Mac 监控台的「用量工作台」，可按产品或模型查看 Token 消耗、缓存用量和费用。点选卡片，可继续查该产品用了哪些模型，或该模型在哪些产品里被调用。
+- 「全部产品」列出国内外 AI 工具，包括 WorkBuddy、豆包办公、千问办公、Grok 和 TRAE，并标明各自的接入方式。支持的 WorkBuddy 本机会话与 Grok Build 终端记录可自动读取，其他产品可按说明接入已有用量明细。
+- 在「额度账户接入」中连接受支持的服务或导入本地额度文件，可查看余额、剩余比例、重置时间及数据更新时间。账户共享额度和模型专属额度分别标明，积分、金额和 Token 保留原单位。
+- 有官方扣费记录时显示账单金额，按模型定价推算的费用标为估算。缺少用量或额度时，界面标明缺失情况。
 
-Apple Silicon · macOS 14+ · Build 31
+Apple Silicon · macOS 14+ · Build 32
 
 ## English
 
-- Hover over a cost bar in the menu bar panel or dashboard to see tokens, cache reads and estimated cost for the same period.
-- Explore the past 90 days, six months or one year. The two longest ranges show weekly totals. Select a week to see each day. Available history depends on the records stored on your Mac.
-- Open the Token activity calendar in either view. Select a day to see usage in 15-minute intervals in local time.
-- The dashboard's four summary cards now share the window width evenly. Remaining quota and cost comparisons stay readable in narrow windows.
+- Open the usage workbench in the Mac dashboard to see tokens, cache usage and costs by product or model. Select a product to see its models, or a model to see which products used it.
+- Browse the product directory for local readers, official integrations and import options. TokenMini can read supported WorkBuddy sessions and Grok Build terminal records on your Mac.
+- Connect supported quota accounts or import a local quota file to see balances, plan windows, reset times and data freshness. Shared account allowances and model-specific limits retain their original units and scope.
+- Recorded charges and price-based estimates are labeled separately. Missing usage and quota readings are identified in the dashboard.
 
-Apple Silicon · macOS 14+ · Build 31
+Apple Silicon · macOS 14+ · Build 32
 ]]></description>
-            <enclosure url="https://download.tokenmini.cc/releases/v0.16.0/TokenMini-0.16.0.dmg" length="6608332" type="application/octet-stream" sparkle:edSignature="lqyCh75oaOdyN2IbE6Rqmq5SiTlwYHS2xigSbt1LMZ2zf22OsBVfFi35VIOpbn30W922zpTnUUlVF2t3vJM6Aw=="></enclosure>
+            <enclosure url="https://download.tokenmini.cc/releases/v0.17.0/TokenMini-0.17.0.dmg" length="7241784" type="application/octet-stream" sparkle:edSignature="7BU8vGQmixlzK/RVo1qEn2OzfaX3DH0e7Del/i3mRWFnSj+9UFRnbdw2pvfxNmGG/3GmEo1bKwjtfe/vVeZGDQ=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: rj4jMVHHEQ8sfNfbdNYJIUmhZ3pyCXr+QtzUHG8+/MrfA9lXbOYbgVgOnumscoCpaDpoSESSyLjaFMaABkmiAw==
-length: 2471
+edSignature: jXurFFtOUV8mtNckVkOEYsiUIzGYVvZ61Ajfrdhxsqt53Ykpk/BrmWFV1TjTS//m1VZr7Uu9qW/YtBNSj4NbDQ==
+length: 2961
 -->

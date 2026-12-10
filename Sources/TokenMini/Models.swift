@@ -86,6 +86,10 @@ struct UsageEvent: Sendable {
     let sourceApp: String            // "claude" / "codex"
     let project: String              // 项目目录名
     let sessionID: String            // 会话标识(JSONL 文件/rollout 名),供会话维度与 Top N
+    var isBilledCost = false         // Only true when the source identifies the amount as an actual charge.
+    var hasTokenCounts = true
+    var meteringID: String? = nil
+    var hasCacheBreakdown = true
 }
 
 /// 从本地会话事件得到的最近 AI 活动身份。它是“最近观测到”,不是对运行中进程的猜测。

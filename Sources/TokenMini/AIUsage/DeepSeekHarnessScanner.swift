@@ -165,7 +165,7 @@ final class DeepSeekHarnessScanner: @unchecked Sendable {
                     rows.append(UsageRecord(id: "dsh:" + key, timestamp: when, tool: .deepseekHarness,
                         model: resolved, input: input, output: output,
                         cacheWrite: cacheWrite, cacheRead: cacheRead,
-                        project: project, session: "dsh:" + session))
+                        project: project, session: "dsh:" + session, hasCacheBreakdown: UsageRecord.hasMeasuredCount(usage.cacheReadTokens)))
                 default: break
                 }
             }
@@ -194,7 +194,7 @@ final class DeepSeekHarnessScanner: @unchecked Sendable {
         return UsageRecord(id: "dsh:" + key, timestamp: when, tool: .deepseekHarness,
             model: resolved, input: input, output: output,
             cacheWrite: cacheWrite, cacheRead: cacheRead,
-            project: project, session: "dsh:" + session)
+            project: project, session: "dsh:" + session, hasCacheBreakdown: UsageRecord.hasMeasuredCount(usage["cacheReadTokens"]))
     }
 
     /// 去重键优先用会话内唯一的 seq;同一会话里 token 数可以合法重复,不能只用计数。

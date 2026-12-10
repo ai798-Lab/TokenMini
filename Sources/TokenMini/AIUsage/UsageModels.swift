@@ -29,35 +29,27 @@ enum ProjectName {
 }
 
 enum ToolKind: String, Sendable, CaseIterable, Identifiable, Codable {
+    // These identifiers are stored in usage files and session history. Product names can change independently.
     case claude, codex, kimi, cursor, trae, traeWork, gemini, opencode, deepseekAPI
     case deepseekHarness, minimaxCode
     case windsurf, copilot, cline, rooCode, kiloCode, qoder, workbuddy, antigravity, other
+    case kimiPlatform, kimiChat, deepseekChat, minimaxPlatform
+    case traeCN, traeInternational, traeWorkInternational, qwenCode, qoderWork, codeBuddy
+    case mimoCode, mimo, baiduComate, huaweiCodeArts, codeFlicker
+    case bailian, volcengine, zai, tencentTokenHub, qianfan, stepFun, siliconFlow
+    case huaweiMaaS, iflytekMaaS, modelScope, longCat
+    case doubao, doubaoWork, qwenChat, qwenWork, yuanbao, ima, baiduWenxin, zhipuChat, sparkDesk, lingguang
+    case cherryStudio, chatbox, coze, dify, jimeng, kling, hailuo, wan
+    case openCodeGo, kiro, jetBrainsAI, junie, zed, aider, continueDev, amp, factoryDroid, augment, warp
+    case openAI, anthropic, googleAIStudio, vertexAI, azureOpenAI, bedrock, openRouter, xai
+    case mistral, groq, cohere, together, fireworks, huggingFace, vercelAIGateway
+    case chatGPT, claudeChat, geminiChat, grok, perplexity, poe, microsoft365Copilot, notebookLM, notionAI, manus
+    case openClaw, hermes, openWebUI, lobeHub, ollama, lmStudio, replit, lovable, bolt, v0
+    case midjourney, runway, firefly, suno, elevenLabs
+
     var id: String { rawValue }
-    var label: String {
-        switch self {
-        case .claude: return "Claude Code"
-        case .codex: return "Codex"
-        case .kimi: return "Kimi Code"
-        case .cursor: return "Cursor"
-        case .trae: return "Trae"
-        case .traeWork: return "Trae Work / SOLO"
-        case .gemini: return "Gemini CLI"
-        case .opencode: return "OpenCode"
-        case .deepseekAPI: return "DeepSeek API / Agent"
-        case .deepseekHarness: return "DeepSeek Harness"
-        case .minimaxCode: return "MiniMax Code"
-        case .windsurf: return "Windsurf"
-        case .copilot: return "GitHub Copilot"
-        case .cline: return "Cline"
-        case .rooCode: return "Roo Code"
-        case .kiloCode: return "Kilo Code"
-        case .qoder: return "Qoder / QoderWork"
-        case .workbuddy: return "WorkBuddy"
-        case .antigravity: return "Antigravity"
-        case .other: return L10n.text("其他工具")
-        }
-    }
-    var localScanner: Bool { [.claude, .codex, .kimi, .gemini, .opencode, .antigravity, .deepseekHarness, .minimaxCode].contains(self) }
+    var label: String { product.name }
+    var localScanner: Bool { product.access == .local }
     init?(sourceApp: String) { self.init(rawValue: sourceApp) }
 }
 
@@ -80,11 +72,12 @@ struct CostBreakdown: Sendable, Equatable {
     var output: Double = 0
     var cacheWrite: Double = 0
     var cacheRead: Double = 0
-    var total: Double { input + output + cacheWrite + cacheRead }
+    var unallocated: Double = 0
+    var total: Double { input + output + cacheWrite + cacheRead + unallocated }
 
     /// 只取选中 token 类型的成本(空集=全算)
     func selected(_ types: Set<TokenType>) -> Double {
-        guard !types.isEmpty else { return total }
+        guard !types.isEmpty && types.count != TokenType.allCases.count else { return total }
         var s = 0.0
         if types.contains(.input) { s += input }
         if types.contains(.output) { s += output }
@@ -96,6 +89,7 @@ struct CostBreakdown: Sendable, Equatable {
     static func += (lhs: inout CostBreakdown, rhs: CostBreakdown) {
         lhs.input += rhs.input; lhs.output += rhs.output
         lhs.cacheWrite += rhs.cacheWrite; lhs.cacheRead += rhs.cacheRead
+        lhs.unallocated += rhs.unallocated
     }
 }
 
@@ -116,12 +110,21 @@ struct PricedEvent: Sendable {
     let cacheSavedUSD: Double
     var isPriced: Bool = true
     var reportedCostUSD: Double?
+    var isBilledCost = false
+    var costHasNoTokenBreakdown = false
+    var hasTokenCounts = true
+    var hasCacheBreakdown = true
 
     var totalTokens: Int { input + output + cacheWrite + cacheRead }
 
     func costUSD(for types: Set<TokenType>) -> Double {
         if (types.isEmpty || types.count == TokenType.allCases.count), let reportedCostUSD { return reportedCostUSD }
+        if costHasNoTokenBreakdown && !types.isEmpty && types.count != TokenType.allCases.count { return 0 }
         return cost.selected(types)
+    }
+
+    func hasPrice(for types: Set<TokenType>) -> Bool {
+        isPriced && (!costHasNoTokenBreakdown || types.isEmpty || types.count == TokenType.allCases.count)
     }
 
     /// 只取选中 token 类型的 token 数(空集=全算)
@@ -151,6 +154,7 @@ struct PricedEvent: Sendable {
                                cacheWrite: cb.cacheWrite * m, cacheRead: cb.cacheRead * m)
         }
         // JSONL 自带费用:缩放四分量使总额精确(拆分保持比例)
+        let hasComponentPricing = cb.total > 0
         if let authoritative = e.costUSD {
             let est = cb.total
             if est > 0 {
@@ -158,13 +162,13 @@ struct PricedEvent: Sendable {
                 cb = CostBreakdown(input: cb.input * k, output: cb.output * k,
                                    cacheWrite: cb.cacheWrite * k, cacheRead: cb.cacheRead * k)
             } else {
-                cb = CostBreakdown(input: authoritative, output: 0, cacheWrite: 0, cacheRead: 0)
+                cb = CostBreakdown(unallocated: authoritative)
             }
         }
         return PricedEvent(
             timestamp: e.timestamp,
             tool: ToolKind(sourceApp: e.sourceApp) ?? .other,
-            model: e.model,
+            model: e.model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "unknown" : e.model,
             project: e.project,
             session: e.sessionID,
             input: e.inputTokens,
@@ -173,7 +177,9 @@ struct PricedEvent: Sendable {
             cacheRead: e.cacheReadTokens,
             cost: cb,
             cacheSavedUSD: pricing?.cacheSaved(cacheRead: e.cacheReadTokens) ?? 0,
-            isPriced: pricing != nil || e.costUSD != nil, reportedCostUSD: e.costUSD)
+            isPriced: pricing != nil || e.costUSD != nil, reportedCostUSD: e.costUSD,
+            isBilledCost: e.isBilledCost, costHasNoTokenBreakdown: !hasComponentPricing && e.costUSD != nil,
+            hasTokenCounts: e.hasTokenCounts, hasCacheBreakdown: e.hasCacheBreakdown)
     }
 }
 
@@ -263,6 +269,8 @@ struct TrendPoint: Identifiable, Sendable {
     var tokens: Int { totals.tokens }
     var byModel: [String: Double] = [:]   // 该桶各模型成本(按模型堆叠用)
     var byType = CostBreakdown()          // 该桶四类成本(按 token 类型堆叠用)
+    var productUsage: [ToolKind: UsageTally] = [:]
+    var modelUsage: [String: UsageTally] = [:]
 }
 
 /// 通用分组切片(模型 / 项目 / 工具)
@@ -340,6 +348,7 @@ struct Facets: Sendable {
 
 struct DashboardData: Sendable {
     var overview = OverviewMetrics()
+    var workbench = WorkbenchBreakdown()
     var trend: [TrendPoint] = []
     var activity = UsageHistory()
     var firstRecordedDay: Date?

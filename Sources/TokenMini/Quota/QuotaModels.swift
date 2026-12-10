@@ -15,6 +15,7 @@ struct QuotaWindow: Sendable, Identifiable {
     let usedPercent: Double      // 0~100
     let resetsAt: Date           // 窗口重置的绝对时刻
     let asOf: Date               // 数据快照时间(Claude OAuth=请求时;Codex=会话时)
+    var reportedPercentIsValid = true
 
     var id: String { "\(tool.rawValue)-\(kind.rawValue)" }
 
@@ -41,6 +42,7 @@ struct ToolQuota: Sendable, Identifiable {
     let windows: [QuotaWindow]
     let authoritative: Bool      // Claude OAuth / Codex rate_limits = 权威;推断 = false
     let asOf: Date               // 整体数据新鲜度
+    var reportedTimeIsValid = true
 
     var id: String { tool.rawValue }
     var fiveHour: QuotaWindow? { windows.first { $0.kind == .fiveHour } }

@@ -11,11 +11,16 @@ enum TraeUsageClient {
         var errorDescription: String? { message }
     }
     static let endpoint = URL(string: "https://api.trae.cn/trae/api/v1/pay/query_user_usage_group_by_session")!
-    static func cacheURL(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
-        home.appendingPathComponent("Library/Application Support/TokenMini/trae-usage.json")
+    static func cacheURL(home: URL = FileManager.default.homeDirectoryForCurrentUser,
+                         supportDirectory: String = WorkbenchPreview.supportDirectoryName) -> URL {
+        home.appendingPathComponent("Library/Application Support/\(supportDirectory)/trae-usage.json")
     }
-    static func cached(home: URL = FileManager.default.homeDirectoryForCurrentUser) throws -> [UsageRecord] {
-        let url = cacheURL(home: home)
+    static func cached(home: URL = FileManager.default.homeDirectoryForCurrentUser,
+                       supportDirectory: String = WorkbenchPreview.supportDirectoryName) throws -> [UsageRecord] {
+        var url = cacheURL(home: home, supportDirectory: supportDirectory)
+        if supportDirectory != "TokenMini", !FileManager.default.fileExists(atPath: url.path) {
+            url = cacheURL(home: home, supportDirectory: "TokenMini")
+        }
         guard FileManager.default.fileExists(atPath: url.path) else { return [] }
         return try JSONDecoder().decode([UsageRecord].self, from: Data(contentsOf: url))
     }
@@ -63,15 +68,23 @@ enum TraeUsageClient {
         }
         guard complete else { throw Failure(message: L10n.text("Trae 用量超过分页上限，原有记录已保留。")) }
         guard UserDefaults.standard.bool(forKey: "traeUsageSyncEnabled") else { throw CancellationError() }
-        let url = cacheURL(home: home)
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try saveCompletedWindow(result, start: start, end: end, home: home)
+        return result.count
+    }
+
+    static func saveCompletedWindow(_ rows: [UsageRecord], start: Int, end: Int, home: URL,
+                                    supportDirectory: String = WorkbenchPreview.supportDirectoryName) throws {
+        let url = cacheURL(home: home, supportDirectory: supportDirectory)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
         // The provider refreshes 30 days at a time. Retain older completed windows and
         // replace a session if the provider returns it again with an updated timestamp.
-        let prior = try cached(home: home)
+        let prior = try cached(home: home, supportDirectory: supportDirectory)
+        let seen = Set(rows.map(\.id))
         let historyStart = UsageAggregator.timeBounds(.lastYear, now: Date(timeIntervalSince1970: Double(end)), cal: .current).0
         let retained = prior.filter { $0.timestamp >= historyStart && $0.timestamp.timeIntervalSince1970 < Double(start) && !seen.contains($0.id) }
-        try JSONEncoder().encode(retained + result).write(to: url, options: .atomic)
-        return result.count
+        try JSONEncoder().encode(retained + rows).write(to: url, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
     static func parsePage(_ data: Data) throws -> (rows: [UsageRecord], total: Int?) {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { throw Failure(message: L10n.text("Trae 返回格式异常。")) }
@@ -104,7 +117,8 @@ enum TraeUsageClient {
             let write = min(input - read, try token("cache_write_token"))
             return UsageRecord(id: "traeWork:" + id, timestamp: date, tool: .traeWork,
                 model: row["model_name"] as? String ?? "unknown", input: input - read - write,
-                output: output, cacheWrite: write, cacheRead: read, project: "Trae Work CN", session: "traeWork:" + id)
+                output: output, cacheWrite: write, cacheRead: read, project: "Trae Work CN", session: "traeWork:" + id,
+                hasCacheBreakdown: UsageRecord.hasMeasuredCount(row["cache_read_token"] ?? extra["cache_read_token"]))
         }
         return (records, total)
     }

@@ -115,7 +115,7 @@ final class ModelCatalogStore: ObservableObject {
     init(endpoint: URL = URL(string: "https://tokenmini.cc/models/catalog.json")!,
          publicKey: Data = Data(base64Encoded: CatalogPublicKey.value)!,
          cache: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("TokenMini/model-catalog.json"),
+            .appendingPathComponent(WorkbenchPreview.supportDirectoryName).appendingPathComponent("model-catalog.json"),
          refreshInterval: TimeInterval = 6 * 3600, pollInterval: TimeInterval = 60,
          fetch: @escaping (URL) async throws -> Data = ModelCatalogStore.download) {
         self.refreshInterval = refreshInterval; self.pollInterval = pollInterval

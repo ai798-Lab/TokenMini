@@ -86,30 +86,14 @@ enum DeepSeekAccountReader {
         return .init(available: response.is_available, amounts: amounts, asOf: now)
     }
 
-    private final class NoRedirects: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-        func urlSession(_ session: URLSession, task: URLSessionTask,
-                        willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
-                        completionHandler: @escaping (URLRequest?) -> Void) { completionHandler(nil) }
-    }
-
     private static func request(path: String, key: String) async throws -> Data {
         guard ["models", "user/balance"].contains(path) else { throw Failure.invalidResponse }
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 20
-        configuration.timeoutIntervalForResource = 25
-        configuration.urlCache = nil
-        configuration.httpCookieStorage = nil
-        let session = URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
-        defer { session.invalidateAndCancel() }
         var request = URLRequest(url: URL(string: "https://api.deepseek.com/" + path)!)
+        request.httpShouldHandleCookies = false
         request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
-        do {
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse else { throw Failure.invalidResponse }
-            if [401, 403].contains(http.statusCode) { throw Failure.unauthorized }
-            guard http.statusCode == 200, data.count <= 1_048_576 else { throw Failure.unavailable }
-            return data
-        } catch let error as Failure { throw error }
+        do { return try await ProductQuotaTransport.readAccountRequest(request) }
+        catch ProductQuotaFailure.denied { throw Failure.unauthorized }
+        catch ProductQuotaFailure.malformed { throw Failure.invalidResponse }
         catch { throw Failure.unavailable }
     }
 }
