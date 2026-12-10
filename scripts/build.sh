@@ -14,10 +14,17 @@ APP_NAME="TokenMini"
 EXECUTABLE_NAME="TokenMini"
 DISPLAY_NAME="TokenMini"
 BUNDLE_ID="com.liangheping.macpulse"
+URL_SCHEMES="<string>tokenmini</string><string>macpulse</string>"
+if [[ "${TOKENMINI_WORKBENCH_PREVIEW:-0}" == "1" ]]; then
+    APP_NAME="TokenMini Workbench"
+    DISPLAY_NAME="TokenMini Workbench"
+    BUNDLE_ID="com.liangheping.tokenmini.workbench-preview"
+    URL_SCHEMES="<string>tokenmini-workbench-preview</string>"
+fi
 BUILD_DIR=".build/release"
 APP_DIR="dist/${APP_NAME}.app"
-VERSION="${1:-0.16.0}"
-BUILD_NUMBER="${2:-31}"
+VERSION="${1:-0.17.0}"
+BUILD_NUMBER="${2:-32}"
 SITE_URL="${TOKENMINI_SITE_URL:-${MACPULSE_SITE_URL:-https://tokenmini.cc}}"
 UPDATE_FEED_URL="${TOKENMINI_UPDATE_FEED_URL:-${MACPULSE_UPDATE_FEED_URL:-${SITE_URL}/appcast.xml}}"
 SOURCE_URL="${TOKENMINI_SOURCE_URL:-${MACPULSE_SOURCE_URL:-https://github.com/ai798-Lab/TokenMini}}"
@@ -109,7 +116,7 @@ cat > "${APP_DIR}/Contents/Info.plist" << PLIST
     <key>CFBundleURLTypes</key>
     <array><dict>
         <key>CFBundleURLName</key><string>${BUNDLE_ID}</string>
-        <key>CFBundleURLSchemes</key><array><string>tokenmini</string><string>macpulse</string></array>
+        <key>CFBundleURLSchemes</key><array>${URL_SCHEMES}</array>
     </dict></array>
 </dict>
 </plist>
@@ -167,7 +174,7 @@ cp "Resources/Prism/PrismCore.png" "${APP_DIR}/Contents/Resources/"
 ditto "${BUILD_DIR}/TokenMini_TokenMini.bundle" "${APP_DIR}/Contents/Resources/TokenMini_TokenMini.bundle"
 ditto "Resources/ThirdParty" "${APP_DIR}/Contents/Resources/ThirdParty"
 mkdir -p "${APP_DIR}/Contents/Resources/Integrations"
-cp "Resources/Integrations/README.md" "Resources/Integrations/tokenmini_deepseek.py" "${APP_DIR}/Contents/Resources/Integrations/"
+cp "Resources/Integrations/README.md" "Resources/Integrations/PRODUCT-USAGE.md" "Resources/Integrations/tokenmini_deepseek.py" "${APP_DIR}/Contents/Resources/Integrations/"
 
 # Keep the unstripped executable in the ignored build directory for private dSYM.
 # Object-file debug records include build-machine paths and must not be shipped.

@@ -1,6 +1,7 @@
 import Foundation
 import LocalAuthentication
 import Security
+import OSLog
 
 enum ClaudeKeychainAccessMode {
     case background
@@ -19,31 +20,30 @@ final class ClaudeQuotaReader {
     private static func dbg(_ s: String) {
         let environment = ProcessInfo.processInfo.environment
         guard (environment["TOKENMINI_QUOTA_DBG"] ?? environment["MACPULSE_QUOTA_DBG"]) != nil else { return }
-        let line = "[claude] \(s)\n"
-        if let h = FileHandle(forWritingAtPath: "/tmp/mp_claude.log") { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); try? h.close() }
-        else { try? line.data(using: .utf8)!.write(to: URL(fileURLWithPath: "/tmp/mp_claude.log")) }
+        Logger(subsystem: "TokenMini", category: "Quota").debug("\(s, privacy: .public)")
     }
 
-    func fetch(accessMode: ClaudeKeychainAccessMode = .background) async -> ToolQuota? {
-        guard let cred = keychainCredentials(accessMode: accessMode) else { Self.dbg("keychain 读取失败(被拒/不存在)"); return nil }
-        guard let oauth = cred["claudeAiOauth"] as? [String: Any],
-              let token = oauth["accessToken"] as? String else { Self.dbg("凭证结构异常"); return nil }
+    func fetch(accessMode: ClaudeKeychainAccessMode = .background) async throws -> ToolQuota {
+        try Task.checkCancellation()
+        guard let cred = keychainCredentials(accessMode: accessMode),
+              let oauth = cred["claudeAiOauth"] as? [String: Any],
+              let token = oauth["accessToken"] as? String, !token.isEmpty,
+              token.utf8.allSatisfy({ (33...126).contains($0) }) else { throw ProductQuotaFailure.claudeCredentials }
         let plan = oauth["subscriptionType"] as? String
-        Self.dbg("keychain OK, plan=\(plan ?? "?")")
+        Self.dbg("keychain OK")
 
         var req = URLRequest(url: Self.endpoint)
         req.httpMethod = "GET"
+        req.httpShouldHandleCookies = false
         req.timeoutInterval = 15
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         req.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
         req.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
 
-        guard let (data, resp) = try? await URLSession.shared.data(for: req) else { Self.dbg("网络请求抛错"); return nil }
-        let code = (resp as? HTTPURLResponse)?.statusCode ?? -1
-        Self.dbg("HTTP \(code)")
-        guard code == 200, let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        let q = Self.parse(obj, plan: plan)
-        Self.dbg("parse → \(q == nil ? "nil" : "\(q!.windows.count) 窗口")")
+        let data = try await ProductQuotaTransport.readAccountRequest(req)
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let q = Self.parse(obj, plan: plan) else { throw ProductQuotaFailure.malformed }
+        Self.dbg("额度解析完成")
         return q
     }
 
@@ -87,8 +87,9 @@ final class ClaudeQuotaReader {
                   let ra = w["resets_at"] as? String,
                   let reset = parseISO(ra) else { return nil }
             guard util.isFinite else { return nil }
-            return QuotaWindow(tool: .claude, kind: kind,
-                               usedPercent: min(100, max(0, util)), resetsAt: reset, asOf: now)
+            return QuotaWindow(tool: .claude, kind: kind, usedPercent: min(100, max(0, util)),
+                               resetsAt: reset, asOf: now, reportedPercentIsValid: (0...100).contains(util)
+                                   && ProductQuotaReceipts.number(w["utilization"]) != nil)
         }
         if let f = win("five_hour", .fiveHour) { windows.append(f) }
         if let s = win("seven_day", .weekly) { windows.append(s) }

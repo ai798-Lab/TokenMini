@@ -8,7 +8,7 @@ enum UsageLogReader {
     static let maxLineBytes = 32 * 1024 * 1024
     static let maxDecodedBytes = 2 * 1024 * 1024 * 1024
 
-    static func forEachLine(at url: URL, _ consume: (Data) -> Void) throws {
+    static func forEachLine(at url: URL, onOversized: (() -> Void)? = nil, _ consume: (Data) -> Void) throws {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var pending = Data()
@@ -19,9 +19,11 @@ enum UsageLogReader {
             guard decodedBytes <= maxDecodedBytes else { throw Failure.oversizedArchive }
             var start = data.startIndex
             while let end = data[start...].firstIndex(of: 10) {
-                if !droppingOversizedLine && pending.count + end - start <= maxLineBytes {
-                    pending.append(data[start..<end])
-                    if !pending.isEmpty { consume(pending) }
+                if !droppingOversizedLine {
+                    if pending.count + end - start <= maxLineBytes {
+                        pending.append(data[start..<end])
+                        if !pending.isEmpty { consume(pending) }
+                    } else { onOversized?() }
                 }
                 pending.removeAll(keepingCapacity: true)
                 droppingOversizedLine = false
@@ -33,6 +35,7 @@ enum UsageLogReader {
                 } else {
                     pending.removeAll(keepingCapacity: true)
                     droppingOversizedLine = true
+                    onOversized?()
                 }
             }
         }

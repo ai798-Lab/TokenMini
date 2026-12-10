@@ -56,8 +56,8 @@ struct DashboardRoot: View {
 
     private func scrollContent(width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if settings.isPrism { prismHero.frame(width: width) }
             dashboardCards.frame(width: max(0, width - 40), alignment: .leading).padding(20)
+            if settings.isPrism && settings.dashboardMode == .analysis { prismHero.frame(width: width) }
         }
         .frame(width: width, alignment: .leading)
     }
@@ -69,7 +69,7 @@ struct DashboardRoot: View {
         return PrismDashboardBanner(
             total: ready ? settings.tokens(overview.totalTokens) : "—",
             scope: "\(usage.filter.time.label) · \(tools)",
-            calls: ready ? L10n.text("\(overview.eventCount.formatted()) 次调用") : L10n.text("正在读取本地用量…"),
+            calls: ready ? L10n.text("\(overview.eventCount.formatted()) 条用量记录") : L10n.text("正在读取本地用量…"),
             input: ready ? settings.tokens(overview.input) : "—",
             output: ready ? settings.tokens(overview.output) : "—",
             cacheWrite: ready ? settings.tokens(overview.cacheWrite) : "—",
@@ -78,21 +78,13 @@ struct DashboardRoot: View {
 
     private var dashboardCards: some View {
         VStack(alignment: .leading, spacing: 16) {
+            UsageWorkbenchView()
             DataStatusBar()
-            OverviewCards()
-            if quota.deepSeekAccessEnabled {
-                GlassCard {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(L10n.text("DeepSeek 官方余额")).font(.system(size: 13, weight: .semibold))
-                        DeepSeekBalanceContent()
-                    }
-                }
-            }
-            InsightCard()
             if settings.dashboardMode == .analysis {
+                InsightCard()
                 TokenCompositionCard()
+                TrendCard()
             }
-            TrendCard()
             GlassCard {
                 TokenActivityView(history: usage.dashboard.activity, range: usage.dashboard.timeRange, accent: settings.isLED ? LED.amber : (settings.isHUD ? HUD.cyan : .accentColor))
             }
@@ -167,7 +159,7 @@ private struct FilterBar: View {
                 }
             }
             HStack(spacing: 10) {
-                multiMenu(L10n.text("工具"), options: usage.dashboard.facets.tools.map { ($0.rawValue, $0.label) },
+                multiMenu(L10n.text("产品"), options: usage.dashboard.facets.tools.map { ($0.rawValue, $0.label) },
                           selection: toolBinding)
                 multiMenu(L10n.text("项目"), options: usage.dashboard.facets.projects.map {
                     ($0, settings.projectName($0))
@@ -309,7 +301,7 @@ private struct DataStatusBar: View {
     }
 
     private var disclaimer: some View {
-        Text(L10n.text("API 等价预估，非订阅实际扣款"))
+        Text(L10n.text("费用按数据来源标注"))
             .foregroundStyle(mutedColor)
     }
 
@@ -348,7 +340,7 @@ private struct InsightCard: View {
                 HStack(spacing: 14) {
                     Label(L10n.text("本月外推 \(settings.currencyStr(usage.dashboard.burn.monthProjectionUSD))"),
                           systemImage: "calendar")
-                        .help(L10n.text("按本月至今日的日均等价成本外推整月，不受顶部时间范围影响"))
+                        .help(L10n.text("按本月至今日的日均已知费用外推整月"))
                     Spacer()
                     if let model = usage.dashboard.insight.topModel {
                         drillButton(L10n.text("聚焦 \(shortModel(model))"), icon: "cpu") {
@@ -374,10 +366,10 @@ private struct InsightCard: View {
         var parts: [String] = []
         if let pct = d.deltaPct {
             let direction = d.deltaUSD >= 0 ? L10n.text("增加") : L10n.text("减少")
-            parts.append(L10n.text("API 等价预估\(usage.filter.time.comparisonLabel)\(direction)")
+            parts.append(L10n.text("已知费用\(usage.filter.time.comparisonLabel)\(direction)")
                          + " \(settings.currencyStr(abs(d.deltaUSD)))（\(String(format: "%.0f", abs(pct) * 100))%）")
         } else {
-            parts.append(L10n.text("本时段 API 等价预估为 \(settings.currencyStr(usage.dashboard.overview.totalCostUSD))，暂无可比上一周期"))
+            parts.append(L10n.text("本时段已知费用为 \(settings.currencyStr(usage.dashboard.overview.totalCostUSD))，暂无可比上一周期"))
         }
         if let model = d.topModel {
             parts.append(L10n.text("\(shortModel(model)) 占成本 \(String(format: "%.0f", d.topModelShare * 100))%"))
@@ -433,7 +425,7 @@ private struct TokenCompositionCard: View {
                     item(L10n.text("缓存写入"), settings.tokens(o.cacheWrite), L10n.text("建立可复用缓存"))
                     item(L10n.text("缓存复用"), settings.tokens(o.reusedTokens), L10n.text("不计入新增处理量"))
                 }
-                Text(L10n.text("共 \(o.eventCount) 次调用 · 缓存复用单列，因此不会再与输入/输出合计产生误解"))
+                Text(L10n.text("\(o.eventCount.formatted()) 条用量记录"))
                     .font(settings.isLED ? LED.mono(9)
                           : (settings.isHUD ? HUD.mono(9) : .caption))
                     .foregroundStyle(settings.isLED ? LED.faint
@@ -479,26 +471,29 @@ struct OverviewCards: View {
 
     var body: some View {
         let o = usage.dashboard.overview
+        let amount = usage.dashboard.workbench.total
+        let ready = usage.dashboard.interval != nil && !usage.isReaggregating
         HStack(alignment: .top, spacing: 16) {
             GlassCard {
-                MetricTile(title: L10n.text("API 等价预估"), value: settings.currencyStr(o.totalCostUSD),
-                           delta: o.deltaPct,
-                           deltaAbsolute: o.deltaPct == nil ? nil : signedCurrency(o.deltaUSD),
-                           deltaContext: o.deltaPct == nil ? nil : usage.filter.time.comparisonLabel,
-                           subtitle: L10n.text("筛选范围 · \(o.eventCount) 次调用"))
+                MetricTile(title: L10n.text("Token 用量"), value: ready && amount.tokenRecords > 0 ? settings.tokens(amount.tokens) : "—",
+                           subtitle: ready ? L10n.text("\(amount.tokenRecords.formatted()) / \(amount.records.formatted()) 条记录提供 Token") : nil,
+                           accent: themeAccent())
             }
             GlassCard {
-                quotaTile
+                MetricTile(title: L10n.text("已知实付"), value: ready && amount.billedRecords > 0 ? settings.currencyStr(amount.billedUSD) : "—",
+                           subtitle: L10n.text("来自实际扣费记录"))
             }
             GlassCard {
-                MetricTile(title: L10n.text("当前消耗速度"),
-                           value: settings.currencyStr(usage.dashboard.burn.perHourUSD) + "/h",
-                           subtitle: L10n.text("过去 1 小时 · 固定实时窗口"))
+                MetricTile(title: L10n.text("API 等价预估"),
+                           value: ready && amount.estimatedRecords > 0 ? settings.currencyStr(amount.estimatedUSD) : "—",
+                           subtitle: ready && amount.reportedRecords > 0
+                            ? L10n.text("另有来源报告 \(settings.currencyStr(amount.reportedUSD))")
+                            : L10n.text("按已知模型价格计算"))
             }
             GlassCard {
                 MetricTile(title: L10n.text("输入缓存复用率"),
-                           value: String(format: "%.0f%%", o.cacheHitRate * 100),
-                           subtitle: L10n.text("复用 \(settings.tokens(o.reusedTokens)) · 理论省 \(settings.currencyStr(usage.dashboard.cache.savedUSD))"),
+                           value: ready && amount.measuredInput > 0 ? String(format: "%.0f%%", 100 * Double(amount.cachedInput) / Double(amount.measuredInput)) : "—",
+                           subtitle: ready && amount.measuredInput > 0 ? L10n.text("缓存读取 \(settings.tokens(amount.cachedInput))") : L10n.text("当前范围没有缓存明细"),
                            accent: settings.isLED ? LED.green : HUD.green)
             }
         }
@@ -507,35 +502,6 @@ struct OverviewCards: View {
                    value: o.totalCostUSD)
     }
 
-    private func signedCurrency(_ usd: Double) -> String? {
-        guard abs(usd) > 0.000_001 else { return nil }
-        return (usd > 0 ? "+" : "−") + settings.currencyStr(abs(usd))
-    }
-
-    @ViewBuilder
-    private var quotaTile: some View {
-        let now = Date()
-        if let w = quota.mostConstrained(now: now) {
-            let used = w.effectiveUsed(now: now)
-            let available = max(0, 100 - used)
-            let window = "\(w.tool.label) · \(w.kind.shortLabel)"
-            MetricTile(title: L10n.text("剩余额度"),
-                       value: (available / 100).formatted(.percent.precision(.fractionLength(0)).locale(AppLanguage.current.locale)),
-                       subtitle: w.hasReset(now: now)
-                        ? L10n.text("\(window) · 已重置，等待新快照")
-                        : L10n.text("\(window) · \(QuotaFormat.duration(w.remaining(now: now))) 后重置"),
-                       accent: quotaColor(used))
-        } else {
-            MetricTile(title: L10n.text("剩余额度"), value: L10n.text("暂不可用"),
-                       subtitle: L10n.text("等待 Claude / Codex 额度数据"))
-        }
-    }
-
-    private func quotaColor(_ used: Double) -> Color {
-        if settings.isLED { return used >= 85 ? LED.red : (used >= 65 ? LED.amber : LED.green) }
-        if settings.isHUD { return used >= 85 ? HUD.red : (used >= 65 ? HUD.amber : HUD.green) }
-        return used >= 85 ? .red : (used >= 65 ? .orange : .green)
-    }
 }
 
 // MARK: - 趋势
@@ -570,7 +536,8 @@ private struct TrendCard: View {
             let parts: [(String, Double)] = stackByModel
                 ? point.byModel.sorted { $0.key < $1.key }.map { ($0.key, $0.value) }
                 : [(L10n.text("输入"), point.byType.input), (L10n.text("输出"), point.byType.output),
-                   (L10n.text("缓存写"), point.byType.cacheWrite), (L10n.text("缓存读"), point.byType.cacheRead)]
+                   (L10n.text("缓存写"), point.byType.cacheWrite), (L10n.text("缓存读"), point.byType.cacheRead),
+                   (L10n.text("未拆分费用"), point.byType.unallocated)]
             return parts.filter { $0.1 > 0 }.map { Bar(bucket: point.label, series: $0.0, cost: $0.1) }
         }
     }
@@ -597,7 +564,7 @@ private struct TrendCard: View {
     var body: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: L10n.text("等价成本趋势"), icon: "chart.bar.xaxis",
+                SectionHeader(title: L10n.text("已知费用趋势"), icon: "chart.bar.xaxis",
                               trailing: AnyView(ThemedSegmented(items: [(true, L10n.text("按模型")), (false, L10n.text("成本构成"))],
                                                                selection: $stackByModel, size: 9)))
                 Text(intervalText)
@@ -629,13 +596,13 @@ private struct TrendCard: View {
     private var trendChart: some View {
         Chart {
             ForEach(usage.dashboard.trend.filter { $0.totals.records > 0 && $0.costUSD == 0 }) { point in
-                PointMark(x: .value(L10n.text("时间"), point.label), y: .value(L10n.text("等价成本"), 0))
+                PointMark(x: .value(L10n.text("时间"), point.label), y: .value(L10n.text("费用"), 0))
                     .symbolSize(18).foregroundStyle(axisColor)
                     .accessibilityLabel(HistoryText.title(point))
                     .accessibilityValue(HistoryText.exactTokens(point.totals) + " · " + HistoryText.cost(point.totals, settings))
             }
             ForEach(bars) { bar in
-                BarMark(x: .value(L10n.text("时间"), bar.bucket), y: .value(L10n.text("等价成本"), bar.cost),
+                BarMark(x: .value(L10n.text("时间"), bar.bucket), y: .value(L10n.text("费用"), bar.cost),
                         width: .ratio(settings.isLED ? 0.55 : 0.7))
                     .foregroundStyle(SeriesColor.color(for: shortModel(bar.series)))
                     .cornerRadius(settings.isLED ? 2 : 1)

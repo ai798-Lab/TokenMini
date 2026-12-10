@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0 (32)
+
+- Explore the Mac usage dashboard by product or by model, drill into an individual entry, and inspect token totals, cache reads, recorded charges and estimated costs.
+- Browse domestic and international AI products and see which ones have local readers, official usage integrations or an import path. Add supported WorkBuddy and Grok Build terminal sessions to local usage history.
+- Connect quota sources per account. See remaining balances, plan windows, applicable models, reset times and the last successful reading in the units reported by the provider.
+
 ## 0.16.0 (31)
 
 - Hover over cost bars in the menu bar popover or dashboard to see the exact Token count, included cache reads and estimated cost for that period. Explore 90 days, six months or one year, and select a weekly bar to see its individual days.

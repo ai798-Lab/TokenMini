@@ -146,24 +146,27 @@ final class UsageStore: ObservableObject {
                     events = scanner.scanAll()
                     events.append(contentsOf: codexScanner.scanAll())
                     let additional = additionalScanner.scanAll()
+                    events = UsageImport.join(native: events, additional: additional.events)
                     statuses = [ToolKind.claude, .codex].map { tool in
                         let count = events.filter { $0.sourceApp == tool.rawValue }.count
+                        let extra = additional.statuses.first { $0.tool == tool }.map { " · " + $0.detail } ?? ""
                         if tool == .codex {
                             var detail = L10n.text("本地记录与计量账本 · 已读取 \(codexScanner.compressedFiles) 个压缩文件")
                             if codexScanner.readFailures > 0 { detail += L10n.text("；\(codexScanner.readFailures) 个文件读取失败，保留已核实记录") }
                             if codexScanner.historyPersistenceFailed { detail += L10n.text("；计量账本保存异常，请保留原会话") }
-                            return ToolSourceStatus(tool: tool, count: count, detail: detail)
+                            return ToolSourceStatus(tool: tool, count: count, detail: detail + extra)
                         }
-                        return ToolSourceStatus(tool: tool, count: count, detail: count > 0 ? L10n.text("本地记录 · 自动更新") : L10n.text("近一年未发现可读取用量"))
-                    } + additional.statuses
-                    events.append(contentsOf: additional.events)
+                        let detail = count > 0 ? L10n.text("本地记录 · 自动更新") : L10n.text("近一年未发现可读取用量")
+                        return ToolSourceStatus(tool: tool, count: count, detail: detail + extra)
+                    } + additional.statuses.filter { $0.tool != .claude && $0.tool != .codex }
                 }
                 let now = Date()
                 let priced = events.map { PricedEvent.from($0, snapshot: snapshot) }        // 一次计价定型
                 let result = Self.aggregate(priced: priced, now: now)   // 今日一瞥固定桶
                 let dash = UsageAggregator.run(priced, filter: filter, now: now, calendar: .current, unfilteredHistory: result.history)
                 let alertDash = UsageAggregator.run(
-                    priced, filter: UsageFilter(time: .today), now: now, calendar: .current, includeActivity: false)
+                    priced, filter: UsageFilter(time: .today), now: now, calendar: .current, includeActivity: false,
+                    includeWorkbench: false)
                 return (priced, result, dash, alertDash, Self.latestActivity(in: priced), statuses)
             }
             malloc_zone_pressure_relief(nil, 0)

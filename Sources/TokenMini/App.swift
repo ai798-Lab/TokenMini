@@ -3,6 +3,11 @@ import AppKit
 import UserNotifications
 import Darwin
 
+enum WorkbenchPreview {
+    static let active = Bundle.main.bundleIdentifier == "com.liangheping.tokenmini.workbench-preview"
+    static var supportDirectoryName: String { active ? "TokenMini-Workbench" : "TokenMini" }
+}
+
 @main
 struct TokenMiniApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
@@ -14,6 +19,7 @@ struct TokenMiniApp: App {
     @StateObject private var skillStore = SkillManagerStore()
     @StateObject private var leaderboard = LeaderboardStore()
     @StateObject private var language = AppLanguageStore.shared
+    @AppStorage("macpulse.onboardingCompleted") private var onboardingCompleted = false
 
     var body: some Scene {
         MenuBarExtra {
@@ -27,8 +33,15 @@ struct TokenMiniApp: App {
                 .environmentObject(skillStore)
                 .environmentObject(leaderboard)
         } label: {
-            MenuBarLabel(system: system, usage: usage, quota: quota).localizedInterface()
+            Group {
+                if WorkbenchPreview.active { Image(systemName: "chart.bar.xaxis") }
+                else { MenuBarLabel(system: system, usage: usage, quota: quota).localizedInterface() }
+            }
                 .onAppear {
+                    if WorkbenchPreview.active {
+                        if onboardingCompleted { usage.start(); quota.start() }
+                        return
+                    }
                     system.start()
                     UpdateController.shared.start()
                     leaderboard.start(usage: usage)
@@ -45,7 +58,15 @@ struct TokenMiniApp: App {
 
         // 独立的 Token 监控台窗口(单实例);从弹窗「打开监控台」按钮开启
         Window(L10n.lookup("TokenMini · Token 监控台", language: language.resolved), id: "dashboard") {
-            DashboardRoot().localizedInterface()
+            Group {
+                if WorkbenchPreview.active && !onboardingCompleted {
+                    FirstRunPrivacyView {
+                        onboardingCompleted = true
+                        usage.start()
+                        quota.start()
+                    }.frame(minWidth: 760, minHeight: 560)
+                } else { DashboardRoot() }
+            }.localizedInterface()
                 .navigationTitle(L10n.lookup("TokenMini · Token 监控台", language: language.resolved))
                 .analyticsSurface(.dashboardViewed)
                 .environmentObject(usage)
@@ -154,7 +175,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        NotificationCenter.default.post(name: Notification.Name("TokenMini.openMaintenance"), object: nil)
+        let window = WorkbenchPreview.active ? "TokenMini.openDashboard" : "TokenMini.openMaintenance"
+        NotificationCenter.default.post(name: Notification.Name(window), object: nil)
         return true
     }
 
@@ -215,7 +237,10 @@ private final class SingleInstanceGuard {
     func acquire() -> Bool {
         guard descriptor < 0 else { return true }
         // An explicitly repackaged local analytics fixture must not contend with the installed app.
-        let lockName = Bundle.main.bundleIdentifier == "com.liangheping.tokenmini.analytics-test" ? "tokenmini-analytics-test" : "macpulse"
+        let lockName: String
+        if WorkbenchPreview.active { lockName = "tokenmini-workbench-preview" }
+        else if Bundle.main.bundleIdentifier == "com.liangheping.tokenmini.analytics-test" { lockName = "tokenmini-analytics-test" }
+        else { lockName = "macpulse" }
         let path = "/private/tmp/\(lockName)-\(getuid()).lock"
         let fd = open(path, O_CREAT | O_RDWR, S_IRUSR | S_IWUSR)
         guard fd >= 0 else {
@@ -245,9 +270,18 @@ private struct AutoOpenDashboard: ViewModifier {
         content.onReceive(NotificationCenter.default.publisher(for: Notification.Name("TokenMini.openMaintenance"))) { _ in
             openWindow(id: "maintenance")
             NSApp.activate(ignoringOtherApps: true)
+        }.onReceive(NotificationCenter.default.publisher(for: Notification.Name("TokenMini.openDashboard"))) { _ in
+            openWindow(id: "dashboard")
+            NSApp.activate(ignoringOtherApps: true)
         }.onAppear {
             let environment = ProcessInfo.processInfo.environment
-            if (environment["TOKENMINI_AUTOOPEN"] ?? environment["MACPULSE_AUTOOPEN"]) != nil {
+            if WorkbenchPreview.active {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    NSApp.setActivationPolicy(.regular)
+                    openWindow(id: "dashboard")
+                    NSApp.activate(ignoringOtherApps: true)
+                }
+            } else if (environment["TOKENMINI_AUTOOPEN"] ?? environment["MACPULSE_AUTOOPEN"]) != nil {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 12) { openWindow(id: "dashboard") }
             }
             if (environment["TOKENMINI_OPEN_LEADERBOARD"] ?? environment["MACPULSE_OPEN_LEADERBOARD"]) != nil {

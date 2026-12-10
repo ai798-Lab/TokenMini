@@ -9,8 +9,7 @@ final class UsageScanner: @unchecked Sendable {
 
     // MARK: - 内部类型
 
-    /// 单行解析结果。相比 UsageEvent 多保留 messageId/requestId ——
-    /// 全局去重 Set 每次 scanAll 都要从缓存重建,所以缓存的是它而不是 UsageEvent。
+    /// 组合的 messageId/requestId 只在解析时哈希一次，在热扫描和跨来源核对时复用。
     private struct ParsedLine {
         let timestamp: Date
         let model: String
@@ -19,10 +18,10 @@ final class UsageScanner: @unchecked Sendable {
         let cacheCreationTokens: Int
         let cacheCreation1hTokens: Int
         let cacheReadTokens: Int
+        let measuredCache: Bool
         let speed: String?
         let costUSD: Double?
-        let messageId: String?
-        let requestId: String?
+        let meteringID: String?
         let project: String?
     }
 
@@ -134,8 +133,7 @@ final class UsageScanner: @unchecked Sendable {
                 // 缓存中的记录也遵守滚动年度边界
                 guard line.timestamp >= cutoff else { continue }
                 // messageId/requestId 任一缺失则不去重,直接计入(对齐 createUniqueHash)
-                if let mid = line.messageId, let rid = line.requestId {
-                    let hash = mid + ":" + rid
+                if let hash = line.meteringID {
                     if let idx = seenIndex[hash] {
                         if line.outputTokens > events[idx].outputTokens {
                             events[idx].outputTokens = line.outputTokens
@@ -156,7 +154,7 @@ final class UsageScanner: @unchecked Sendable {
                     costUSD: line.costUSD,
                     sourceApp: "claude",
                     project: line.project ?? file.project,
-                    sessionID: file.session))
+                    sessionID: file.session, meteringID: line.meteringID, hasCacheBreakdown: line.measuredCache))
             }
         }
         return events
@@ -274,6 +272,10 @@ final class UsageScanner: @unchecked Sendable {
 
         let model = message.model ?? "unknown"
         guard model != "<synthetic>" else { return nil }           // Claude Code 合成的占位消息
+        let meteringID: String?
+        if let messageID = message.id, !messageID.isEmpty, let requestID = record.requestId, !requestID.isEmpty {
+            meteringID = UsageImport.recordID(tool: .claude, externalID: messageID + ":" + requestID)
+        } else { meteringID = nil }
 
         // usage.cache_creation 是 {ephemeral_1h_input_tokens, ephemeral_5m_input_tokens} 明细;
         // 1h TTL 写入价是 2x 输入价(5m 是 1.25x),实测 Claude Code 的缓存写入以 1h 为主,
@@ -286,10 +288,10 @@ final class UsageScanner: @unchecked Sendable {
             cacheCreationTokens: UsageValueSanitizer.tokens(usage.cacheCreationInputTokens),
             cacheCreation1hTokens: UsageValueSanitizer.tokens(usage.cacheCreation?.ephemeral1hInputTokens),
             cacheReadTokens: UsageValueSanitizer.tokens(usage.cacheReadInputTokens),
+            measuredCache: UsageRecord.hasMeasuredCount(usage.cacheReadInputTokens),
             speed: usage.speed,
             costUSD: UsageValueSanitizer.cost(record.costUSD),
-            messageId: message.id,
-            requestId: record.requestId,
+            meteringID: meteringID,
             project: Self.projectName(fromCWD: record.cwd))
     }
 

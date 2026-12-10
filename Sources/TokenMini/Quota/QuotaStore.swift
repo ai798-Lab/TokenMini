@@ -47,6 +47,19 @@ final class QuotaStore: ObservableObject {
     @Published private(set) var deepSeekError: String?
     @Published private(set) var deepSeekRefreshing = false
     private var deepSeekGeneration = 0
+    private var deepSeekTask: Task<Void, Never>?
+    private var claudeGeneration = 0
+    private var claudeTask: Task<Void, Never>?
+    let productConnections: ProductQuotaConnectionStore
+    private var productObservation: AnyCancellable?
+    private(set) var lastClaudeProductQuota: ToolQuota?
+    private(set) var lastCodexProductQuota: ToolQuota?
+    private(set) var lastClaudeProductReadAt: Date?
+    private(set) var lastCodexProductReadAt: Date?
+    private(set) var claudeProductFailure: ProductQuotaFailure?
+    private(set) var deepSeekBalanceQueryFailed = false
+    private(set) var deepSeekProductKeyID: String?
+    private(set) var lastDeepSeekBalanceResultAt: Date?
 
     /// 供预览/离屏渲染注入现成数据
     func injectForPreview(_ q: [ToolQuota]) { quotas = q; lastRefresh = Date() }
@@ -57,7 +70,10 @@ final class QuotaStore: ObservableObject {
     private let codexReader = CodexQuotaReader()
     private let defaults: UserDefaults
     private let confirmClaudeAccess: @MainActor () -> Bool
-    private let fetchClaude: @MainActor (ClaudeKeychainAccessMode) async -> ToolQuota?
+    private let fetchClaude: @MainActor (ClaudeKeychainAccessMode) async throws -> ToolQuota?
+    private let readDeepSeekKey: @MainActor () throws -> String
+    private let fetchDeepSeekBalance: @MainActor (String) async throws -> DeepSeekBalance
+    private let fetchDeepSeekModels: @MainActor (String) async throws -> [String]
     private let queue = DispatchQueue(label: "tokenmini.quota", qos: .utility)
     private var codexTimer: Timer?
     private var claudeTimer: Timer?
@@ -73,12 +89,19 @@ final class QuotaStore: ObservableObject {
 
     init(defaults: UserDefaults = .standard,
          confirmClaudeAccess: @escaping @MainActor () -> Bool = { ClaudeQuotaConsentDialog.confirm() },
-         fetchClaude: @escaping @MainActor (ClaudeKeychainAccessMode) async -> ToolQuota? = {
-             await ClaudeQuotaReader().fetch(accessMode: $0)
-         }) {
+         fetchClaude: @escaping @MainActor (ClaudeKeychainAccessMode) async throws -> ToolQuota? = {
+             try await ClaudeQuotaReader().fetch(accessMode: $0)
+         },
+         readDeepSeekKey: @escaping @MainActor () throws -> String = { try DeepSeekAccountReader.credential() },
+         fetchDeepSeekBalance: @escaping @MainActor (String) async throws -> DeepSeekBalance = { try await DeepSeekAccountReader.fetchBalance(key: $0) },
+         fetchDeepSeekModels: @escaping @MainActor (String) async throws -> [String] = { try await DeepSeekAccountReader.fetchModels(key: $0) }) {
         self.defaults = defaults
+        self.productConnections = ProductQuotaConnectionStore(defaults: defaults)
         self.confirmClaudeAccess = confirmClaudeAccess
         self.fetchClaude = fetchClaude
+        self.readDeepSeekKey = readDeepSeekKey
+        self.fetchDeepSeekBalance = fetchDeepSeekBalance
+        self.fetchDeepSeekModels = fetchDeepSeekModels
         deepSeekAccessEnabled = defaults.bool(forKey: "macpulse.deepSeekBalanceAccessEnabled")
         // 新用户默认关闭；旧版仅打开开关不等于同意读取账号凭证。
         claudeAccessEnabled = defaults.bool(forKey: Self.claudeAccessKey)
@@ -86,10 +109,12 @@ final class QuotaStore: ObservableObject {
         if !claudeAccessEnabled {
             defaults.set(false, forKey: Self.claudeAccessKey)
         }
+        productObservation = productConnections.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
     }
 
     func start() {
         guard codexTimer == nil else { return }
+        productConnections.start()
         refreshCodex()
         if claudeAccessEnabled { refreshClaude() }
         if deepSeekAccessEnabled { refreshDeepSeek() }
@@ -106,41 +131,57 @@ final class QuotaStore: ObservableObject {
     }
 
     func stop() {
+        productConnections.stop()
+        cancelClaudeRead()
+        cancelDeepSeekRead()
         codexTimer?.invalidate(); codexTimer = nil
         claudeTimer?.invalidate(); claudeTimer = nil
     }
 
     func setDeepSeekAccessEnabled(_ enabled: Bool) {
         guard deepSeekAccessEnabled != enabled else { return }
-        deepSeekGeneration &+= 1
+        cancelDeepSeekRead()
         deepSeekAccessEnabled = enabled
         defaults.set(enabled, forKey: "macpulse.deepSeekBalanceAccessEnabled")
-        deepSeekRefreshing = false
+        deepSeekBalanceQueryFailed = false
         if enabled { refreshDeepSeek() }
-        else { deepSeekBalance = nil; deepSeekModels = []; deepSeekError = nil }
+        else { deepSeekBalance = nil; deepSeekModels = []; deepSeekError = nil; deepSeekProductKeyID = nil; lastDeepSeekBalanceResultAt = nil }
     }
 
     func refreshDeepSeek() {
         guard deepSeekAccessEnabled, !deepSeekRefreshing else { return }
         deepSeekRefreshing = true
         let generation = deepSeekGeneration
-        Task { [weak self] in
-            guard let self else { return }
-            defer { if generation == self.deepSeekGeneration { self.deepSeekRefreshing = false } }
+        deepSeekTask = Task { [weak self] in
+            guard let self, !Task.isCancelled, self.deepSeekAccessEnabled, generation == self.deepSeekGeneration else { return }
+            defer {
+                if generation == self.deepSeekGeneration {
+                    self.deepSeekRefreshing = false
+                    self.deepSeekTask = nil
+                }
+            }
+            var requestedWallet: String?
             do {
-                let key = try DeepSeekAccountReader.credential()
-                let balance = try await DeepSeekAccountReader.fetchBalance(key: key)
+                let key = try self.readDeepSeekKey()
+                requestedWallet = ProductQuotaAccount.deepSeekWalletID(key)
+                self.selectDeepSeekWallet(requestedWallet)
+                let balance = try await self.fetchDeepSeekBalance(key)
                 guard self.deepSeekAccessEnabled, generation == self.deepSeekGeneration else { return }
                 self.deepSeekBalance = balance
+                self.lastDeepSeekBalanceResultAt = Date()
+                self.deepSeekBalanceQueryFailed = false
                 self.deepSeekError = nil
                 do {
-                    let models = try await DeepSeekAccountReader.fetchModels(key: key)
+                    let models = try await self.fetchDeepSeekModels(key)
                     guard self.deepSeekAccessEnabled, generation == self.deepSeekGeneration else { return }
                     self.deepSeekModels = models
                 }
                 catch { if generation == self.deepSeekGeneration { self.deepSeekError = L10n.text("余额已更新，模型列表暂时未更新。") } }
             } catch {
                 guard self.deepSeekAccessEnabled, generation == self.deepSeekGeneration else { return }
+                if requestedWallet == nil { self.selectDeepSeekWallet(nil) }
+                self.deepSeekBalanceQueryFailed = true
+                self.lastDeepSeekBalanceResultAt = Date()
                 self.deepSeekError = error.localizedDescription
             }
         }
@@ -155,6 +196,7 @@ final class QuotaStore: ObservableObject {
             // 两个 UI 入口共用此关口：确认前不改开关、不读钥匙串、不发请求。
             guard confirmClaudeAccess() else { return }
         }
+        cancelClaudeRead()
         claudeAccessEnabled = enabled
         defaults.set(enabled, forKey: Self.claudeConsentKey)
         defaults.set(enabled, forKey: Self.claudeAccessKey)
@@ -162,6 +204,9 @@ final class QuotaStore: ObservableObject {
             refreshClaude(accessMode: .userInitiated)
         } else {
             claudeQuota = nil
+            lastClaudeProductQuota = nil
+            lastClaudeProductReadAt = nil
+            claudeProductFailure = nil
             publish()
         }
     }
@@ -170,22 +215,62 @@ final class QuotaStore: ObservableObject {
         let reader = codexReader
         queue.async { [weak self] in
             let q = reader.read()
-            Task { @MainActor in self?.codexQuota = q; self?.publish() }
+            Task { @MainActor in
+                if let q {
+                    self?.lastCodexProductQuota = q
+                    self?.lastCodexProductReadAt = Date()
+                }
+                self?.codexQuota = q
+                self?.publish()
+            }
         }
     }
 
     private func refreshClaude(accessMode: ClaudeKeychainAccessMode = .background) {
-        guard claudeAccessEnabled else { return }
-        let fetch = fetchClaude
-        Task { [weak self] in
-            guard self?.claudeAccessEnabled == true else { return }
-            let q = await fetch(accessMode)
-            await MainActor.run {
-                guard let self, self.claudeAccessEnabled else { return }
-                self.claudeQuota = q
-                self.publish()
+        guard claudeAccessEnabled, claudeTask == nil else { return }
+        let fetch = fetchClaude, generation = claudeGeneration
+        claudeTask = Task { [weak self] in
+            guard !Task.isCancelled, self?.claudeGeneration == generation, self?.claudeAccessEnabled == true else { return }
+            let q: ToolQuota?, failure: ProductQuotaFailure?
+            do {
+                q = try await fetch(accessMode)
+                failure = q == nil ? .connection : nil
+            } catch {
+                q = nil
+                failure = error as? ProductQuotaFailure ?? .connection
             }
+            guard let self, !Task.isCancelled, generation == self.claudeGeneration, self.claudeAccessEnabled else { return }
+            self.claudeTask = nil
+            self.claudeProductFailure = failure
+            if let q {
+                self.lastClaudeProductQuota = q
+                self.lastClaudeProductReadAt = Date()
+            }
+            self.claudeQuota = q
+            self.publish()
         }
+    }
+
+    private func cancelClaudeRead() {
+        claudeGeneration &+= 1
+        claudeTask?.cancel()
+        claudeTask = nil
+    }
+
+    private func cancelDeepSeekRead() {
+        deepSeekGeneration &+= 1
+        deepSeekTask?.cancel()
+        deepSeekTask = nil
+        deepSeekRefreshing = false
+    }
+
+    private func selectDeepSeekWallet(_ id: String?) {
+        guard deepSeekProductKeyID != id else { return }
+        deepSeekProductKeyID = id
+        deepSeekBalance = nil
+        deepSeekModels = []
+        deepSeekError = nil
+        lastDeepSeekBalanceResultAt = nil
     }
 
     private func publish() {

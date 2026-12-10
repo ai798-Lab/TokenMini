@@ -72,8 +72,8 @@ final class CodexQuotaReader: @unchecked Sendable {
                   let rl = (payload["rate_limits"] as? [String: Any])
                     ?? ((payload["info"] as? [String: Any])?["rate_limits"] as? [String: Any]),
                   !rl.isEmpty else { return nil }
-            let ts = (obj["timestamp"] as? String).flatMap(Self.parseTS) ?? Date()
-            return Self.build(rateLimits: rl, asOf: ts)
+            let ts = (obj["timestamp"] as? String).flatMap(Self.parseTS)
+            return Self.build(rateLimits: rl, asOf: ts ?? Date(), reportedTimeIsValid: ts != nil)
     }
 
     /// 跨会话按 rate_limits 事件时间选最新快照。如果同时存在带套餐身份与无身份快照,
@@ -84,7 +84,7 @@ final class CodexQuotaReader: @unchecked Sendable {
         return (identified.isEmpty ? candidates : identified).max { $0.asOf < $1.asOf }
     }
 
-    private static func build(rateLimits rl: [String: Any], asOf: Date) -> ToolQuota? {
+    private static func build(rateLimits rl: [String: Any], asOf: Date, reportedTimeIsValid: Bool) -> ToolQuota? {
         var windows: [QuotaWindow] = []
         func window(_ key: String, kindFallback: QuotaKind) -> QuotaWindow? {
             guard let w = rl[key] as? [String: Any],
@@ -94,13 +94,14 @@ final class CodexQuotaReader: @unchecked Sendable {
             let kind: QuotaKind = wm == 300 ? .fiveHour : (wm == 10080 ? .weekly : kindFallback)
             guard used.isFinite, resetUnix.isFinite else { return nil }
             return QuotaWindow(tool: .codex, kind: kind, usedPercent: min(100, max(0, used)),
-                               resetsAt: Date(timeIntervalSince1970: resetUnix), asOf: asOf)
+                               resetsAt: Date(timeIntervalSince1970: resetUnix), asOf: asOf,
+                               reportedPercentIsValid: (0...100).contains(used) && ProductQuotaReceipts.number(w["used_percent"]) != nil)
         }
         if let p = window("primary", kindFallback: .fiveHour) { windows.append(p) }
         if let s = window("secondary", kindFallback: .weekly) { windows.append(s) }
         guard !windows.isEmpty else { return nil }
         let plan = rl["plan_type"] as? String
-        return ToolQuota(tool: .codex, plan: plan, windows: windows, authoritative: true, asOf: asOf)
+        return ToolQuota(tool: .codex, plan: plan, windows: windows, authoritative: true, asOf: asOf, reportedTimeIsValid: reportedTimeIsValid)
     }
 
     private static let iso: ISO8601DateFormatter = {

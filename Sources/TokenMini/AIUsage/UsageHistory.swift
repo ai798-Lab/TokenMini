@@ -6,6 +6,7 @@ struct UsageTally: Sendable {
     var cacheRead = 0
     var costUSD = 0.0
     var records = 0
+    var tokenRecords = 0
     var unpriced = 0
 
     init() {}
@@ -15,7 +16,8 @@ struct UsageTally: Sendable {
         cacheRead = types.isEmpty || types.contains(.cacheRead) ? event.cacheRead : 0
         costUSD = event.costUSD(for: types)
         records = 1
-        unpriced = event.isPriced ? 0 : 1
+        tokenRecords = event.hasTokenCounts ? 1 : 0
+        unpriced = event.hasPrice(for: types) ? 0 : 1
     }
 
     static func += (lhs: inout Self, rhs: Self) {
@@ -23,6 +25,7 @@ struct UsageTally: Sendable {
         lhs.cacheRead += rhs.cacheRead
         lhs.costUSD += rhs.costUSD
         lhs.records += rhs.records
+        lhs.tokenRecords += rhs.tokenRecords
         lhs.unpriced += rhs.unpriced
     }
 }

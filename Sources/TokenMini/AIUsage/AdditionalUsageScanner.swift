@@ -15,7 +15,7 @@ struct ToolSourceStatus: Identifiable, Sendable {
 final class AdditionalUsageScanner: @unchecked Sendable {
     struct Result { var events: [UsageEvent]; var statuses: [ToolSourceStatus] }
     private struct Cached {
-        var size: Int, modified: Date, project: String? = nil, records: [UsageRecord]
+        var size: Int, modified: Date, project: String? = nil, records: [UsageRecord], failures: Int = 0
     }
     private static let agInputMarker = Data("input_tokens".utf8)
     private static let agOutputMarker = Data("output_tokens".utf8)
@@ -28,11 +28,14 @@ final class AdditionalUsageScanner: @unchecked Sendable {
     private let apiScanner = APIUsageScanner()
     private let harnessScanner: DeepSeekHarnessScanner
     private let minimaxScanner: MiniMaxCodeScanner
+    private let productScanner: ProductSessionScanner
     private var cache: [String: Cached] = [:]
+    private var ledgerCache: [URL: Cached] = [:]
     init(home: URL = FileManager.default.homeDirectoryForCurrentUser) {
         self.home = home
         harnessScanner = DeepSeekHarnessScanner(home: home)
         minimaxScanner = MiniMaxCodeScanner(home: home)
+        productScanner = ProductSessionScanner(home: home)
     }
 
     func scanAll() -> Result {
@@ -42,6 +45,8 @@ final class AdditionalUsageScanner: @unchecked Sendable {
         var errors: [ToolKind: Int] = [:]
         do { errors[.deepseekAPI] = try apiScanner.scan(home: home) }
         catch { errors[.deepseekAPI, default: 0] += 1 }
+        do { errors.merge(try apiScanner.scanProducts(home: home), uniquingKeysWith: +) }
+        catch { errors[.other, default: 0] += 1 }
         for (tool, root, fileName) in [
             (ToolKind.kimi, ".kimi-code/sessions", "wire.jsonl"),
             (.kimi, ".kimi/sessions", "wire.jsonl"),
@@ -101,29 +106,88 @@ final class AdditionalUsageScanner: @unchecked Sendable {
         }
         do { records += try TraeUsageClient.cached(home: home).filter { $0.timestamp >= cutoff } }
         catch { errors[.traeWork, default: 0] += 1 }
-        var statuses: [ToolSourceStatus] = [ToolKind.kimi, .gemini, .opencode, .antigravity, .deepseekHarness, .minimaxCode].map { tool in
-            let count = records.filter { $0.tool == tool }.count
-            let detail = errors[tool, default: 0] > 0 ? L10n.text("部分记录读取失败（\(errors[tool]!) 处）") : count > 0 ? L10n.text("本地记录 · 自动更新") : L10n.text("近一年未发现可读取用量")
+        let native = productScanner.scan(cutoff: cutoff)
+        errors.merge(native.failures, uniquingKeysWith: +)
+        if !native.changed.isEmpty {
+            do { _ = try UsageImport.save(native.changed, home: home) }
+            catch {
+                productScanner.invalidateCache()
+                errors[.other, default: 0] += 1
+            }
+        }
+        let nativeTools = Set(records.map(\.tool)).union(native.records.map(\.tool))
+        var ledgers = [UsageImport.location(home: home)]
+        if WorkbenchPreview.active {
+            ledgers.append(home.appendingPathComponent("Library/Application Support/TokenMini/usage-imports.json"))
+        }
+        for file in ledgers {
+            do {
+                if let ledger = try importedRecords(at: file) {
+                    records += ledger.records.filter { $0.timestamp >= cutoff }
+                    errors[.other, default: 0] += ledger.failures
+                }
+            }
+            catch {
+                records += (ledgerCache[file]?.records ?? []).filter { $0.timestamp >= cutoff }
+                errors[.other, default: 0] += 1
+            }
+        }
+        // The ledger protects verified values from a later conflicting edit to the native file.
+        // A write failure still lets the UI surface the new native rows on this refresh.
+        records.append(contentsOf: native.records)
+        // Stable upstream IDs are shared with the file bridge. Ambiguous cross-source matches stay distinct.
+        var rows: [UsageRecord] = []
+        var indices: [UsageRecord.Key: Int] = [:], counts: [ToolKind: Int] = [:]
+        for row in records {
+            var id = row.id
+            let prefix = row.tool.rawValue + ":"
+            if (row.tool == .opencode || row.tool == .traeWork || row.tool == .openCodeGo), id.hasPrefix(prefix), !id.hasPrefix(prefix + "import:") {
+                id = UsageImport.recordID(tool: row.tool, externalID: String(id.dropFirst(prefix.count)))
+            }
+            let key = UsageRecord.Key(tool: row.tool, id: id)
+            if let index = indices[key] { _ = rows[index].supplement(with: row) }
+            else {
+                indices[key] = rows.count
+                counts[row.tool, default: 0] += 1
+                rows.append(row)
+            }
+        }
+        var sources = Set(counts.keys).union(errors.compactMap { $0.value > 0 ? $0.key : nil })
+        let roots: [(ToolKind, String)] = [
+            (.kimi, ".kimi-code/sessions"), (.kimi, ".kimi/sessions"), (.gemini, ".gemini/tmp"),
+            (.opencode, ".local/share/opencode/opencode.db"), (.antigravity, ".gemini/antigravity/brain"),
+            (.deepseekHarness, ".dsh/sessions"), (.minimaxCode, ".minimax/v2/sqlite/runtime-state.sqlite"),
+            (.minimaxCode, ".minimax/sqlite.db"), (.workbuddy, ".workbuddy/projects"),
+            (.cursor, ".grok/sessions")
+        ]
+        for (tool, path) in roots where FileManager.default.fileExists(atPath: home.appendingPathComponent(path).path) { sources.insert(tool) }
+        if FileManager.default.fileExists(atPath: APIUsageScanner.directory(home: home).path) { sources.insert(.deepseekAPI) }
+        if UserDefaults.standard.bool(forKey: "traeUsageSyncEnabled") { sources.insert(.traeWork) }
+        let statuses = sources.sorted { $0.rawValue < $1.rawValue }.map { tool in
+            let count = counts[tool, default: 0], failures = errors[tool, default: 0]
+            let detail: String
+            if failures > 0 { detail = L10n.text("部分记录读取失败（\(failures) 处）") }
+            else if tool == .traeWork {
+                detail = count > 0 ? L10n.text("官方用量缓存 / 导入记录 · 在下方更新") : L10n.text("可选：同步 Trae Work CN 官方用量")
+            } else if tool == .deepseekAPI {
+                detail = count > 0 ? L10n.text("本机 API 用量账本 · 每 60 秒自动更新") : L10n.text("待接入调用日志；官方余额见上方，不能由余额反推 Token")
+            } else if nativeTools.contains(tool) { detail = L10n.text("本地记录 · 自动更新") }
+            else if count > 0 { detail = L10n.text("用量文件 / 导入账本 · 每 60 秒检查") }
+            else { detail = L10n.text("近一年未发现可读取用量") }
             return ToolSourceStatus(tool: tool, count: count, detail: detail)
         }
-        do {
-            let imported = try UsageImport.load(home: home)
-            records += imported.filter { $0.timestamp >= cutoff }
-            for tool in ToolKind.allCases where !tool.localScanner {
-                let count = records.filter { $0.tool == tool && $0.timestamp >= cutoff }.count
-                if tool == .deepseekAPI {
-                    let detail = errors[tool, default: 0] > 0 ? L10n.text("部分 API 用量记录读取失败，已保留历史记录")
-                        : count > 0 ? L10n.text("本机 API 用量账本 · 每 60 秒自动更新") : L10n.text("待接入调用日志；官方余额见上方，不能由余额反推 Token")
-                    statuses.append(ToolSourceStatus(tool: tool, count: count, detail: detail))
-                    continue
-                }
-                statuses.append(ToolSourceStatus(tool: tool, count: count,
-                    detail: tool == .traeWork ? (errors[.traeWork, default: 0] > 0 ? L10n.text("同步缓存读取失败") : count > 0 ? L10n.text("官方用量缓存 / 导入记录 · 在下方更新") : L10n.text("可选：同步 Trae Work CN 官方用量")) : count > 0 ? L10n.text("已导入 · 不自动同步工具账号") : tool == .cursor ? L10n.text("待导入 Cursor 用量 CSV") : L10n.text("待接入 · 支持通用用量文件导入")))
-            }
-        } catch {
-            statuses.append(ToolSourceStatus(tool: .other, detail: L10n.text("导入记录读取失败：\(error.localizedDescription)")))
-        }
-        return Result(events: records.map(\.event), statuses: statuses)
+        return Result(events: rows.map(\.event), statuses: statuses)
+    }
+
+    private func importedRecords(at url: URL) throws -> Cached? {
+        guard FileManager.default.fileExists(atPath: url.path) else { ledgerCache[url] = nil; return nil }
+        let values = try url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        let size = values.fileSize ?? 0, modified = values.contentModificationDate ?? .distantPast
+        if let hit = ledgerCache[url], hit.size == size, hit.modified == modified { return hit }
+        let ledger = try UsageImport.verifiedLedger(at: url)
+        let cache = Cached(size: size, modified: modified, records: ledger.records, failures: ledger.unreadable)
+        ledgerCache[url] = cache
+        return cache
     }
 
     private func parseKimi(file: URL, cutoff: Date) throws -> [UsageRecord] {
@@ -155,19 +219,21 @@ final class AdditionalUsageScanner: @unchecked Sendable {
                 let messageID = payload["message_id"] as? String ?? ""
                 let key = "\(session)|\(messageID)|\(timestamp.timeIntervalSince1970)|\(model)|\(i)|\(o)|\(w)|\(r)"
                 rows.append(UsageRecord(id: "kimi:" + Self.digest(Data(key.utf8)), timestamp: timestamp, tool: .kimi,
-                    model: model, input: i, output: o, cacheWrite: w, cacheRead: r, project: "Kimi Code", session: "kimi:" + session))
+                    model: model, input: i, output: o, cacheWrite: w, cacheRead: r, project: "Kimi Code", session: "kimi:" + session,
+                    hasCacheBreakdown: UsageRecord.hasMeasuredCount(u[modern ? "inputCacheRead" : "input_cache_read"])))
             }
         }
         return rows
     }
 
-    private func geminiTokenCounts(_ t: [String: Any]) -> (input: Int, output: Int, cacheRead: Int) {
+    private func geminiTokenCounts(_ t: [String: Any]) -> (input: Int, output: Int, cacheRead: Int, measuredCache: Bool) {
         let rawInput = Self.token(t, "input")
         let cached = min(rawInput, max(Self.token(t, "cached"), Self.token(t, "cacheRead")))
         // In Gemini CLI, total = input + output + thoughts + tool, while cached is a subset of input.
         let toolTokens = Self.token(t, "tool")
         let thoughts = max(Self.token(t, "thoughts"), max(Self.token(t, "thought"), Self.token(t, "reasoningTokens")))
-        return (input: (rawInput - cached) + toolTokens, output: Self.token(t, "output") + thoughts, cacheRead: cached)
+        return (input: (rawInput - cached) + toolTokens, output: Self.token(t, "output") + thoughts, cacheRead: cached,
+                measuredCache: UsageRecord.hasMeasuredCount(t["cached"]) || UsageRecord.hasMeasuredCount(t["cacheRead"]))
     }
 
     private func parseGemini(_ data: Data, file: URL, cutoff: Date) -> [UsageRecord] {
@@ -184,7 +250,7 @@ final class AdditionalUsageScanner: @unchecked Sendable {
             let suffix = (msgID?.isEmpty == false ? msgID! : Self.digest(Data("\(date.timeIntervalSince1970)|\(counts.input)|\(counts.output)|\(counts.cacheRead)".utf8)))
             return UsageRecord(id: "gemini:" + session + ":" + suffix,
                 timestamp: date, tool: .gemini, model: m["model"] as? String ?? "unknown", input: counts.input,
-                output: counts.output, cacheRead: counts.cacheRead, project: "Gemini CLI", session: "gemini:" + session)
+                output: counts.output, cacheRead: counts.cacheRead, project: "Gemini CLI", session: "gemini:" + session, hasCacheBreakdown: counts.measuredCache)
         }
     }
 
@@ -193,7 +259,7 @@ final class AdditionalUsageScanner: @unchecked Sendable {
             var explicitID: String?
             var timestamp: Date?
             var model: String?
-            var tokens: (input: Int, output: Int, cacheRead: Int)?
+            var tokens: (input: Int, output: Int, cacheRead: Int, measuredCache: Bool)?
             var isGemini: Bool = false
         }
         var session = file.deletingPathExtension().lastPathComponent
@@ -249,7 +315,7 @@ final class AdditionalUsageScanner: @unchecked Sendable {
             let suffix = entry.explicitID ?? Self.digest(Data("\(date.timeIntervalSince1970)|\(counts.input)|\(counts.output)|\(counts.cacheRead)|\(key)".utf8))
             return UsageRecord(id: "gemini:" + session + ":" + suffix,
                 timestamp: date, tool: .gemini, model: entry.model ?? "unknown", input: counts.input,
-                output: counts.output, cacheRead: counts.cacheRead, project: "Gemini CLI", session: "gemini:" + session)
+                output: counts.output, cacheRead: counts.cacheRead, project: "Gemini CLI", session: "gemini:" + session, hasCacheBreakdown: counts.measuredCache)
         }
     }
 
@@ -334,6 +400,7 @@ final class AdditionalUsageScanner: @unchecked Sendable {
             var output: Int
             var cacheWrite: Int
             var cacheRead: Int
+            var measuredCache: Bool
         }
         var order: [String] = []
         var entries: [String: StepEntry] = [:]
@@ -368,7 +435,8 @@ final class AdditionalUsageScanner: @unchecked Sendable {
                 if entries[stepKey] == nil { order.append(stepKey) }
                 entries[stepKey] = StepEntry(
                     id: recordID, timestamp: timestamp, model: model,
-                    input: input, output: output, cacheWrite: cacheWrite, cacheRead: cacheRead)
+                    input: input, output: output, cacheWrite: cacheWrite, cacheRead: cacheRead,
+                    measuredCache: UsageRecord.hasMeasuredCount(d["cache_read_tokens"]))
             }
         }
         return order.compactMap { key in
@@ -383,7 +451,7 @@ final class AdditionalUsageScanner: @unchecked Sendable {
                 cacheWrite: entry.cacheWrite,
                 cacheRead: entry.cacheRead,
                 project: project,
-                session: "antigravity:" + conversationID)
+                session: "antigravity:" + conversationID, hasCacheBreakdown: entry.measuredCache)
         }
     }
 
@@ -410,12 +478,26 @@ final class AdditionalUsageScanner: @unchecked Sendable {
                   d["role"] as? String == "assistant", let tokens = d["tokens"] as? [String: Any],
                   let time = d["time"] as? [String: Any], let date = UsageRecord.date(time["completed"] ?? time["created"]) else { continue }
             let cache = tokens["cache"] as? [String: Any] ?? [:]
-            let id = String(cString: sqlite3_column_text(statement, 0))
-            let session = String(cString: sqlite3_column_text(statement, 1))
+            guard let rawID = sqlite3_column_text(statement, 0), let rawSession = sqlite3_column_text(statement, 1) else { continue }
+            let id = String(cString: rawID), session = String(cString: rawSession)
+            guard !id.isEmpty, !session.isEmpty else { continue }
+            let input = Self.token(tokens, "input"), output = Self.token(tokens, "output")
+            let write = Self.token(cache, "write"), read = Self.token(cache, "read")
+            let metered = input + output + write + read > 0
+            // OpenCode creates zero-count assistant rows while waiting for a reply, including requests that fail before inference.
+            let failed = d["error"] != nil && !(d["error"] is NSNull)
+            let unfinished = UsageRecord.date(time["completed"]) == nil
+            let sourceCost = UsageValueSanitizer.cost(d["cost"] as? NSNumber)
+            if !metered && (failed || unfinished) && (sourceCost ?? 0) == 0 { continue }
             // OpenCode output already contains reasoning. Its cost may be a local estimate; keep our API-equivalent meaning.
-            result.append(UsageRecord(id: "opencode:" + id, timestamp: date, tool: .opencode,
-                model: d["modelID"] as? String ?? "unknown", input: Self.token(tokens, "input"), output: Self.token(tokens, "output"),
-                cacheWrite: Self.token(cache, "write"), cacheRead: Self.token(cache, "read"), project: "OpenCode", session: "opencode:" + session))
+            // OpenCode's documented provider ID identifies Go. The plain opencode provider also serves non-Go traffic.
+            let tool: ToolKind = d["providerID"] as? String == "opencode-go" ? .openCodeGo : .opencode
+            result.append(UsageRecord(id: tool.rawValue + ":" + id, timestamp: date, tool: tool,
+                model: d["modelID"] as? String ?? "unknown", input: input, output: output,
+                cacheWrite: write, cacheRead: read, costUSD: !metered && (sourceCost ?? 0) > 0 ? sourceCost : nil,
+                project: "OpenCode", session: tool.rawValue + ":" + session,
+                hasTokenCounts: !metered && (failed || unfinished) ? false : nil,
+                hasCacheBreakdown: UsageRecord.hasMeasuredCount(cache["read"])))
         }
         guard step == SQLITE_DONE else { throw CocoaError(.fileReadUnknown) }
         return result
