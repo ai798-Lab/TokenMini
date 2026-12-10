@@ -3,7 +3,7 @@ export function pageCopy(path: string, locale: Locale) {
   const zh = locale === "zh";
   if (path === "/privacy") return {
     title: zh ? "隐私说明 · TokenMini" : "Privacy policy · TokenMini",
-    description: zh ? "TokenMini 的本地数据处理、可选 Google 登录与社区排行榜隐私说明。" : "How TokenMini handles local data, optional Google sign-in, and community rankings.",
+    description: zh ? "了解 TokenMini 如何在本机处理用量与账单，以及连接额度账户和下载更新时会使用哪些数据。" : "Learn how TokenMini handles local usage and billing records, quota account connections and software updates.",
   };
   if (path === "/rankings") return {
     title: zh ? "社区排行 · TokenMini" : "Community rankings · TokenMini",
@@ -11,6 +11,6 @@ export function pageCopy(path: string, locale: Locale) {
   };
   return {
     title: zh ? "TokenMini · 免费的 Mac AI 用量监控工具" : "TokenMini · Free AI Usage Monitor for Mac",
-    description: zh ? "免费的 Mac AI 用量监控工具：Claude Code 与 Codex Token 用量、API 等价费用、额度和 Mac 状态，一眼看清。" : "See Claude Code and Codex token usage, API-equivalent costs, quotas, and Mac vitals in your menu bar. Free and open source.",
+    description: zh ? "在 Mac 上按产品和模型查看 AI 用量、费用与账户额度，菜单栏还能查看系统状态。Apple Silicon 免费开源工具。" : "Track AI usage, costs and account quotas by product and model, with Mac vitals in the menu bar. Free and open source for Apple Silicon.",
   };
 }

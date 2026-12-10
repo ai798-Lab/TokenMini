@@ -1,7 +1,7 @@
 {
-  "version": "0.16.0",
-  "build": 31,
+  "version": "0.17.0",
+  "build": 32,
   "channel": "beta",
-  "download": "https://download.tokenmini.cc/releases/v0.16.0/TokenMini-0.16.0.dmg",
-  "sha256": "4bc68a32af16a124c790a3e851d6eb98b1e83cffe2639728e14616800ec5c41d"
+  "download": "https://download.tokenmini.cc/releases/v0.17.0/TokenMini-0.17.0.dmg",
+  "sha256": "cda5454c52e321c4088785f162e1d55d1f383e05cb3098bea9ff91ce6383bd0b"
 }

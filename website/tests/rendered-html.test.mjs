@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { publicVersion, releaseUrl } from "../app/brand-config.ts";
+import { publicBuild, publicVersion, releaseUrl } from "../app/brand-config.ts";
 
 async function render(pathname = "/", language) {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -28,7 +28,10 @@ test("server-renders the TokenMini public beta landing page", async () => {
   assert.match(html, /Apple Silicon/);
   assert.match(html, /macOS 14\+/);
   assert.match(html, /LOCAL BY DEFAULT/);
-  assert.match(html, /OPT-IN RANKING/);
+  assert.ok(html.includes(releaseUrl));
+  assert.match(html, /114 products/);
+  assert.match(html, /11 with local readers/);
+  assert.match(html, /shared allowance/);
   assert.match(html, /Out of the dark/);
   assert.doesNotMatch(html, /立即充值|立即付款|Token 购买|SUPPLY/);
   assert.match(html, /github\.com\/ai798-Lab\/TokenMini/);
@@ -40,7 +43,7 @@ test("server-renders the TokenMini public beta landing page", async () => {
 test("publishes a signed feed consistent with the public download version", async () => {
     const appcast = await readFile(new URL("../public/appcast.xml", import.meta.url), "utf8");
     assert.match(appcast, /xmlns:sparkle=/);
-    assert.match(appcast, /<sparkle:version>[1-9][0-9]*<\/sparkle:version>/);
+    assert.ok(appcast.includes(`<sparkle:version>${publicBuild}</sparkle:version>`));
     assert.ok(appcast.includes(`<sparkle:shortVersionString>${publicVersion}</sparkle:shortVersionString>`));
     assert.ok(appcast.includes(releaseUrl));
     assert.match(appcast, /sparkle:edSignature=/);
