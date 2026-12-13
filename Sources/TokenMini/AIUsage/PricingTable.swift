@@ -125,7 +125,17 @@ enum PricingTable {
             "gemini-3.6-flash-high": "gemini-3.6-flash",
             "gemini-3.1-pro-low": "gemini-3.1-pro", "gemini-3.1-pro-medium": "gemini-3.1-pro",
             "gemini-3.1-pro-high": "gemini-3.1-pro",
-            "gemini-3.1-pro-preview-low": "gemini-3.1-pro", "gemini-3.1-pro-preview-high": "gemini-3.1-pro"
+            "gemini-3.1-pro-preview-low": "gemini-3.1-pro", "gemini-3.1-pro-preview-high": "gemini-3.1-pro",
+            // Antigravity 路由的 Claude 显式思考强度别名
+            "claude-opus-5-5-low": "claude-opus-5-5", "claude-opus-5-5-medium": "claude-opus-5-5",
+            "claude-opus-5-5-high": "claude-opus-5-5", "claude-opus-5-5-extra": "claude-opus-5-5",
+            "claude-opus-5-5-xhigh": "claude-opus-5-5",
+            "claude-sonnet-5-5-low": "claude-sonnet-5-5", "claude-sonnet-5-5-medium": "claude-sonnet-5-5",
+            "claude-sonnet-5-5-high": "claude-sonnet-5-5", "claude-sonnet-5-5-extra": "claude-sonnet-5-5",
+            "claude-sonnet-5-5-xhigh": "claude-sonnet-5-5",
+            "claude-fable-5-2-low": "claude-fable-5-2", "claude-fable-5-2-medium": "claude-fable-5-2",
+            "claude-fable-5-2-high": "claude-fable-5-2", "claude-fable-5-2-extra": "claude-fable-5-2",
+            "claude-fable-5-2-xhigh": "claude-fable-5-2"
         ]
         return aliases[m] ?? m
     }

@@ -68,4 +68,20 @@ final class LatestModelPricingTests: XCTestCase {
         XCTAssertNil(PricingTable.pricing(for: "gpt-6.3-astra-highspeed"))
         XCTAssertEqual(PricingTable.fastMultiplier(for: "gpt-6.3-astra-highspeed"), 1)
     }
+
+    func testAntigravityClaudeEffortAliases() throws {
+        let opusBase = try XCTUnwrap(PricingTable.pricing(for: "claude-opus-5-5"))
+        for suffix in ["low", "medium", "high", "extra", "xhigh"] {
+            let aliased = try XCTUnwrap(PricingTable.pricing(for: "claude-opus-5-5-\(suffix)"))
+            XCTAssertEqual(aliased.inputPerMTok, opusBase.inputPerMTok)
+            XCTAssertEqual(aliased.outputPerMTok, opusBase.outputPerMTok)
+            XCTAssertEqual(PricingTable.fastMultiplier(for: "claude-opus-5-5-\(suffix)"), 2)
+        }
+        let sonnetBase = try XCTUnwrap(PricingTable.pricing(for: "claude-sonnet-5-5"))
+        XCTAssertEqual(try XCTUnwrap(PricingTable.pricing(for: "claude-sonnet-5-5-medium")).inputPerMTok, sonnetBase.inputPerMTok)
+        let fableBase = try XCTUnwrap(PricingTable.pricing(for: "claude-fable-5-2"))
+        XCTAssertEqual(try XCTUnwrap(PricingTable.pricing(for: "claude-fable-5-2-high")).outputPerMTok, fableBase.outputPerMTok)
+        // 未声明的未知变体仍不误套价格
+        XCTAssertNil(PricingTable.pricing(for: "claude-opus-5-5-turbo"))
+    }
 }

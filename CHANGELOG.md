@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Price GPT-6.3 Astra at OpenAI's official standard rates: $8.00 input, $40.00 output, $0.40 cached input and $10.00 cache writes per million tokens, including the 272K long-context tier and 2x fast mode.
+- Map Antigravity Claude thinking-effort model aliases (`claude-opus-5-5`, `claude-sonnet-5-5`, and `claude-fable-5-2` with `-low`/`-medium`/`-high`/`-extra`/`-xhigh` suffixes) to their official Anthropic rates.
 
 ## 0.17.0 (32)
 
