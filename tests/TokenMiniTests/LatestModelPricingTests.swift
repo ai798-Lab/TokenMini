@@ -47,4 +47,25 @@ final class LatestModelPricingTests: XCTestCase {
         XCTAssertNil(PricingTable.pricing(for: "minimax-m4-highspeed"))
         XCTAssertNil(PricingTable.pricing(for: "minimax/MiniMax-M4.1"))
     }
+
+    func testGPT63AstraOfficialRatesAndLongContextTier() throws {
+        let p = try XCTUnwrap(PricingTable.pricing(for: "gpt-6.3-astra"))
+        XCTAssertEqual(p.inputPerMTok, 8)
+        XCTAssertEqual(p.outputPerMTok, 40)
+        XCTAssertEqual(p.cacheReadPerMTok, 0.4)
+        XCTAssertEqual(p.cacheWritePerMTok, 10)
+        XCTAssertEqual(PricingTable.fastMultiplier(for: "gpt-6.3-astra"), 2)
+
+        // 输入超过 272K 时整个请求按长上下文计费:输入 2x($16)、输出 1.5x($60),缓存读随输入倍率($0.80)。
+        let standard = p.breakdown(input: 2_000, output: 1_000, cacheWrite: 0, cacheWrite1h: 0, cacheRead: 270_000)
+        let long = p.breakdown(input: 2_001, output: 1_000, cacheWrite: 0, cacheWrite1h: 0, cacheRead: 270_000)
+        XCTAssertEqual(standard.output, 40 * 0.001, accuracy: 0.000001)
+        XCTAssertEqual(long.input, 16 * 0.002001, accuracy: 0.000001)
+        XCTAssertEqual(long.output, 60 * 0.001, accuracy: 0.000001)
+        XCTAssertEqual(long.cacheRead, 0.8 * 0.27, accuracy: 0.000001)
+
+        // 官方没有公布的变体不能套用 Astra 的价格。
+        XCTAssertNil(PricingTable.pricing(for: "gpt-6.3-astra-highspeed"))
+        XCTAssertEqual(PricingTable.fastMultiplier(for: "gpt-6.3-astra-highspeed"), 1)
+    }
 }

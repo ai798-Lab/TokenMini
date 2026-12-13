@@ -6,7 +6,7 @@ import Foundation
 enum PricingTable {
 
     /// 随排行榜日汇总一起上报，便于后台识别不同版本价格表造成的估值差异。
-    static let snapshotVersion = "2026-12-05"
+    static let snapshotVersion = "2026-12-13"
 
     // 计价热路径:每次 pricing(for:) 都做 normalize(多个正则)+ 前缀匹配,
     // 而 distinct 模型只有几十个。memo 把十几万次调用降到几十次实算。
@@ -25,9 +25,10 @@ enum PricingTable {
 
     /// fast 模式(usage.speed == "fast")的费用倍率;不支持 fast 的模型返回 1。
     /// 数据来源:Anthropic 官方页 —— Opus 5/4.8 fast $10/$50(2x),Opus 4.7 fast $30/$150(6x,2026-07-24 移除)。
+    /// GPT-6.3 Astra 官方 fast 档是标准档的 2 倍($16/$80),与 GPT-6.2 Astra 同档;官方未提供 ultrafast。
     static func fastMultiplier(for model: String) -> Double {
         let m = normalize(model)
-        if ["gpt-6.2-astra", "gpt-6.2-sol", "gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"].contains(m) { return 2.0 }
+        if ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"].contains(m) { return 2.0 }
         if ["claude-fable-5-2", "claude-opus-5-5", "claude-opus-5", "claude-opus-4-8"].contains(m) { return 2.0 }
         if m == "claude-opus-4-7" { return 6.0 }
         return 1.0
@@ -143,6 +144,12 @@ enum PricingTable {
     /// cacheRead = 0.1x 输入。Claude Code 的缓存写入以 1h 为主,两档必须分开计。
     /// OpenAI 常规模型 / Gemini 无 cache 写入费；GPT-5.6 的延长缓存写入按官方倍率单列。
     static let table: [String: ModelPricing] = [
+        // Verified 2026-12-13, official standard USD / MTok (OpenAI GPT-6.3 Astra).
+        // https://developers.openai.com/api/docs/pricing
+        // https://developers.openai.com/api/docs/models/gpt-6.3-astra
+        // 缓存写入按官方 30 分钟保留价计;12 小时保留价未建模,与 GPT-6.2 Astra 一致。
+        "gpt-6.3-astra": ModelPricing(inputPerMTok: 8, outputPerMTok: 40, cacheWritePerMTok: 10, cacheReadPerMTok: 0.4,
+                                      fullRequestThreshold: 272000, fullRequestInputMultiplier: 2, fullRequestOutputMultiplier: 1.5),
         // Verified 2026-11-26, official standard USD / MTok (OpenAI GPT-6.2 & Anthropic Claude Fable 5.2).
         "gpt-6.2-astra": ModelPricing(inputPerMTok: 8, outputPerMTok: 40, cacheWritePerMTok: 10, cacheReadPerMTok: 0.4,
                                       fullRequestThreshold: 272000, fullRequestInputMultiplier: 2, fullRequestOutputMultiplier: 1.5),
