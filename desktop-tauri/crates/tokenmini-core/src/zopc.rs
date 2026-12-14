@@ -12,7 +12,7 @@ use thiserror::Error;
 use uuid::Uuid;
 
 /// Default ZOPC FC API base URL.
-pub const DEFAULT_ZOPC_API_BASE: &str = "https://zopc-paywall-furjraqgon.cn-beijing.fcapp.run";
+pub const DEFAULT_ZOPC_API_BASE: &str = "https://api.ai798lab.com";
 
 /// Maximum accepted custom avatar upload size (4 MiB, matching ZOPC backend).
 pub const MAX_CUSTOM_AVATAR_BYTES: usize = 4 * 1024 * 1024;

@@ -40,7 +40,7 @@ Uses `dirs::home_dir()` so it works identically on Windows (`%USERPROFILE%\...`)
   - `rankingAggregate: RankingDailyAggregate` (`localDay`, `totalTokens`, `estimatedCostMicroUsd`, `pricingVersion`, `appVersion`)
 
 ### 3. ZOPC HTTP Client (`tokenmini_core::zopc`)
-Default base URL: `https://zopc-paywall-furjraqgon.cn-beijing.fcapp.run` (overridable via `TOKENMINI_ZOPC_API_BASE` env or config).
+Default base URL: `https://api.ai798lab.com` (overridable via `TOKENMINI_ZOPC_API_BASE` env or config).
 Endpoints (matching `ai798-Lab/ai798lab` `fc/zopc-paywall`):
 - `POST /auth/otp/send` `{ phone }` → `{ ok, retryAfterSeconds? }`
 - `POST /auth/otp/verify` `{ phone, code, client: "tokenmini" }` → `{ ok, token, refreshToken?, expiresIn? }`
