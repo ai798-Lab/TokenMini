@@ -93,6 +93,21 @@ struct TokenMiniApp: App {
         .windowResizability(.contentMinSize)
         .defaultSize(width: 700, height: 650)
 
+        Window(L10n.lookup("TokenMini", language: language.resolved), id: "compact-popover") {
+            PopoverView().localizedInterface()
+                .analyticsSurface(.menuViewed)
+                .environmentObject(system)
+                .environmentObject(usage)
+                .environmentObject(cleanup)
+                .environmentObject(processActions)
+                .environmentObject(quota)
+                .environmentObject(skillStore)
+                .environmentObject(leaderboard)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+        .defaultSize(width: 360, height: 620)
+
         Window(L10n.lookup("消耗排行", language: language.resolved), id: "leaderboard") {
             LeaderboardView().localizedInterface()
                 .navigationTitle(L10n.lookup("消耗排行", language: language.resolved))
@@ -131,7 +146,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         reopenNotificationObserver = DistributedNotificationCenter.default().addObserver(
             forName: Self.reopenNotificationName, object: nil, queue: .main
         ) { _ in
-            NotificationCenter.default.post(name: Notification.Name("TokenMini.openDashboard"), object: nil)
+            Task { @MainActor in
+                MenuBarLabel.showPanel {
+                    NotificationCenter.default.post(name: Notification.Name("TokenMini.openCompactPanel"), object: nil)
+                }
+            }
         }
         duplicateLaunchObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didLaunchApplicationNotification,
@@ -184,7 +203,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        NotificationCenter.default.post(name: Notification.Name("TokenMini.openDashboard"), object: nil)
+        // 点击底部程序坞图标与点击顶部菜单栏保持一致：先弹 360×620 小窗，是否打开完整中控台由用户自行选择。
+        Task { @MainActor in
+            MenuBarLabel.showPanel {
+                NotificationCenter.default.post(name: Notification.Name("TokenMini.openCompactPanel"), object: nil)
+            }
+        }
         return true
     }
 
@@ -283,6 +307,9 @@ private struct AutoOpenDashboard: ViewModifier {
             NSApp.activate(ignoringOtherApps: true)
         }.onReceive(NotificationCenter.default.publisher(for: Notification.Name("TokenMini.openDashboard"))) { _ in
             openWindow(id: "dashboard")
+            NSApp.activate(ignoringOtherApps: true)
+        }.onReceive(NotificationCenter.default.publisher(for: Notification.Name("TokenMini.openCompactPanel"))) { _ in
+            openWindow(id: "compact-popover")
             NSApp.activate(ignoringOtherApps: true)
         }.onAppear {
             let environment = ProcessInfo.processInfo.environment

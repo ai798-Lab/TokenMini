@@ -8,8 +8,9 @@ struct MenuBarLabel: View {
     @ObservedObject var quota: QuotaStore
     @ObservedObject private var settings = DisplaySettings.shared
 
-    /// Share the native menu-bar button with the Window menu for keyboard navigation.
-    @MainActor static func showPanel() {
+    /// Share the native menu-bar button with the Window menu and Dock click.
+    /// When the status item is occluded (e.g. behind a MacBook notch), falls back to the standalone compact popover window.
+    @MainActor static func showPanel(fallback: (() -> Void)? = nil) {
         func statusButton(in view: NSView) -> NSStatusBarButton? {
             if let button = view as? NSStatusBarButton { return button }
             for child in view.subviews {
@@ -17,12 +18,35 @@ struct MenuBarLabel: View {
             }
             return nil
         }
-        for window in NSApp.windows {
-            if let root = window.contentView, let button = statusButton(in: root) {
-                button.performClick(nil)
-                return
+        func hasVisibleMenuBarPopover() -> Bool {
+            NSApp.windows.contains { win in
+                guard win.isVisible else { return false }
+                let name = String(describing: type(of: win))
+                return name.contains("MenuBarExtra") || name.contains("Popover")
             }
         }
+        if let compact = NSApp.windows.first(where: { $0.identifier?.rawValue == "compact-popover" && $0.isVisible }) {
+            NSApp.activate(ignoringOtherApps: true)
+            compact.makeKeyAndOrderFront(nil)
+            return
+        }
+        for window in NSApp.windows {
+            if let root = window.contentView, let button = statusButton(in: root) {
+                let statusVisible = window.occlusionState.contains(.visible) && window.frame.width > 4
+                if statusVisible {
+                    button.performClick(nil)
+                    if let fallback {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                            if !hasVisibleMenuBarPopover() {
+                                fallback()
+                            }
+                        }
+                    }
+                    return
+                }
+            }
+        }
+        fallback?()
     }
 
     var body: some View {
