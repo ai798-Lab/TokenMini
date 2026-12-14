@@ -54,9 +54,9 @@ struct MenuBarLabel: View {
         return nil
     }
 
-    @MainActor private static func hasVisibleNativeMenuBarPopover(excluding statusWindow: NSWindow?) -> Bool {
+    @MainActor private static func visibleNativeMenuBarPopovers(excluding statusWindow: NSWindow?) -> [NSWindow] {
         let knownSceneIDs: Set<String> = ["dashboard", "leaderboard", "maintenance"]
-        return NSApp.windows.contains { win in
+        return NSApp.windows.filter { win in
             guard win.isVisible, win !== statusWindow else { return false }
             if win is NotchPanel || win is NotchDockPanel || win is AnchoredPopoverPanel { return false }
             if let id = win.identifier?.rawValue, knownSceneIDs.contains(id) { return false }
@@ -65,6 +65,21 @@ struct MenuBarLabel: View {
                 return win.frame.width >= 200 && win.frame.height >= 200
             }
             return win.frame.width >= 260 && win.frame.height >= 300
+        }
+    }
+
+    @MainActor private static func hasVisibleNativeMenuBarPopover(excluding statusWindow: NSWindow?) -> Bool {
+        !visibleNativeMenuBarPopovers(excluding: statusWindow).isEmpty
+    }
+
+    /// Close both our borderless Dock-triggered panel and SwiftUI's native MenuBarExtra popover
+    /// (e.g. immediately when the user clicks "打开完整的中控台" or "消耗排行").
+    @MainActor static func dismissAllPopovers() {
+        AnchoredPopoverWindowManager.shared.hide()
+        let statusWindow = statusItemAnchorInfo()?.window
+        for popover in visibleNativeMenuBarPopovers(excluding: statusWindow) {
+            popover.close()
+            popover.orderOut(nil)
         }
     }
 

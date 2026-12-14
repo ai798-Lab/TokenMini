@@ -9,7 +9,7 @@ enum AppWindowRouter {
     static var openWindowHandler: ((String) -> Void)?
 
     static func open(_ id: String) {
-        AnchoredPopoverWindowManager.shared.hide()
+        MenuBarLabel.dismissAllPopovers()
         if id == "leaderboard" {
             DisplaySettings.shared.dashboardMode = .rankings
             openWindowHandler?("dashboard")
@@ -20,6 +20,15 @@ enum AppWindowRouter {
             openWindowHandler?(id)
         }
         NSApp.activate(ignoringOtherApps: true)
+        if id == "dashboard" || id == "leaderboard" {
+            DispatchQueue.main.async {
+                if let win = NSApp.windows.first(where: {
+                    $0.identifier?.rawValue == "dashboard" || $0.title.contains("监控台")
+                }) {
+                    win.makeKeyAndOrderFront(nil)
+                }
+            }
+        }
     }
 }
 
