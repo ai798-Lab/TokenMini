@@ -97,6 +97,7 @@ struct PrismArtwork: View {
 
 struct PrismPopoverView: View {
     @EnvironmentObject private var usage: UsageStore
+    @EnvironmentObject private var leaderboard: LeaderboardStore
     @Environment(\.openWindow) private var openWindow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var settings = DisplaySettings.shared
@@ -120,6 +121,7 @@ struct PrismPopoverView: View {
                     case .overview:
                         tokenHero
                         HUDSimpleHomeView().padding(.horizontal, Prism.contentInset)
+                        rankingEntryCard.padding(.horizontal, Prism.contentInset)
                     case .system: HUDSystemPanelView()
                     case .ai: HUDAIPanelView(showsStandaloneControls: false)
                     case .skills: HUDSkillsPanelView()
@@ -155,5 +157,70 @@ struct PrismPopoverView: View {
 
     private var tokenHero: some View {
         PrismTokenHero(value: usage.lastScan == nil ? "—" : settings.tokens(usage.today.totalTokens))
+    }
+
+    private var rankingEntryCard: some View {
+        Button {
+            openWindow(id: "leaderboard")
+            NSApp.activate(ignoringOtherApps: true)
+        } label: {
+            HStack(spacing: 10) {
+                if leaderboard.isJoined, let profile = leaderboard.profile {
+                    ZopcAvatarView(
+                        avatarRef: profile.avatarRef,
+                        avatarUrl: profile.avatarUrl,
+                        fallbackText: profile.nickname,
+                        isMember: profile.isMember,
+                        masked: false,
+                        size: 30,
+                        accent: Prism.mint,
+                        border: Prism.line
+                    )
+                } else {
+                    ZStack {
+                        Circle().fill(Prism.mint.opacity(0.10))
+                        Circle().strokeBorder(Prism.mint, lineWidth: 1)
+                        Text(L10n.text("榜"))
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(Prism.mint)
+                    }
+                    .frame(width: 30, height: 30)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(leaderboard.isJoined && leaderboard.profile != nil
+                         ? L10n.text("消耗排行 · ") + (leaderboard.profile?.nickname ?? "")
+                         : L10n.text("消耗排行"))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Prism.silver)
+                        .lineLimit(1)
+                    Text(rankingSubtitle)
+                        .font(.system(size: 11))
+                        .monospacedDigit()
+                        .foregroundStyle(Prism.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                HStack(spacing: 2) {
+                    Text(L10n.text("进入"))
+                    Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold))
+                }
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Prism.mint)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Prism.panel, in: RoundedRectangle(cornerRadius: Prism.radius))
+            .overlay(RoundedRectangle(cornerRadius: Prism.radius).strokeBorder(Prism.mint.opacity(0.45), lineWidth: 1))
+        }
+        .buttonStyle(PressableButtonStyle())
+    }
+
+    private var rankingSubtitle: String {
+        if leaderboard.isJoined, let me = leaderboard.me {
+            let tRank = me.tokens.rank.map { String(format: "#%02d", $0) } ?? "--"
+            let cRank = me.cost.rank.map { String(format: "#%02d", $0) } ?? "--"
+            return L10n.text("本周 Token \(tRank) · 消费 \(cRank)")
+        }
+        return L10n.text("查看你的 Token 消耗排在第几")
     }
 }

@@ -93,9 +93,9 @@ struct TokenMiniApp: App {
         .windowResizability(.contentMinSize)
         .defaultSize(width: 700, height: 650)
 
-        Window(L10n.lookup("社区排行", language: language.resolved), id: "leaderboard") {
+        Window(L10n.lookup("消耗排行", language: language.resolved), id: "leaderboard") {
             LeaderboardView().localizedInterface()
-                .navigationTitle(L10n.lookup("社区排行", language: language.resolved))
+                .navigationTitle(L10n.lookup("消耗排行", language: language.resolved))
                 .analyticsSurface(.rankingsViewed)
                 .environmentObject(leaderboard)
         }

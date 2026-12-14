@@ -140,6 +140,7 @@ struct DashboardRoot: View {
 private struct FilterBar: View {
     @State private var showSources = false
     @EnvironmentObject var usage: UsageStore
+    @EnvironmentObject var leaderboard: LeaderboardStore
     @Environment(\.openWindow) private var openWindow
     private let presets: [UsageFilter.TimeRange] = [.last24h, .today] + UsageFilter.TimeRange.historyPresets
 
@@ -202,10 +203,11 @@ private struct FilterBar: View {
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
             Button { openWindow(id: "leaderboard") } label: {
-                DashboardToolbarLabel(title: L10n.text("排行"), icon: "trophy")
+                let rankBadge = leaderboard.me?.tokens.rank.map { String(format: " #%02d", $0) } ?? ""
+                DashboardToolbarLabel(title: L10n.text("排行") + rankBadge, icon: "trophy")
             }
             .buttonStyle(DashboardToolbarButtonStyle())
-            .help(L10n.text("社区排行榜"))
+            .help(L10n.text("消耗排行"))
             Button { showSources = true } label: {
                 DashboardToolbarLabel(title: L10n.text("数据源"), icon: "externaldrive")
             }
