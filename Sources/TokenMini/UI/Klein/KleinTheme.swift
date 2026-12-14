@@ -6,24 +6,24 @@ import AppKit
 /// and a continuous sculptural Möbius strip. Restrained, luminous, architectural — zero harsh
 /// neon glare, every surface layered like fine frosted crystal over velvety ultramarine light.
 enum Klein {
-    // Rich luminous Yves Klein Blue & deep royal ultramarine canvas (not pitch black!)
-    static let bgTop = Color(red: 7/255, green: 20/255, blue: 68/255)
-    static let bgMid = Color(red: 10/255, green: 34/255, blue: 122/255)
-    static let bgBottom = Color(red: 5/255, green: 14/255, blue: 48/255)
+    // Jeweled Yves Klein Ultramarine palette (zero muddy grey desaturation)
+    static let bgTop = Color(red: 4/255, green: 12/255, blue: 44/255)
+    static let bgMid = Color(red: 5/255, green: 22/255, blue: 86/255)
+    static let bgBottom = Color(red: 3/255, green: 9/255, blue: 34/255)
 
-    // True Yves Klein Ultramarine spectrum (no cheap cyan gamer glare)
+    // True Yves Klein Ultramarine spectrum
     static let klein = Color(red: 0/255, green: 47/255, blue: 167/255)          // 国际克莱因蓝 #002FA7
-    static let cobaltDeep = Color(red: 10/255, green: 29/255, blue: 110/255)    // 深群青 #0A1D6E
-    static let kleinBright = Color(red: 29/255, green: 78/255, blue: 255/255)   // 亮群青 #1D4EFF
-    static let cobaltGlow = Color(red: 96/255, green: 145/255, blue: 255/255)   // 柔钴光 #6091FF
-    static let periwinkle = Color(red: 168/255, green: 197/255, blue: 255/255)  // 雾蓝高光 #A8C5FF
+    static let cobaltDeep = Color(red: 8/255, green: 24/255, blue: 92/255)     // 深群青 #08185C
+    static let kleinBright = Color(red: 28/255, green: 84/255, blue: 255/255)  // 电光群青 #1C54FF
+    static let cobaltGlow = Color(red: 94/255, green: 148/255, blue: 255/255)  // 柔钴光 #5E94FF
+    static let periwinkle = Color(red: 178/255, green: 206/255, blue: 255/255) // 冰霜高光 #B2CEFF
     static let ice = cobaltGlow
     static let iceLight = periwinkle
 
-    // Satin frosted glass surfaces
-    static let glassFill = Color.white.opacity(0.068)
-    static let glassFillHi = Color.white.opacity(0.105)
-    static let trackFill = Color(red: 2/255, green: 6/255, blue: 22/255).opacity(0.55)
+    // Translucent sapphire glass fills (never muddy grey!)
+    static let glassFill = Color(red: 10/255, green: 28/255, blue: 90/255).opacity(0.42)
+    static let glassFillHi = Color(red: 16/255, green: 42/255, blue: 126/255).opacity(0.50)
+    static let trackFill = Color(red: 2/255, green: 8/255, blue: 30/255).opacity(0.58)
 
     // High-legibility alabaster / starlight typography
     static let text = Color(red: 248/255, green: 250/255, blue: 255/255)        // 净白 #F8FAFF
@@ -78,8 +78,38 @@ enum Klein {
     }
 }
 
-/// Velvety Yves Klein Ultramarine gradient mesh backdrop designed specifically to shine softly
-/// through translucent frosted-glass cards with zero hard edges or clipped circles.
+/// Ultra-fine sandblasted frost texture giving cards authentic etched frosted-glass materiality
+/// instead of flat smooth plastic. Rendered statically once with zero runtime overhead.
+struct KleinFrostNoise: View {
+    var opacity: Double = 0.038
+
+    var body: some View {
+        Canvas(opaque: false, rendersAsynchronously: true) { ctx, size in
+            let step: CGFloat = 3.5
+            let cols = Int(size.width / step)
+            let rows = Int(size.height / step)
+            for r in 0..<rows {
+                for c in 0..<cols {
+                    let h = UInt64(r &* 374761393 ^ c &* 668265263) &* 1274126177
+                    let v = (h >> 24) & 0xFF
+                    if v > 192 {
+                        let x = CGFloat(c) * step + CGFloat((h >> 8) & 1)
+                        let y = CGFloat(r) * step + CGFloat((h >> 10) & 1)
+                        let alpha = v > 230 ? opacity : opacity * 0.55
+                        ctx.fill(
+                            Path(CGRect(x: x, y: y, width: 1.0, height: 1.0)),
+                            with: .color(Color.white.opacity(alpha))
+                        )
+                    }
+                }
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// Sculpted Yves Klein Blue luminous light field designed to shine crisply through our
+/// translucent etched-glass cards with rich depth contrast (never flat, never muddy grey).
 struct KleinBackdrop: View {
     var body: some View {
         ZStack {
@@ -89,51 +119,61 @@ struct KleinBackdrop: View {
                 endPoint: .bottomTrailing
             )
 
-            // Sweeping luminous Yves Klein Blue light ribbon shining cleanly through frosted glass
+            // Primary sculpted Yves Klein Blue glow (upper-right, refracting behind Hero & Möbius)
             RadialGradient(
                 stops: [
-                    .init(color: Klein.kleinBright.opacity(0.78), location: 0.0),
-                    .init(color: Klein.klein.opacity(0.65), location: 0.32),
-                    .init(color: Klein.cobaltDeep.opacity(0.22), location: 0.68),
+                    .init(color: Klein.kleinBright.opacity(0.88), location: 0.0),
+                    .init(color: Klein.klein.opacity(0.75), location: 0.28),
+                    .init(color: Klein.cobaltDeep.opacity(0.24), location: 0.64),
                     .init(color: .clear, location: 1.0),
                 ],
-                center: UnitPoint(x: 0.88, y: 0.14),
-                startRadius: 8,
-                endRadius: 340
+                center: UnitPoint(x: 0.90, y: 0.14),
+                startRadius: 4,
+                endRadius: 310
             )
 
+            // Secondary flowing cobalt-indigo ribbon (mid-left, refracting behind Quota & Trend)
             RadialGradient(
                 stops: [
-                    .init(color: Color(red: 58/255, green: 108/255, blue: 255/255).opacity(0.55), location: 0.0),
-                    .init(color: Klein.klein.opacity(0.35), location: 0.42),
+                    .init(color: Color(red: 40/255, green: 96/255, blue: 255/255).opacity(0.68), location: 0.0),
+                    .init(color: Klein.klein.opacity(0.42), location: 0.38),
                     .init(color: .clear, location: 1.0),
                 ],
-                center: UnitPoint(x: 0.12, y: 0.52),
-                startRadius: 6,
-                endRadius: 290
+                center: UnitPoint(x: 0.06, y: 0.48),
+                startRadius: 4,
+                endRadius: 265
             )
 
+            // Deep luminous sapphire pool near bottom-right (illuminates CTA & Ranking card)
             RadialGradient(
                 stops: [
-                    .init(color: Klein.kleinBright.opacity(0.58), location: 0.0),
-                    .init(color: Klein.klein.opacity(0.40), location: 0.46),
+                    .init(color: Klein.kleinBright.opacity(0.62), location: 0.0),
+                    .init(color: Klein.klein.opacity(0.45), location: 0.42),
                     .init(color: .clear, location: 1.0),
                 ],
-                center: UnitPoint(x: 0.82, y: 0.90),
-                startRadius: 8,
-                endRadius: 290
+                center: UnitPoint(x: 0.86, y: 0.88),
+                startRadius: 4,
+                endRadius: 270
+            )
+
+            // Delicate top-center atmospheric highlight
+            LinearGradient(
+                colors: [Klein.periwinkle.opacity(0.10), .clear],
+                startPoint: .top,
+                endPoint: UnitPoint(x: 0.5, y: 0.22)
             )
         }
         .allowsHitTesting(false)
     }
 }
 
-/// VisionOS-style translucent frosted glass card letting the Klein Blue aurora shine through
-/// with crisp directional white glass bevel and silky frost depth.
+/// 5-layer Apple Liquid / VisionOS Frosted Glass card:
+/// Avoids `.ultraThinMaterial` desktop-bleed (which turns cards muddy grey over bright white apps)
+/// and instead renders true saturated Klein-blue refractive depth + top optical sheen + micro-etched
+/// frost grain + razor-crisp directional specular glass bevel + floating contact shadow.
 struct KleinGlassSurface: ViewModifier {
     var radius: CGFloat = Klein.cardRadius
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var hover = false
 
     func body(content: Content) -> some View {
@@ -141,30 +181,53 @@ struct KleinGlassSurface: ViewModifier {
         content
             .background {
                 ZStack {
-                    if !reduceTransparency {
-                        shape.fill(.ultraThinMaterial).opacity(0.52)
-                    }
-                    shape.fill(Color(red: 6/255, green: 16/255, blue: 52/255).opacity(hover ? 0.30 : 0.24))
+                    // Layer 1: Deep jeweled sapphire refractive base (keeps Klein Blue rich, zero grey mud)
+                    shape.fill(hover ? Klein.glassFillHi : Klein.glassFill)
+
+                    // Layer 2: Overhead optical glass frost sheen concentrated along upper bevel
                     shape.fill(
                         LinearGradient(
-                            colors: [
-                                Color.white.opacity(hover ? 0.17 : 0.125),
-                                Color.white.opacity(0.05),
-                                Klein.periwinkle.opacity(0.07),
+                            stops: [
+                                .init(color: Color.white.opacity(hover ? 0.21 : 0.16), location: 0.0),
+                                .init(color: Klein.periwinkle.opacity(hover ? 0.11 : 0.075), location: 0.26),
+                                .init(color: Color.white.opacity(0.03), location: 0.62),
+                                .init(color: Klein.klein.opacity(0.14), location: 1.0),
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
                     )
+
+                    // Layer 3: Fine sandblasted frosted-glass micro-grain clipped inside the glass slab
+                    KleinFrostNoise(opacity: 0.042)
+                        .clipShape(shape)
+
+                    // Layer 4: Subtle inner luminous highlight line just inside the outer glass rim
+                    shape
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(hover ? 0.20 : 0.14),
+                                    Color.clear,
+                                    Color.clear,
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: 1.5
+                        )
+                        .padding(0.75)
                 }
             }
             .overlay {
+                // Directional specular glass bevel (crisp bright top-left edge → soft azure bottom-right)
                 shape.strokeBorder(
                     LinearGradient(
-                        colors: [
-                            Color.white.opacity(hover ? 0.46 : 0.34),
-                            Klein.periwinkle.opacity(0.20),
-                            Color.white.opacity(0.08),
+                        stops: [
+                            .init(color: Color.white.opacity(hover ? 0.62 : 0.48), location: 0.0),
+                            .init(color: Klein.periwinkle.opacity(hover ? 0.34 : 0.24), location: 0.38),
+                            .init(color: Color.white.opacity(0.09), location: 0.75),
+                            .init(color: Klein.cobaltGlow.opacity(0.26), location: 1.0),
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -173,6 +236,9 @@ struct KleinGlassSurface: ViewModifier {
                 )
                 .allowsHitTesting(false)
             }
+            // Layer 5: Floating depth shadow so glass cards visibly hover over the Klein Blue light field
+            .shadow(color: Color(red: 1/255, green: 4/255, blue: 18/255).opacity(hover ? 0.56 : 0.44),
+                    radius: hover ? 16 : 11, y: hover ? 7 : 5)
             .onHover { hover = $0 }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: hover)
     }
@@ -273,10 +339,16 @@ struct KleinPopoverView: View {
                     }
                     .padding(.horizontal, Klein.contentInset)
                     .padding(.top, 2)
-                    .padding(.bottom, 14)
+                    .padding(.bottom, 20)
                     .frame(maxWidth: .infinity)
                 }
-                Rectangle().fill(Klein.lineSoft).frame(height: 1)
+                .mask(
+                    VStack(spacing: 0) {
+                        Rectangle().fill(Color.white)
+                        LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 16)
+                    }
+                )
                 footer
             }
         }
@@ -337,7 +409,13 @@ struct KleinPopoverView: View {
         }
         .padding(.horizontal, 15)
         .padding(.vertical, 11)
-        .background(Color(red: 4/255, green: 10/255, blue: 30/255).opacity(0.45))
+        .background(
+            LinearGradient(
+                colors: [Color(red: 6/255, green: 16/255, blue: 54/255).opacity(0.60), .clear],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
     }
 
     private var segmentedTabs: some View {
@@ -355,11 +433,24 @@ struct KleinPopoverView: View {
                         .padding(.vertical, 6.5)
                         .background {
                             if active {
-                                Capsule()
-                                    .fill(Klein.buttonGradient)
-                                    .overlay(
-                                        Capsule().strokeBorder(Color.white.opacity(0.32), lineWidth: 0.75)
+                                ZStack {
+                                    Capsule().fill(Klein.buttonGradient)
+                                    Capsule().fill(
+                                        LinearGradient(
+                                            stops: [
+                                                .init(color: Color.white.opacity(0.28), location: 0.0),
+                                                .init(color: Color.white.opacity(0.05), location: 0.5),
+                                                .init(color: .clear, location: 0.55),
+                                            ],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        )
                                     )
+                                }
+                                .overlay(
+                                    Capsule().strokeBorder(Color.white.opacity(0.45), lineWidth: 0.75)
+                                )
+                                .shadow(color: Klein.kleinBright.opacity(0.42), radius: 7, y: 1)
                             }
                         }
                         .contentShape(Capsule())
@@ -369,7 +460,16 @@ struct KleinPopoverView: View {
         }
         .padding(3)
         .background(Klein.trackFill, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.9))
+        .overlay(
+            Capsule().strokeBorder(
+                LinearGradient(
+                    colors: [Color.white.opacity(0.24), Color.white.opacity(0.07)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ),
+                lineWidth: 0.9
+            )
+        )
     }
 
     private var rankingEntryCard: some View {
@@ -443,17 +543,34 @@ struct KleinPopoverView: View {
                 }
                 .padding(.horizontal, 15)
                 .padding(.vertical, 10.5)
-                .background(Klein.buttonGradient, in: Capsule())
+                .background {
+                    ZStack {
+                        Capsule().fill(Klein.buttonGradient)
+                        // Curved top liquid-glass specular sheen
+                        Capsule().fill(
+                            LinearGradient(
+                                stops: [
+                                    .init(color: Color.white.opacity(0.28), location: 0.0),
+                                    .init(color: Color.white.opacity(0.06), location: 0.48),
+                                    .init(color: .clear, location: 0.55),
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                    }
+                }
                 .overlay(
                     Capsule().strokeBorder(
                         LinearGradient(
-                            colors: [Color.white.opacity(0.38), Klein.periwinkle.opacity(0.12)],
+                            colors: [Color.white.opacity(0.55), Klein.periwinkle.opacity(0.24), Color.white.opacity(0.10)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
                         lineWidth: 1
                     )
                 )
+                .shadow(color: Klein.kleinBright.opacity(0.42), radius: 12, y: 3)
             }
             .buttonStyle(PressableButtonStyle())
 
@@ -471,8 +588,15 @@ struct KleinPopoverView: View {
             .font(.system(size: 10.5))
         }
         .padding(.horizontal, Klein.contentInset)
-        .padding(.vertical, 11)
-        .background(Color(red: 4/255, green: 9/255, blue: 26/255).opacity(0.55))
+        .padding(.top, 6)
+        .padding(.bottom, 11)
+        .background(
+            LinearGradient(
+                colors: [.clear, Color(red: 3/255, green: 9/255, blue: 32/255).opacity(0.72)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
     }
 }
 
