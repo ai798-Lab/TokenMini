@@ -825,7 +825,7 @@ enum AppInfo {
                 return url
             }
         }
-        return bundleURL("TokenMiniZopcAPIBaseURL") ?? URL(string: "https://zopc-paywall-furjraqgon.cn-beijing.fcapp.run")!
+        return bundleURL("TokenMiniZopcAPIBaseURL") ?? URL(string: "https://api.ai798lab.com")!
     }
 
     static var zopcWebsite: URL {
