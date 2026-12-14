@@ -78,7 +78,11 @@ struct TokenMiniApp: App {
         .defaultSize(width: 980, height: 660)
         .commands {
             CommandGroup(after: .windowArrangement) {
-                Button(L10n.text("打开菜单栏浮窗")) { MenuBarLabel.showPanel() }
+                Button(L10n.text("打开菜单栏浮窗")) {
+                    MenuBarLabel.showPanel {
+                        NotificationCenter.default.post(name: Notification.Name("TokenMini.openCompactPanel"), object: nil)
+                    }
+                }
             }
         }
 
@@ -103,6 +107,14 @@ struct TokenMiniApp: App {
                 .environmentObject(quota)
                 .environmentObject(skillStore)
                 .environmentObject(leaderboard)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+                        .allowsHitTesting(false)
+                }
+                .ignoresSafeArea(.container, edges: .top)
+                .background(AnchoredPopoverWindowBridge())
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
@@ -309,8 +321,9 @@ private struct AutoOpenDashboard: ViewModifier {
             openWindow(id: "dashboard")
             NSApp.activate(ignoringOtherApps: true)
         }.onReceive(NotificationCenter.default.publisher(for: Notification.Name("TokenMini.openCompactPanel"))) { _ in
-            openWindow(id: "compact-popover")
-            NSApp.activate(ignoringOtherApps: true)
+            AnchoredPopoverWindowManager.shared.present {
+                openWindow(id: "compact-popover")
+            }
         }.onAppear {
             let environment = ProcessInfo.processInfo.environment
             if WorkbenchPreview.active {
