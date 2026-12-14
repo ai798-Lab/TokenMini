@@ -1,0 +1,78 @@
+name: Windows Desktop (Tauri 2)
+
+on:
+  push:
+    branches:
+      - main
+      - feat/tauri2-windows-mvp
+    tags:
+      - "v*"
+    paths:
+      - "desktop-tauri/**"
+      - ".github/workflows/windows-tauri.yml"
+  pull_request:
+    paths:
+      - "desktop-tauri/**"
+      - ".github/workflows/windows-tauri.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build & Package Windows (NSIS + MSI)
+    runs-on: windows-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "desktop-tauri -> target"
+
+      - name: Run tokenmini-core unit tests
+        working-directory: desktop-tauri
+        run: cargo test -p tokenmini-core
+
+      - name: Install and build Prism UI
+        working-directory: desktop-tauri/ui
+        shell: pwsh
+        run: |
+          if (Test-Path package-lock.json) {
+            npm ci
+          } else {
+            npm install
+          }
+          npx tsc --noEmit
+          npm run build
+
+      - name: Build Windows NSIS (.exe) & MSI (.msi) installers
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: desktop-tauri
+          args: --bundles nsis,msi
+
+      - name: Upload Windows installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: TokenMini-windows-x64-installers
+          if-no-files-found: error
+          path: |
+            desktop-tauri/target/release/bundle/nsis/*.exe
+            desktop-tauri/target/release/bundle/msi/*.msi
+            desktop-tauri/src-tauri/target/release/bundle/nsis/*.exe
+            desktop-tauri/src-tauri/target/release/bundle/msi/*.msi
