@@ -45,7 +45,7 @@ struct FirstRunPrivacyView: View {
                         Text(L10n.text("启用 Claude 额度（5 小时 / 每周）"))
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(HUD.text)
-                        Text(L10n.text("默认开启；后台静默读取已有凭证展示 5 小时与每周额度，随时可关闭"))
+                        Text(L10n.text("默认关闭；开启前会确认读取钥匙串凭证并查询 5 小时与每周额度"))
                             .font(.system(size: 9.5))
                             .foregroundStyle(HUD.faint)
                     }

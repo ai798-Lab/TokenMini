@@ -25,8 +25,8 @@ final class ClaudeQuotaReader {
 
     func fetch(accessMode: ClaudeKeychainAccessMode = .background) async throws -> ToolQuota {
         try Task.checkCancellation()
-        guard let cred = keychainCredentials(accessMode: accessMode),
-              let oauth = cred["claudeAiOauth"] as? [String: Any],
+        let cred = try keychainCredentials(accessMode: accessMode)
+        guard let oauth = cred["claudeAiOauth"] as? [String: Any],
               let token = oauth["accessToken"] as? String, !token.isEmpty,
               token.utf8.allSatisfy({ (33...126).contains($0) }) else { throw ProductQuotaFailure.claudeCredentials }
         let plan = oauth["subscriptionType"] as? String
@@ -49,12 +49,18 @@ final class ClaudeQuotaReader {
 
     /// 直接通过 Security.framework 读 Keychain，避免启动 `security` 子进程。
     /// 只请求单条原始 Data；OAuth token 仅存在于当前调用栈，不落盘、不写日志。
-    private func keychainCredentials(accessMode: ClaudeKeychainAccessMode) -> [String: Any]? {
+    private func keychainCredentials(accessMode: ClaudeKeychainAccessMode) throws -> [String: Any] {
         let query = Self.keychainQuery(accessMode: accessMode)
         var item: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        if status == errSecUserCanceled || status == errSecAuthFailed || status == errSecInteractionNotAllowed {
+            throw ProductQuotaFailure.denied
+        }
+        guard status == errSecSuccess,
               let data = item as? Data,
-              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw ProductQuotaFailure.claudeCredentials
+        }
         return obj
     }
 

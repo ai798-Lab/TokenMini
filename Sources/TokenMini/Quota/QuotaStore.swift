@@ -86,6 +86,8 @@ final class QuotaStore: ObservableObject {
     private static let claudeAccessKey = "macpulse.claudeQuotaAccessEnabled"
     private static let claudeConsentKey = "macpulse.claudeQuotaCredentialConsent.v1"
     private var isConfirmingClaudeAccess = false
+    /// 当用户拒绝钥匙串授权或系统拒绝静默访问时暂停定时轮询，杜绝反复弹密码框。
+    private var claudeKeychainPaused = false
 
     init(defaults: UserDefaults = .standard,
          confirmClaudeAccess: @escaping @MainActor () -> Bool = { ClaudeQuotaConsentDialog.confirm() },
@@ -103,12 +105,12 @@ final class QuotaStore: ObservableObject {
         self.fetchDeepSeekBalance = fetchDeepSeekBalance
         self.fetchDeepSeekModels = fetchDeepSeekModels
         deepSeekAccessEnabled = defaults.bool(forKey: "macpulse.deepSeekBalanceAccessEnabled")
-        // 默认开启 Claude Code 5 小时/周额度（启动时仅做静默背景读取，不弹系统钥匙串框）；
-        // 用户显式关闭后持久化为 false。
-        if defaults.object(forKey: Self.claudeAccessKey) == nil {
-            claudeAccessEnabled = true
-        } else {
-            claudeAccessEnabled = defaults.bool(forKey: Self.claudeAccessKey)
+        // 新用户默认关闭：读取 Claude Code-credentials 会触发 macOS 登录钥匙串 ACL 密码弹窗，
+        // 必须由用户主动开启后再请求钥匙串授权。
+        claudeAccessEnabled = defaults.bool(forKey: Self.claudeAccessKey)
+            && defaults.bool(forKey: Self.claudeConsentKey)
+        if !claudeAccessEnabled {
+            defaults.set(false, forKey: Self.claudeAccessKey)
         }
         productObservation = productConnections.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
     }
@@ -197,6 +199,7 @@ final class QuotaStore: ObservableObject {
             guard confirmClaudeAccess() else { return }
         }
         cancelClaudeRead()
+        claudeKeychainPaused = false
         claudeAccessEnabled = enabled
         defaults.set(enabled, forKey: Self.claudeConsentKey)
         defaults.set(enabled, forKey: Self.claudeAccessKey)
@@ -228,6 +231,7 @@ final class QuotaStore: ObservableObject {
 
     private func refreshClaude(accessMode: ClaudeKeychainAccessMode = .background) {
         guard claudeAccessEnabled, claudeTask == nil else { return }
+        if case .background = accessMode, claudeKeychainPaused { return }
         let fetch = fetchClaude, generation = claudeGeneration
         claudeTask = Task { [weak self] in
             guard !Task.isCancelled, self?.claudeGeneration == generation, self?.claudeAccessEnabled == true else { return }
@@ -242,7 +246,11 @@ final class QuotaStore: ObservableObject {
             guard let self, !Task.isCancelled, generation == self.claudeGeneration, self.claudeAccessEnabled else { return }
             self.claudeTask = nil
             self.claudeProductFailure = failure
-            if let q {
+            if failure == .denied {
+                // 用户点击「拒绝」或系统拦截时立即停止后台轮询，避免每 5 分钟再次弹窗。
+                self.claudeKeychainPaused = true
+            } else if q != nil {
+                self.claudeKeychainPaused = false
                 self.lastClaudeProductQuota = q
                 self.lastClaudeProductReadAt = Date()
             }
