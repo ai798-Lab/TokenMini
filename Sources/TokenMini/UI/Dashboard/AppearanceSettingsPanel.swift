@@ -15,7 +15,8 @@ struct AppearanceSettingsPanel: View {
             HStack {
                 Text(L10n.text("外观与显示")).font(.system(size: 15, weight: .semibold))
                 Spacer()
-                Button(L10n.text("完成")) { dismiss() }.buttonStyle(PrismButtonStyle())
+                Button(L10n.text("完成")) { dismiss() }
+                    .buttonStyle(PaperAdaptiveButtonStyle(isPaper: settings.isPaper))
             }.padding(16)
             Divider()
             ScrollView {
@@ -67,7 +68,7 @@ struct AppearanceSettingsPanel: View {
                         setting(L10n.text("刘海常驻油量表"), Binding(get: { NotchDock.shared.enabled },
                                                        set: { NotchDock.shared.enabled = $0 }))
                         setting(L10n.text("隐私模式（隐藏项目名）"), $settings.privacyMode)
-                        setting(L10n.text("Claude 额度（实验）"), Binding(get: { quota.claudeAccessEnabled },
+                        setting(L10n.text("Claude 额度（5 小时 / 每周）"), Binding(get: { quota.claudeAccessEnabled },
                                                           set: { quota.setClaudeAccessEnabled($0) }))
                     }
                     section(L10n.text("提醒")) {
@@ -86,7 +87,7 @@ struct AppearanceSettingsPanel: View {
                             NotchController.shared.flash(NotchAlert(icon: "checkmark.circle.fill",
                                 title: L10n.text("Claude · 5 小时额度已重置"), subtitle: L10n.text("满血复活,可以继续了 🎉"), tint: .green),
                                 duration: 6, sound: true)
-                        }.buttonStyle(PrismButtonStyle())
+                        }.buttonStyle(PaperAdaptiveButtonStyle(isPaper: settings.isPaper))
                     }
                     section(L10n.text("产品统计与隐私")) { ProductAnalyticsSettings() }
                     section(L10n.text("关于 TokenMini")) {
@@ -94,20 +95,22 @@ struct AppearanceSettingsPanel: View {
                         HStack {
                             Button(L10n.text("检查更新")) { updates.checkForUpdates() }.disabled(!updates.canCheckForUpdates)
                             Button(L10n.text("消耗排行")) { dismiss(); AppWindowRouter.open("leaderboard") }
-                        }.buttonStyle(PrismButtonStyle())
+                        }.buttonStyle(PaperAdaptiveButtonStyle(isPaper: settings.isPaper))
                         HStack {
                             Button(L10n.text("官网")) { NSWorkspace.shared.open(AppInfo.homepage) }
                             Button(L10n.text("隐私说明")) { NSWorkspace.shared.open(AppInfo.privacy) }
                             Button(L10n.text("开源代码")) { NSWorkspace.shared.open(AppInfo.source) }
-                        }.buttonStyle(PrismButtonStyle())
-                        Button(L10n.text("退出 TokenMini")) { NSApp.terminate(nil) }.buttonStyle(PrismButtonStyle())
+                        }.buttonStyle(PaperAdaptiveButtonStyle(isPaper: settings.isPaper))
+                        Button(L10n.text("退出 TokenMini")) { NSApp.terminate(nil) }.buttonStyle(PaperAdaptiveButtonStyle(isPaper: settings.isPaper))
                     }
                 }.padding(16)
             }.frame(maxHeight: 470)
         }
         .frame(width: 350)
-        .foregroundStyle(Prism.silver).background(Prism.panel)
-        .tint(Prism.mint).preferredColorScheme(.dark)
+        .foregroundStyle(settings.isPaper ? Paper.ink : Prism.silver)
+        .background(settings.isPaper ? Paper.bg : Prism.panel)
+        .tint(settings.isPaper ? Paper.accent : Prism.mint)
+        .preferredColorScheme(settings.isPaper ? .light : .dark)
     }
 
     private func setting(_ title: String, _ value: Binding<Bool>) -> some View {
@@ -117,8 +120,20 @@ struct AppearanceSettingsPanel: View {
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.system(size: 10, weight: .bold)).foregroundStyle(Prism.secondary)
+            Text(title).font(.system(size: 10, weight: .bold))
+                .foregroundStyle(settings.isPaper ? Paper.secondary : Prism.secondary)
             content()
         }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct PaperAdaptiveButtonStyle: ButtonStyle {
+    let isPaper: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        if isPaper {
+            PaperButtonStyle().makeBody(configuration: configuration)
+        } else {
+            PrismButtonStyle().makeBody(configuration: configuration)
+        }
     }
 }

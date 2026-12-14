@@ -103,11 +103,12 @@ final class QuotaStore: ObservableObject {
         self.fetchDeepSeekBalance = fetchDeepSeekBalance
         self.fetchDeepSeekModels = fetchDeepSeekModels
         deepSeekAccessEnabled = defaults.bool(forKey: "macpulse.deepSeekBalanceAccessEnabled")
-        // 新用户默认关闭；旧版仅打开开关不等于同意读取账号凭证。
-        claudeAccessEnabled = defaults.bool(forKey: Self.claudeAccessKey)
-            && defaults.bool(forKey: Self.claudeConsentKey)
-        if !claudeAccessEnabled {
-            defaults.set(false, forKey: Self.claudeAccessKey)
+        // 默认开启 Claude Code 5 小时/周额度（启动时仅做静默背景读取，不弹系统钥匙串框）；
+        // 用户显式关闭后持久化为 false。
+        if defaults.object(forKey: Self.claudeAccessKey) == nil {
+            claudeAccessEnabled = true
+        } else {
+            claudeAccessEnabled = defaults.bool(forKey: Self.claudeAccessKey)
         }
         productObservation = productConnections.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
     }
@@ -187,13 +188,12 @@ final class QuotaStore: ObservableObject {
         }
     }
 
-    /// Claude 额度依赖用户已有的 Claude Code 凭证与实验性端点，必须由用户主动开启。
+    /// Claude 额度默认开启（启动走静默 Keychain 读取）；手动关闭再重开时允许交互式读取。
     func setClaudeAccessEnabled(_ enabled: Bool) {
         guard claudeAccessEnabled != enabled, !isConfirmingClaudeAccess else { return }
         if enabled {
             isConfirmingClaudeAccess = true
             defer { isConfirmingClaudeAccess = false }
-            // 两个 UI 入口共用此关口：确认前不改开关、不读钥匙串、不发请求。
             guard confirmClaudeAccess() else { return }
         }
         cancelClaudeRead()

@@ -3,25 +3,45 @@ import XCTest
 
 final class ClaudeQuotaConsentTests: XCTestCase {
     @MainActor
-    func testDefaultAndLegacyEnabledRequireConsent() async {
+    func testDefaultEnabledWithoutStartupPromptAndExplicitOptOutPersists() async {
         let name = "TokenMiniConsentTests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: name)!
         defer { defaults.removePersistentDomain(forName: name) }
-        let fresh = QuotaStore(defaults: defaults, confirmClaudeAccess: { XCTFail("Must not prompt at startup"); return false }, fetchClaude: { _ in XCTFail("Must not access credentials"); return nil })
+
+        // Default ON for fresh installs, without prompting interactively on init.
+        let fresh = QuotaStore(
+            defaults: defaults,
+            confirmClaudeAccess: { XCTFail("Must not prompt at startup"); return false },
+            fetchClaude: { _ in nil }
+        )
+        XCTAssertTrue(fresh.claudeAccessEnabled)
+
+        // Explicit opt-out persists across restarts.
+        fresh.setClaudeAccessEnabled(false)
         XCTAssertFalse(fresh.claudeAccessEnabled)
-        defaults.set(true, forKey: "macpulse.claudeQuotaAccessEnabled")
-        let legacy = QuotaStore(defaults: defaults, confirmClaudeAccess: { XCTFail("Must not prompt at startup"); return false }, fetchClaude: { _ in XCTFail("Must not access credentials"); return nil })
-        XCTAssertFalse(legacy.claudeAccessEnabled)
         XCTAssertFalse(defaults.bool(forKey: "macpulse.claudeQuotaAccessEnabled"))
+
+        let restarted = QuotaStore(
+            defaults: defaults,
+            confirmClaudeAccess: { XCTFail("Must not prompt at startup"); return false },
+            fetchClaude: { _ in XCTFail("Opted-out store must not fetch"); return nil }
+        )
+        XCTAssertFalse(restarted.claudeAccessEnabled)
     }
 
     @MainActor
-    func testCancelDoesNotEnablePersistOrFetch() async {
+    func testCancelReenableDoesNotEnablePersistOrFetch() async {
         let name = "TokenMiniConsentTests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: name)!
         defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set(false, forKey: "macpulse.claudeQuotaAccessEnabled")
+
         var prompts = 0
-        let store = QuotaStore(defaults: defaults, confirmClaudeAccess: { prompts += 1; return false }, fetchClaude: { _ in XCTFail("Cancelled consent must not fetch"); return nil })
+        let store = QuotaStore(
+            defaults: defaults,
+            confirmClaudeAccess: { prompts += 1; return false },
+            fetchClaude: { _ in XCTFail("Cancelled consent must not fetch"); return nil }
+        )
         store.setClaudeAccessEnabled(true)
         await Task.yield()
         XCTAssertEqual(prompts, 1)
@@ -30,13 +50,15 @@ final class ClaudeQuotaConsentTests: XCTestCase {
     }
 
     @MainActor
-    func testConfirmPersistsAndReenableRequiresFreshConsent() async {
+    func testConfirmPersistsAndReenableTriggersUserInitiatedFetch() async {
         let name = "TokenMiniConsentTests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: name)!
         defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set(false, forKey: "macpulse.claudeQuotaAccessEnabled")
+
         var prompts = 0
         var allow = true
-        let fetched = expectation(description: "Fetch only after consent")
+        let fetched = expectation(description: "Fetch after explicit re-enable")
         let store = QuotaStore(defaults: defaults, confirmClaudeAccess: { prompts += 1; return allow }, fetchClaude: { mode in
             guard case .userInitiated = mode else { XCTFail("Expected explicit activation"); return nil }
             fetched.fulfill()
@@ -63,6 +85,8 @@ final class ClaudeQuotaConsentTests: XCTestCase {
         let name = "TokenMiniConsentTests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: name)!
         defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set(false, forKey: "macpulse.claudeQuotaAccessEnabled")
+
         var pending: [CheckedContinuation<ToolQuota?, Never>] = []
         let store = QuotaStore(defaults: defaults, confirmClaudeAccess: { true }, fetchClaude: { _ in
             await withCheckedContinuation { pending.append($0) }
@@ -92,6 +116,8 @@ final class ClaudeQuotaConsentTests: XCTestCase {
         let name = "TokenMiniConsentTests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: name)!
         defer { defaults.removePersistentDomain(forName: name) }
+        defaults.set(false, forKey: "macpulse.claudeQuotaAccessEnabled")
+
         for cause in [ProductQuotaFailure.claudeCredentials, .denied, .rateLimit, .malformed] {
             let store = QuotaStore(defaults: defaults, confirmClaudeAccess: { true }, fetchClaude: { _ in throw cause })
             store.setClaudeAccessEnabled(true)

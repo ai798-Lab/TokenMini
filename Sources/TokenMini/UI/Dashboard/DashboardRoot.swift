@@ -28,9 +28,9 @@ struct DashboardRoot: View {
             .background(scrollBackground)
         }
         .frame(minWidth: 760, maxWidth: .infinity, minHeight: 560, maxHeight: .infinity)
-        .background(settings.isLED ? LED.bg : (settings.isHUD ? HUD.bg : Color.clear))
+        .background(settings.isPaper ? Paper.bg : (settings.isLED ? LED.bg : (settings.isHUD ? HUD.bg : Color.clear)))
         .tint(themeTint)
-        .preferredColorScheme(settings.isDarkSkin ? .dark : nil)
+        .preferredColorScheme(settings.isPaper ? .light : (settings.isDarkSkin ? .dark : nil))
         .transaction { if reduceMotion { $0.animation = nil; $0.disablesAnimations = true } }
         .onAppear { bringToFront() }
         .onDisappear {
@@ -39,8 +39,9 @@ struct DashboardRoot: View {
         }
     }
 
-    /// 强调色:LED 琥珀 / HUD 青 / 经典跟随系统
+    /// 强调色:Paper 青黛 / LED 琥珀 / HUD 青 / 经典跟随系统
     private var themeTint: Color? {
+        if settings.isPaper { return Paper.accent }
         if settings.isLED { return LED.amber }
         if settings.isHUD { return HUD.cyan }
         return nil
@@ -49,6 +50,7 @@ struct DashboardRoot: View {
     @ViewBuilder
     private var filterBarBackground: some View {
         if settings.isPrism { Rectangle().fill(Prism.bg) }
+        else if settings.isPaper { Rectangle().fill(Paper.surface) }
         else if settings.isLED { Rectangle().fill(LED.bg.opacity(0.96)) }
         else if settings.isHUD { Rectangle().fill(HUD.bg.opacity(0.96)) }
         else { Rectangle().fill(.bar) }
@@ -86,7 +88,7 @@ struct DashboardRoot: View {
                 TrendCard()
             }
             GlassCard {
-                TokenActivityView(history: usage.dashboard.activity, range: usage.dashboard.timeRange, accent: settings.isLED ? LED.amber : (settings.isHUD ? HUD.cyan : .accentColor))
+                TokenActivityView(history: usage.dashboard.activity, range: usage.dashboard.timeRange, accent: settings.isPaper ? Paper.accent : (settings.isLED ? LED.amber : (settings.isHUD ? HUD.cyan : .accentColor)))
             }
             if settings.dashboardMode == .analysis {
                 HStack(alignment: .top, spacing: 16) {
@@ -113,7 +115,9 @@ struct DashboardRoot: View {
     /// 内容区背景:LED = 近黑底 + 极淡点阵;HUD = 深空底 + 极淡工程网格;经典 = 原版窗口色渐变
     @ViewBuilder
     private var scrollBackground: some View {
-        if settings.isLED {
+        if settings.isPaper {
+            Paper.bg.ignoresSafeArea()
+        } else if settings.isLED {
             ZStack {
                 LED.bg
                 LEDDotMatrix(tint: LED.amber, pitch: 6, alpha: 0.05)
@@ -938,7 +942,7 @@ struct DisplaySettingsMenu: View {
     @State private var presented = false
     @State private var analyticsPresented = false
     var body: some View {
-        if settings.isPrism {
+        if settings.isPrism || settings.isPaper {
             Button { presented.toggle() } label: {
                 DashboardToolbarLabel(title: L10n.text("外观"), icon: "slider.horizontal.3")
             }

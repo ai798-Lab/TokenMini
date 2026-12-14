@@ -180,7 +180,7 @@ extension QuotaStore {
         for tool: ToolKind in [.claude, .codex] {
             let q = quotas.first { $0.tool == tool }
             let previous = tool == .claude ? lastClaudeProductQuota : lastCodexProductQuota
-            guard q != nil || previous != nil || (tool == .claude && claudeAccessEnabled) else { continue }
+            guard q != nil || previous != nil || (tool == .claude && claudeAccessEnabled && claudeProductFailure != nil) else { continue }
             let receipt = q ?? previous
             let snapshot: ProductQuotaSnapshot? = receipt.flatMap { receipt in
                 guard receipt.reportedTimeIsValid else { return nil }

@@ -6,6 +6,7 @@ extension DisplaySettings {
     var historyInk: Color {
         switch theme {
         case .prism: Prism.silver
+        case .paper: Paper.ink
         case .hud: HUD.text
         case .led: LED.text
         case .classic: .primary
@@ -15,6 +16,7 @@ extension DisplaySettings {
     var historySecondary: Color {
         switch theme {
         case .prism: Prism.secondary
+        case .paper: Paper.secondary
         case .hud: HUD.dim
         case .led: LED.dim
         case .classic: .secondary

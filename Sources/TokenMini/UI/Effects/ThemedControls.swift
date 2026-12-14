@@ -9,6 +9,7 @@ import SwiftUI
 func themeAccent() -> Color {
     let s = DisplaySettings.shared
     if s.isPrism { return Prism.mint }
+    if s.isPaper { return Paper.accent }
     if s.isLED { return LED.amber }
     if s.isHUD { return HUD.cyan }
     return .accentColor
@@ -36,7 +37,37 @@ struct ThemedSegmented<T: Hashable>: View {
     private var tint: Color { accent ?? themeAccent() }
 
     var body: some View {
-        if settings.isPrism { prism } else if settings.isDarkSkin { skinned } else { native }
+        if settings.isPrism { prism } else if settings.isPaper { paper } else if settings.isDarkSkin { skinned } else { native }
+    }
+
+    private var paper: some View {
+        HStack(spacing: 3) {
+            ForEach(items, id: \.value) { item in
+                let selected = selection == item.value
+                Button { selection = item.value } label: {
+                    Text(L10n.lookup(item.label))
+                        .font(.system(size: max(size, 10.5), weight: selected ? .semibold : .medium))
+                        .foregroundStyle(selected ? Paper.ink : Paper.secondary)
+                        .lineLimit(1)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .frame(maxWidth: fillsWidth ? .infinity : nil)
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                                    .fill(Paper.surface)
+                                    .shadow(color: Color.black.opacity(0.06), radius: 2, y: 1)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(Paper.surfaceMuted, in: RoundedRectangle(cornerRadius: 7.5, style: .continuous))
+        .fixedSize(horizontal: !fillsWidth, vertical: true)
     }
 
     private var prism: some View {
@@ -277,6 +308,16 @@ struct ThemedMenuChrome: ViewModifier {
                 .buttonStyle(.plain)
                 .tint(active ? Prism.bg : Prism.silver)
                 .modifier(PrismControlChrome(active: active))
+        } else if settings.isPaper {
+            content
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .foregroundStyle(active ? Color.white : Paper.ink)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 28)
+                .background(active ? Paper.accent : Paper.surface, in: RoundedRectangle(cornerRadius: Paper.controlRadius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Paper.controlRadius, style: .continuous)
+                    .strokeBorder(active ? Paper.accent : Paper.line, lineWidth: 1))
         } else { content }
     }
 }

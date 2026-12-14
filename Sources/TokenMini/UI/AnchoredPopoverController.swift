@@ -257,9 +257,11 @@ final class AnchoredPopoverWindowManager {
                 return NSSize(width: fit.width.rounded(), height: fit.height.rounded())
             }
         }
-        return DisplaySettings.shared.theme == .prism
-            ? NSSize(width: 360, height: 620)
-            : NSSize(width: 340, height: 560)
+        switch DisplaySettings.shared.theme {
+        case .prism: return NSSize(width: 360, height: 620)
+        case .paper: return NSSize(width: 360, height: 630)
+        case .classic, .hud, .led: return NSSize(width: 340, height: 560)
+        }
     }
 
     private func computeTargetOrigin(for panelSize: NSSize) -> NSPoint {
