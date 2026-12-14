@@ -147,8 +147,16 @@ struct UsagePlotOverlay: View {
                         }
                         .monospacedDigit().foregroundStyle(settings.historyInk)
                         .padding(.horizontal, 7).padding(.vertical, 4)
-                        .background(settings.isDarkSkin ? AnyShapeStyle(Color(white: 0.13)) : AnyShapeStyle(.regularMaterial), in: RoundedRectangle(cornerRadius: 5))
-                        .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(accent.opacity(0.55)) }
+                        .background(
+                            settings.isKlein
+                                ? AnyShapeStyle(Color(red: 9/255, green: 24/255, blue: 76/255).opacity(0.92))
+                                : (settings.isDarkSkin ? AnyShapeStyle(Color(white: 0.13)) : AnyShapeStyle(.regularMaterial)),
+                            in: RoundedRectangle(cornerRadius: settings.isKlein ? 8 : 5)
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: settings.isKlein ? 8 : 5)
+                                .strokeBorder(settings.isKlein ? Color.white.opacity(0.26) : accent.opacity(0.55))
+                        }
                         .frame(width: max(1, (x > frame.width / 2 ? x : frame.width - x) - 7),
                                alignment: x > frame.width / 2 ? .trailing : .leading)
                         .offset(x: x > frame.width / 2 ? 0 : x + 7, y: 3).allowsHitTesting(false)

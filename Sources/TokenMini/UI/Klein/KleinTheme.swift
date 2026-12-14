@@ -6,10 +6,10 @@ import AppKit
 /// and a continuous sculptural Möbius strip. Restrained, luminous, architectural — zero harsh
 /// neon glare, every surface layered like fine frosted crystal over velvety ultramarine light.
 enum Klein {
-    // Deep ultramarine night canvas
-    static let bgTop = Color(red: 4/255, green: 8/255, blue: 24/255)
-    static let bgMid = Color(red: 6/255, green: 17/255, blue: 56/255)
-    static let bgBottom = Color(red: 3/255, green: 7/255, blue: 20/255)
+    // Rich luminous Yves Klein Blue & deep royal ultramarine canvas (not pitch black!)
+    static let bgTop = Color(red: 7/255, green: 20/255, blue: 68/255)
+    static let bgMid = Color(red: 10/255, green: 34/255, blue: 122/255)
+    static let bgBottom = Color(red: 5/255, green: 14/255, blue: 48/255)
 
     // True Yves Klein Ultramarine spectrum (no cheap cyan gamer glare)
     static let klein = Color(red: 0/255, green: 47/255, blue: 167/255)          // 国际克莱因蓝 #002FA7
@@ -89,47 +89,47 @@ struct KleinBackdrop: View {
                 endPoint: .bottomTrailing
             )
 
-            // Full-bleed seamless radial light fields (never clipped by Circle/Ellipse frames!)
+            // Sweeping luminous Yves Klein Blue light ribbon shining cleanly through frosted glass
             RadialGradient(
                 stops: [
-                    .init(color: Klein.klein.opacity(0.95), location: 0.0),
-                    .init(color: Klein.kleinBright.opacity(0.38), location: 0.34),
-                    .init(color: Klein.cobaltDeep.opacity(0.14), location: 0.65),
+                    .init(color: Klein.kleinBright.opacity(0.78), location: 0.0),
+                    .init(color: Klein.klein.opacity(0.65), location: 0.32),
+                    .init(color: Klein.cobaltDeep.opacity(0.22), location: 0.68),
                     .init(color: .clear, location: 1.0),
                 ],
-                center: UnitPoint(x: 0.86, y: 0.12),
-                startRadius: 4,
+                center: UnitPoint(x: 0.88, y: 0.14),
+                startRadius: 8,
                 endRadius: 340
             )
 
             RadialGradient(
                 stops: [
-                    .init(color: Klein.kleinBright.opacity(0.34), location: 0.0),
-                    .init(color: Klein.klein.opacity(0.16), location: 0.45),
+                    .init(color: Color(red: 58/255, green: 108/255, blue: 255/255).opacity(0.55), location: 0.0),
+                    .init(color: Klein.klein.opacity(0.35), location: 0.42),
                     .init(color: .clear, location: 1.0),
                 ],
-                center: UnitPoint(x: 0.08, y: 0.56),
-                startRadius: 4,
-                endRadius: 270
+                center: UnitPoint(x: 0.12, y: 0.52),
+                startRadius: 6,
+                endRadius: 290
             )
 
             RadialGradient(
                 stops: [
-                    .init(color: Klein.klein.opacity(0.72), location: 0.0),
-                    .init(color: Klein.cobaltDeep.opacity(0.24), location: 0.48),
+                    .init(color: Klein.kleinBright.opacity(0.58), location: 0.0),
+                    .init(color: Klein.klein.opacity(0.40), location: 0.46),
                     .init(color: .clear, location: 1.0),
                 ],
-                center: UnitPoint(x: 0.80, y: 0.94),
-                startRadius: 4,
-                endRadius: 280
+                center: UnitPoint(x: 0.82, y: 0.90),
+                startRadius: 8,
+                endRadius: 290
             )
         }
         .allowsHitTesting(false)
     }
 }
 
-/// VisionOS-style satin frosted glass card: smooth translucent white-cobalt frost + crisp 1px
-/// directional white rim light (no gaudy neon outer glow).
+/// VisionOS-style translucent frosted glass card letting the Klein Blue aurora shine through
+/// with crisp directional white glass bevel and silky frost depth.
 struct KleinGlassSurface: ViewModifier {
     var radius: CGFloat = Klein.cardRadius
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -142,15 +142,15 @@ struct KleinGlassSurface: ViewModifier {
             .background {
                 ZStack {
                     if !reduceTransparency {
-                        shape.fill(.ultraThinMaterial).opacity(0.42)
+                        shape.fill(.ultraThinMaterial).opacity(0.52)
                     }
-                    shape.fill(Color(red: 7/255, green: 14/255, blue: 38/255).opacity(hover ? 0.56 : 0.48))
+                    shape.fill(Color(red: 6/255, green: 16/255, blue: 52/255).opacity(hover ? 0.30 : 0.24))
                     shape.fill(
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(hover ? 0.13 : 0.095),
-                                Color.white.opacity(0.03),
-                                Klein.klein.opacity(0.08),
+                                Color.white.opacity(hover ? 0.17 : 0.125),
+                                Color.white.opacity(0.05),
+                                Klein.periwinkle.opacity(0.07),
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -162,9 +162,9 @@ struct KleinGlassSurface: ViewModifier {
                 shape.strokeBorder(
                     LinearGradient(
                         colors: [
-                            Color.white.opacity(hover ? 0.34 : 0.24),
-                            Klein.periwinkle.opacity(0.14),
-                            Color.white.opacity(0.05),
+                            Color.white.opacity(hover ? 0.46 : 0.34),
+                            Klein.periwinkle.opacity(0.20),
+                            Color.white.opacity(0.08),
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -549,27 +549,23 @@ struct KleinSimpleHomeView: View {
         }
         .padding(14)
         .overlay(alignment: .topTrailing) {
-            // Sculptural 3D Klein Blue frosted-glass Möbius strip anchored to the full card edge
+            // True transparent RGBA 3D Klein Blue frosted-glass Möbius strip (zero black box!)
             if let art = Klein.core {
                 Image(nsImage: art)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 184, height: 92)
-                    .blendMode(.screen)
-                    .opacity(0.96)
-                    .mask(
-                        LinearGradient(
-                            stops: [
-                                .init(color: .clear, location: 0.0),
-                                .init(color: .white.opacity(0.9), location: 0.22),
-                                .init(color: .white, location: 1.0),
-                            ],
-                            startPoint: .leading,
-                            endPoint: .trailing
+                    .frame(width: 164, height: 82)
+                    .background {
+                        RadialGradient(
+                            colors: [Klein.cobaltGlow.opacity(0.30), .clear],
+                            center: .center,
+                            startRadius: 4,
+                            endRadius: 82
                         )
-                    )
-                    .padding(.top, 10)
-                    .padding(.trailing, 4)
+                        .frame(width: 180, height: 110)
+                    }
+                    .padding(.top, 14)
+                    .padding(.trailing, 8)
                     .allowsHitTesting(false)
             }
         }
