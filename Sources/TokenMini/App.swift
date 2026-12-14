@@ -60,7 +60,12 @@ struct TokenMiniApp: App {
                                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                                 .overlay {
                                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+                                        .strokeBorder(
+                                            DisplaySettings.shared.isDarkSkin
+                                                ? Color.white.opacity(0.10)
+                                                : Color.black.opacity(0.12),
+                                            lineWidth: 0.5
+                                        )
                                         .allowsHitTesting(false)
                                 }
                         )
