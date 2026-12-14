@@ -452,6 +452,44 @@ final class ProductQuotaTests: XCTestCase {
         XCTAssertEqual(store.accounts.first?.snapshot?.meters.first?.percentLeft, 12)
     }
 
+    @MainActor
+    func testCodexWeeklyQuotaRemainsValidUntilResetAndStaleCopyAvoidsExpiredAlarm() throws {
+        useInterfaceLanguage(.simplifiedChinese)
+        let suite = "QuotaCodexValidUntil." + UUID().uuidString, defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = QuotaStore(defaults: defaults)
+        let sessionAt = now
+        let fiveHourReset = sessionAt.addingTimeInterval(5 * 3600)
+        let weeklyReset = sessionAt.addingTimeInterval(6 * 86400)
+        let codex = ToolQuota(
+            tool: .codex,
+            plan: "pro",
+            windows: [
+                QuotaWindow(tool: .codex, kind: .fiveHour, usedPercent: 40, resetsAt: fiveHourReset, asOf: sessionAt),
+                QuotaWindow(tool: .codex, kind: .weekly, usedPercent: 100, resetsAt: weeklyReset, asOf: sessionAt),
+            ],
+            authoritative: false,
+            asOf: sessionAt
+        )
+        store.injectForPreview([codex])
+
+        // 25 hours later (past 24h, past 5h reset, still 5 days before weekly reset):
+        // weekly meter remains valid; 5h meter expires cleanly at its reset.
+        let later = sessionAt.addingTimeInterval(25 * 3600)
+        let account = try XCTUnwrap(store.productQuotaAccounts(tools: [.codex]).first)
+        let snapshot = try XCTUnwrap(account.snapshot)
+        XCTAssertTrue(snapshot.expired(snapshot.meters[0], now: later))
+        XCTAssertFalse(snapshot.expired(snapshot.meters[1], now: later))
+        let compact = try XCTUnwrap(store.compactQuotaText(for: .codex, now: later))
+        XCTAssertTrue(compact.contains("0%"))
+        XCTAssertFalse(compact.contains("额度已过期"))
+
+        // After the weekly reset passes with no new Codex turn, copy says cycle reset pending sync.
+        let afterReset = weeklyReset.addingTimeInterval(60)
+        let postResetCompact = try XCTUnwrap(store.compactQuotaText(for: .codex, now: afterReset))
+        XCTAssertEqual(postResetCompact, "周期已重置 · 待同步")
+    }
+
     private func localJSON(_ product: ToolKind, account: String, left: Any, date: Date) throws -> Data {
         let iso = ISO8601DateFormatter()
         let rows: [[String: Any]] = [["label":"Window","unit":"%","remaining":left],

@@ -60,13 +60,13 @@ private struct ProductQuotaAccountRow: View {
     var body: some View {
         DisclosureGroup(isExpanded: $expanded) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(account.source).foregroundStyle(settings.historySecondary)
                 if let value = account.snapshot {
                     if value.available == false {
                         Label(L10n.text("账号当前不可用"), systemImage: "exclamationmark.circle").foregroundStyle(.orange)
                     }
                     ForEach(Array(value.meters.enumerated()), id: \.offset) { _, meter in
                         let expired = value.expired(meter, now: now)
+                        let cycleReset = (meter.resetsAt.map { $0 <= now } ?? false) || (meter.periodEnd.map { $0 <= now } ?? false)
                         HStack(alignment: .firstTextBaseline) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(meter.label)
@@ -86,7 +86,8 @@ private struct ProductQuotaAccountRow: View {
                             }
                             Spacer(minLength: 10)
                             if expired {
-                                Text(L10n.text("已过期 · 余量未知")).foregroundStyle(settings.historySecondary)
+                                Text(cycleReset ? L10n.text("周期已重置 · 待同步") : L10n.text("快照待刷新"))
+                                    .foregroundStyle(settings.historySecondary)
                             } else if let amount = meter.valueText {
                                 Text(account.error == nil ? L10n.text("剩余 \(amount)") : L10n.text("上次剩余 \(amount)"))
                                     .fontWeight(.semibold).monospacedDigit().multilineTextAlignment(.trailing)
@@ -112,11 +113,13 @@ private struct ProductQuotaAccountRow: View {
                             }
                         }
                     }
-                    Text(L10n.text("数据时间") + " · " + stamp(value.asOf) + "    " + L10n.text("有效至") + " · " + stamp(value.validUntil))
+                    Text(L10n.text("同步于 ") + stamp(value.asOf) + " · " + account.source)
                         .foregroundStyle(settings.historySecondary)
-                }
-                if let date = account.lastSuccess {
-                    Text(L10n.text("上次读取成功") + " · " + stamp(date)).foregroundStyle(settings.historySecondary)
+                } else {
+                    Text(account.source).foregroundStyle(settings.historySecondary)
+                    if let date = account.lastSuccess {
+                        Text(L10n.text("同步于 ") + stamp(date)).foregroundStyle(settings.historySecondary)
+                    }
                 }
                 if let error = account.error {
                     Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)

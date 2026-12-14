@@ -33,11 +33,7 @@ struct UsageWorkbenchView: View {
         var candidates = Set(breakdown.products.keys)
         if !usage.filter.tools.isEmpty {
             candidates = usage.filter.tools
-        } else if !usage.filter.models.isEmpty {
-            candidates.formUnion(quotaScope)
         } else if !hasModelOrProject {
-            candidates.formUnion(usage.sourceStatuses.filter { $0.count > 0 }.map(\.tool))
-            candidates.formUnion(quota.connectedProductTools)
             candidates.formUnion(pins.tools)
         }
         return candidates.sorted {
@@ -46,8 +42,8 @@ struct UsageWorkbenchView: View {
         }
     }
     private var models: [String] {
-        let connected = usage.filter.models.isEmpty ? Set(quotaModels.keys) : usage.filter.models
-        return Set(breakdown.models.keys).union(connected).sorted {
+        let base = usage.filter.models.isEmpty ? Set(breakdown.models.keys) : usage.filter.models
+        return base.sorted {
             let left = breakdown.models[$0]?.tokens ?? 0, right = breakdown.models[$1]?.tokens ?? 0
             return left == right ? $0 < $1 : left > right
         }
@@ -120,7 +116,7 @@ struct UsageWorkbenchView: View {
                         let nativeQuota = quota.compactQuotaText(for: tool, now: Date(), models: usage.filter.models)
                         workbenchCard(name: tool.label, key: tool.rawValue, icon: "app", amount: amount,
                                       selected: usage.filter.tools.contains(tool),
-                                      note: nativeQuota ?? L10n.text("额度未提供"),
+                                      note: nativeQuota ?? "",
                                       noData: hasSource ? L10n.text("本期无记录") : L10n.text("尚无已接入的用量")) {
                             if usage.filter.tools == [tool] { usage.filter.tools = [] }
                             else { usage.filter.tools = [tool]; axis = .model }
@@ -141,7 +137,7 @@ struct UsageWorkbenchView: View {
             }
             if count > 6 {
                 Button(expanded ? L10n.text("收起") : L10n.text("显示全部 \(count) 项")) { expanded.toggle() }
-                    .buttonStyle(.link)
+                    .buttonStyle(DashboardToolbarButtonStyle())
             }
         }
     }
@@ -174,7 +170,7 @@ struct UsageWorkbenchView: View {
                             .lineLimit(2).help(note)
                     }
                 }
-                .frame(maxWidth: .infinity, minHeight: 89, alignment: .topLeading)
+                .frame(maxWidth: .infinity, minHeight: 78, alignment: .topLeading)
             }
         }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityIdentifier("workbench-" + axis.rawValue + "-" + key)
