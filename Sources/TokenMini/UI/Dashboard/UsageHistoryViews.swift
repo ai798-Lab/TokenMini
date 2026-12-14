@@ -184,7 +184,9 @@ struct CompactUsageHistoryView: View {
                 .menuStyle(.borderlessButton).fixedSize().controlSize(.small).accessibilityLabel(L10n.text("时间范围") + " · " + range.label)
             }
             if usage.menuHistory.scannedAt == nil {
-                ProgressView(L10n.text("正在扫描本地会话…")).controlSize(.small).frame(maxWidth: .infinity, minHeight: 90)
+                ProgressView(L10n.text("正在扫描本地会话…")).controlSize(.small)
+                    .foregroundStyle(settings.historySecondary)
+                    .frame(maxWidth: .infinity, minHeight: 90)
             } else {
                 if let week = points.first(where: { $0.label == weekKey }) {
                     WeekUsageDetail(week: week, accent: accent) { weekKey = nil }

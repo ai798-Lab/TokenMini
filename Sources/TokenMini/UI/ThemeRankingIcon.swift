@@ -24,67 +24,7 @@ struct ThemeRankingIcon: View {
     /// Klein (Sci-Fi Frosted Glass): Frosted crystal squircle with illuminated International
     /// Klein Blue & starlight-white ascending prism podium and specular glass rim.
     private var kleinEmblem: some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-        return ZStack {
-            shape.fill(
-                LinearGradient(
-                    colors: [
-                        Color(red: 14/255, green: 34/255, blue: 88/255).opacity(0.90),
-                        Color(red: 6/255, green: 14/255, blue: 38/255).opacity(0.95),
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [Klein.ice.opacity(0.38), Klein.klein.opacity(0.25), .clear],
-                        center: .center,
-                        startRadius: 1,
-                        endRadius: size * 0.48
-                    )
-                )
-            Canvas { ctx, sz in
-                let barW = sz.width * 0.145
-                let gap = sz.width * 0.08
-                let totalW = barW * 3 + gap * 2
-                let startX = (sz.width - totalW) / 2
-                let baseY = sz.height * 0.78
-
-                let bars: [(CGFloat, Color)] = [
-                    (sz.height * 0.30, Klein.iceLight.opacity(0.75)),
-                    (sz.height * 0.48, Klein.text),
-                    (sz.height * 0.22, Klein.ice.opacity(0.60)),
-                ]
-                for (i, item) in bars.enumerated() {
-                    let x = startX + CGFloat(i) * (barW + gap)
-                    let rect = CGRect(x: x, y: baseY - item.0, width: barW, height: item.0)
-                    ctx.fill(Path(roundedRect: rect, cornerRadius: barW * 0.38), with: .color(item.1))
-                }
-                // Luminous ice-cyan starlight diamond above #1 bar
-                let midX = startX + barW + gap + barW / 2
-                let topY = baseY - bars[1].0 - 4.8
-                var diamond = Path()
-                diamond.move(to: CGPoint(x: midX, y: topY - 2.6))
-                diamond.addLine(to: CGPoint(x: midX + 2.4, y: topY))
-                diamond.addLine(to: CGPoint(x: midX, y: topY + 2.6))
-                diamond.addLine(to: CGPoint(x: midX - 2.4, y: topY))
-                diamond.closeSubpath()
-                ctx.fill(diamond, with: .color(Klein.ice))
-            }
-            shape.strokeBorder(
-                LinearGradient(
-                    colors: [Klein.iceLight.opacity(0.65), Color.white.opacity(0.14), Klein.kleinBright.opacity(0.45)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: 1
-            )
-        }
-        .frame(width: size, height: size)
-        .shadow(color: Klein.kleinBright.opacity(0.35), radius: 5, y: 1)
-        .accessibilityHidden(true)
+        KleinRankingEmblem(size: size)
     }
 
     /// Prism: Sharp geometric 3-bar ascending podium echoing TokenMini's 3-bar BrandMark.

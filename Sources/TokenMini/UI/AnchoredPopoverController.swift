@@ -259,7 +259,7 @@ final class AnchoredPopoverWindowManager {
         }
         switch DisplaySettings.shared.theme {
         case .prism: return NSSize(width: 360, height: 620)
-        case .klein: return NSSize(width: 360, height: 636)
+        case .klein: return NSSize(width: 360, height: 642)
         case .classic, .hud, .led: return NSSize(width: 340, height: 560)
         }
     }
