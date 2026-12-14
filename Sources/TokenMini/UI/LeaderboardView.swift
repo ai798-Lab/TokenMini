@@ -65,7 +65,7 @@ struct LeaderboardView: View {
                 Task { await leaderboard.leave() }
             }
         } message: {
-            Text(L10n.text("退出后会停止同步并删除公开排行榜数据，你在 ZOPC 官网的账号与资料不受影响；TokenMini 的全部本地监控功能仍可正常使用。"))
+            Text(L10n.text("退出后会停止同步并删除公开排行榜数据，账号本身与 TokenMini 的本地监控功能不受影响。"))
         }
     }
 
@@ -86,7 +86,7 @@ struct LeaderboardView: View {
                     .font(titleFont)
                     .foregroundStyle(primary)
                 Text(leaderboard.isJoined
-                     ? L10n.text("已接入 ZOPC 官网账号 · 每日汇总自动同步")
+                     ? L10n.text("已登录 · 每日汇总自动同步")
                      : L10n.text("查看你的 Token 消耗排在第几 · 无需登录也可浏览"))
                     .font(captionFont)
                     .foregroundStyle(muted)
@@ -116,7 +116,7 @@ struct LeaderboardView: View {
     private var joinContent: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(L10n.text("登录 ZOPC 账号参与排行"))
+                Text(L10n.text("登录参与排行"))
                     .font(sectionFont)
                     .foregroundStyle(primary)
                 Text(L10n.text("仅同步每日总量 · 默认公开可随时打码"))
@@ -192,9 +192,7 @@ struct LeaderboardView: View {
                         }
                     }
                     HStack(spacing: 6) {
-                        Text(profile?.isMember == true
-                             ? L10n.text("ZOPC 官网会员 · 资料双向同步")
-                             : L10n.text("ZOPC 官网注册用户"))
+                        Text(L10n.text("已登录 · 每日汇总自动同步"))
                             .font(captionFont).foregroundStyle(faint)
                         if leaderboard.syncing {
                             Text(L10n.text("· 同步中")).font(captionFont).foregroundStyle(accent)
@@ -230,7 +228,7 @@ struct LeaderboardView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L10n.text("公开展示头像、昵称与 ID")).font(bodyFont).foregroundStyle(primary)
                         Text((leaderboard.profile?.publicProfile ?? true)
-                             ? L10n.text("默认公开 · 与 ZOPC 官网身份保持一致")
+                             ? L10n.text("默认公开 · 榜单展示头像与昵称")
                              : L10n.text("已开启隐私保护 · 他人看到：") + RankingProfile.masked(profile?.nickname ?? ""))
                             .font(captionFont).foregroundStyle(faint)
                     }
@@ -589,10 +587,10 @@ private struct ZopcLoginSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.text("登录 ZOPC 账号"))
+                    Text(L10n.text("登录账号"))
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(primary)
-                    Text(L10n.text("App 内直接验证 · 自动同步官网资料并加入消耗排行"))
+                    Text(L10n.text("手机号验证码登录，加入消耗排行"))
                         .font(.system(size: 11))
                         .foregroundStyle(muted)
                 }
@@ -663,8 +661,7 @@ private struct ZopcLoginSheet: View {
                     .disabled(leaderboard.signingIn || phone.filter(\.isNumber).count < 11 || otpCode.trimmingCharacters(in: .whitespaces).count < 4)
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("• " + L10n.text("未注册手机号验证后将自动注册成为 ZOPC 官网用户"))
-                        Text("• " + L10n.text("ZOPC 会员将自动同步官网头像、昵称与会员编号"))
+                        Text("• " + L10n.text("未注册手机号验证后将自动创建账号"))
                         Text("• " + L10n.text("排行榜默认公开展示资料，可随时在 App 内切换隐私打码"))
                     }
                     .font(.system(size: 11))
@@ -676,7 +673,7 @@ private struct ZopcLoginSheet: View {
 
                     HStack {
                         Spacer()
-                        Button(L10n.text("海外会员？使用访问码登录")) {
+                        Button(L10n.text("使用访问码登录")) {
                             errorText = nil
                             useSpecialCode = true
                         }
@@ -689,8 +686,8 @@ private struct ZopcLoginSheet: View {
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(L10n.text("海外会员专属访问码")).font(.system(size: 11, weight: .medium)).foregroundStyle(muted)
-                        TextField(L10n.text("请输入 ZOPC 发放的访问码"), text: $specialCode)
+                        Text(L10n.text("访问码")).font(.system(size: 11, weight: .medium)).foregroundStyle(muted)
+                        TextField(L10n.text("请输入访问码"), text: $specialCode)
                             .textFieldStyle(.plain)
                             .font(.system(size: 12))
                             .foregroundStyle(primary)
@@ -804,7 +801,7 @@ private struct ZopcProfileEditorSheet: View {
                     Text(L10n.text("编辑个人资料"))
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(primary)
-                    Text(L10n.text("修改后的昵称与头像会同步写回 ZOPC 官网用户资料体系"))
+                    Text(L10n.text("修改后的昵称与头像将实时同步到排行榜"))
                         .font(.system(size: 11))
                         .foregroundStyle(muted)
                 }
@@ -860,7 +857,7 @@ private struct ZopcProfileEditorSheet: View {
             // 16 款内置像素符号头像选择器
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text(L10n.text("官网内置像素头像（16 款）"))
+                    Text(L10n.text("内置像素头像（16 款）"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(primary)
                     Spacer()
@@ -912,7 +909,7 @@ private struct ZopcProfileEditorSheet: View {
             HStack {
                 if leaderboard.savingProfile {
                     ProgressView().controlSize(.small)
-                    Text(L10n.text("正在同步至 ZOPC 官网…")).font(.system(size: 11)).foregroundStyle(muted)
+                    Text(L10n.text("正在保存…")).font(.system(size: 11)).foregroundStyle(muted)
                 } else {
                     Text(L10n.text("上传图片会自动居中裁切为 512×512 PNG")).font(.system(size: 11)).foregroundStyle(faint)
                 }
@@ -935,7 +932,7 @@ private struct ZopcProfileEditorSheet: View {
             do {
                 try await leaderboard.updateNickname(nicknameDraft)
                 isError = false
-                statusMessage = L10n.text("昵称已更新并同步到 ZOPC 官网")
+                statusMessage = L10n.text("昵称已更新")
             } catch {
                 isError = true
                 statusMessage = error.localizedDescription
@@ -949,7 +946,7 @@ private struct ZopcProfileEditorSheet: View {
             do {
                 try await leaderboard.selectBuiltinAvatar(id)
                 isError = false
-                statusMessage = L10n.text("头像已切换并同步到 ZOPC 官网")
+                statusMessage = L10n.text("头像已更新")
             } catch {
                 isError = true
                 statusMessage = error.localizedDescription
@@ -971,7 +968,7 @@ private struct ZopcProfileEditorSheet: View {
             do {
                 try await leaderboard.uploadCustomAvatar(from: url)
                 isError = false
-                statusMessage = L10n.text("自定义头像已上传并同步到 ZOPC 官网")
+                statusMessage = L10n.text("自定义头像已上传")
             } catch {
                 isError = true
                 statusMessage = error.localizedDescription
@@ -1043,7 +1040,7 @@ private struct ZopcPrivacySheet: View {
                             .foregroundStyle(primary)
                         Text(isPublic
                              ? (profile?.displayId ?? "")
-                             : (profile?.isMember == true ? L10n.text("ZOPC 会员") : L10n.text("已隐藏 ID")))
+                             : L10n.text("已隐藏 ID"))
                             .font(.system(size: 11))
                             .monospacedDigit()
                             .foregroundStyle(faint)

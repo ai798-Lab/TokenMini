@@ -756,7 +756,7 @@ enum RankingAPIError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .configuration(let message): return message
-        case .unauthorized: return L10n.text("登录已过期，请重新登录 ZOPC 账号")
+        case .unauthorized: return L10n.text("登录已过期，请重新登录")
         case .keychain: return L10n.text("无法把登录信息保存到本机钥匙串")
         case .invalidResponse: return L10n.text("排行榜服务返回了无法识别的数据")
         case .server(let message, _): return message
