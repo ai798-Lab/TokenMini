@@ -26,9 +26,13 @@ struct MaintenanceView: View {
         }
         .padding(20)
         .modifier(PrismSecondaryPageChrome())
-        .background(settings.isPrism ? Prism.bg : (settings.isCine ? Cine.bg : Color(nsColor: .windowBackgroundColor)))
+        .background {
+            if settings.isPrism { Prism.bg }
+            else if settings.isKlein { KleinBackdrop() }
+            else { Color(nsColor: .windowBackgroundColor) }
+        }
         .preferredColorScheme(settings.isDarkSkin ? .dark : nil)
-        .tint(settings.isPrism ? Prism.mint : (settings.isCine ? Cine.amber : .accentColor))
+        .tint(settings.isPrism ? Prism.mint : (settings.isKlein ? Klein.ice : .accentColor))
         .frame(minWidth: 600, minHeight: 500)
         .onAppear { if !cleanup.hasScanned { cleanup.scan() }; system.refresh() }
         .alert(L10n.text("永久删除所选文件？"), isPresented: Binding(

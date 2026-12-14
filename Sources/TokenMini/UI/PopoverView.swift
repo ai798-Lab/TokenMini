@@ -16,7 +16,7 @@ struct PopoverView: View {
             if onboardingCompleted {
                 switch settings.theme {
                 case .prism: PrismPopoverView()
-                case .cine: CinePopoverView()
+                case .klein: KleinPopoverView()
                 case .hud: HUDPopoverView()
                 case .led: LEDPopoverView()
                 case .classic: ClassicPopoverView()

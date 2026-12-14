@@ -143,6 +143,7 @@ struct TokenActivityView: View {
                 activateSelection()
             }
             .focusable().focused($gridFocused)
+            .focusEffectDisabled()
             .onMoveCommand { direction in
                 switch direction {
                 case .left: move(-grid.rows)

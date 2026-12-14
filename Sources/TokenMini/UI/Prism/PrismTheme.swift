@@ -176,14 +176,7 @@ struct PrismPopoverView: View {
                         border: Prism.line
                     )
                 } else {
-                    ZStack {
-                        Circle().fill(Prism.mint.opacity(0.10))
-                        Circle().strokeBorder(Prism.mint, lineWidth: 1)
-                        Text(L10n.text("榜"))
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(Prism.mint)
-                    }
-                    .frame(width: 30, height: 30)
+                    ThemeRankingIcon(theme: .prism, size: 32)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(leaderboard.isJoined && leaderboard.profile != nil

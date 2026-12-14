@@ -170,6 +170,7 @@ fi
 cp "Resources/Brand/HeaderMark.pdf" "Resources/Brand/MenuBarMark.pdf" "Resources/Brand/BrandLockup.pdf" "${APP_DIR}/Contents/Resources/"
 
 cp "Resources/Prism/PrismCore.png" "${APP_DIR}/Contents/Resources/"
+cp "Resources/Klein/KleinCore.png" "${APP_DIR}/Contents/Resources/"
 
 ditto "${BUILD_DIR}/TokenMini_TokenMini.bundle" "${APP_DIR}/Contents/Resources/TokenMini_TokenMini.bundle"
 ditto "Resources/ThirdParty" "${APP_DIR}/Contents/Resources/ThirdParty"

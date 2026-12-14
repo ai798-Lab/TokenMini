@@ -9,7 +9,7 @@ import SwiftUI
 func themeAccent() -> Color {
     let s = DisplaySettings.shared
     if s.isPrism { return Prism.mint }
-    if s.isCine { return Cine.amber }
+    if s.isKlein { return Klein.ice }
     if s.isLED { return LED.amber }
     if s.isHUD { return HUD.cyan }
     return .accentColor
@@ -37,25 +37,29 @@ struct ThemedSegmented<T: Hashable>: View {
     private var tint: Color { accent ?? themeAccent() }
 
     var body: some View {
-        if settings.isPrism { prism } else if settings.isCine { cineStyle } else if settings.isDarkSkin { skinned } else { native }
+        if settings.isPrism { prism } else if settings.isKlein { kleinStyle } else if settings.isDarkSkin { skinned } else { native }
     }
 
-    private var cineStyle: some View {
+    private var kleinStyle: some View {
         HStack(spacing: 3) {
             ForEach(items, id: \.value) { item in
                 let selected = selection == item.value
                 Button { selection = item.value } label: {
                     Text(L10n.lookup(item.label))
                         .font(.system(size: max(size, 10.5), weight: selected ? .semibold : .medium))
-                        .foregroundStyle(selected ? Cine.well : Cine.secondary)
+                        .foregroundStyle(selected ? Klein.text : Klein.secondary)
                         .lineLimit(1)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 5)
                         .frame(maxWidth: fillsWidth ? .infinity : nil)
                         .background {
                             if selected {
-                                RoundedRectangle(cornerRadius: 4.5, style: .continuous)
-                                    .fill(Cine.amber)
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(Klein.buttonGradient)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                            .strokeBorder(Klein.iceLight.opacity(0.45), lineWidth: 0.75)
+                                    )
                             }
                         }
                         .contentShape(Rectangle())
@@ -65,10 +69,10 @@ struct ThemedSegmented<T: Hashable>: View {
             }
         }
         .padding(3)
-        .background(Cine.well, in: RoundedRectangle(cornerRadius: 6.5, style: .continuous))
+        .background(Klein.trackFill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 6.5, style: .continuous)
-                .strokeBorder(Cine.line, lineWidth: 1)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(Klein.line, lineWidth: 1)
         )
         .fixedSize(horizontal: !fillsWidth, vertical: true)
     }
@@ -311,16 +315,16 @@ struct ThemedMenuChrome: ViewModifier {
                 .buttonStyle(.plain)
                 .tint(active ? Prism.bg : Prism.silver)
                 .modifier(PrismControlChrome(active: active))
-        } else if settings.isCine {
+        } else if settings.isKlein {
             content
                 .menuStyle(.button)
                 .buttonStyle(.plain)
-                .foregroundStyle(active ? Cine.well : Cine.silver)
+                .foregroundStyle(Klein.text)
                 .padding(.horizontal, 10)
                 .frame(minHeight: 28)
-                .background(active ? Cine.amber : Cine.surface, in: RoundedRectangle(cornerRadius: Cine.controlRadius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Cine.controlRadius, style: .continuous)
-                    .strokeBorder(active ? Cine.amber : Cine.line, lineWidth: 1))
+                .background(active ? Klein.kleinBright : Klein.glassFill, in: RoundedRectangle(cornerRadius: Klein.controlRadius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Klein.controlRadius, style: .continuous)
+                    .strokeBorder(active ? Klein.iceLight.opacity(0.6) : Klein.line, lineWidth: 1))
         } else { content }
     }
 }
