@@ -131,7 +131,7 @@ struct PrismPopoverView: View {
                 .frame(maxWidth: .infinity)
             }
             VStack(spacing: 10) {
-                Button { openWindow(id: "dashboard") } label: {
+                Button { AppWindowRouter.open("dashboard") } label: {
                     HStack {
                         Image(systemName: "chart.xyaxis.line")
                         Text(L10n.text("打开完整的中控台"))
@@ -161,8 +161,7 @@ struct PrismPopoverView: View {
 
     private var rankingEntryCard: some View {
         Button {
-            openWindow(id: "leaderboard")
-            NSApp.activate(ignoringOtherApps: true)
+            AppWindowRouter.open("leaderboard")
         } label: {
             HStack(spacing: 10) {
                 if leaderboard.isJoined, let profile = leaderboard.profile {

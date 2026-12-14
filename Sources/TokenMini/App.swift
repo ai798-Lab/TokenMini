@@ -46,6 +46,25 @@ struct TokenMiniApp: App {
                     UpdateController.shared.start()
                     leaderboard.start(usage: usage)
                     NotchDock.shared.start(system: system, usage: usage, quota: quota)
+                    AnchoredPopoverWindowManager.shared.configure {
+                        AnyView(
+                            PopoverView().localizedInterface()
+                                .analyticsSurface(.menuViewed)
+                                .environmentObject(system)
+                                .environmentObject(usage)
+                                .environmentObject(cleanup)
+                                .environmentObject(processActions)
+                                .environmentObject(quota)
+                                .environmentObject(skillStore)
+                                .environmentObject(leaderboard)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+                                        .allowsHitTesting(false)
+                                }
+                        )
+                    }
                     if UserDefaults.standard.bool(forKey: "macpulse.onboardingCompleted") {
                         usage.start()
                         quota.start()
@@ -96,29 +115,6 @@ struct TokenMiniApp: App {
         }
         .windowResizability(.contentMinSize)
         .defaultSize(width: 700, height: 650)
-
-        Window(L10n.lookup("TokenMini", language: language.resolved), id: "compact-popover") {
-            PopoverView().localizedInterface()
-                .analyticsSurface(.menuViewed)
-                .environmentObject(system)
-                .environmentObject(usage)
-                .environmentObject(cleanup)
-                .environmentObject(processActions)
-                .environmentObject(quota)
-                .environmentObject(skillStore)
-                .environmentObject(leaderboard)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
-                        .allowsHitTesting(false)
-                }
-                .ignoresSafeArea(.container, edges: .top)
-                .background(AnchoredPopoverWindowBridge())
-        }
-        .windowStyle(.hiddenTitleBar)
-        .windowResizability(.contentSize)
-        .defaultSize(width: 360, height: 620)
 
         Window(L10n.lookup("消耗排行", language: language.resolved), id: "leaderboard") {
             LeaderboardView().localizedInterface()
@@ -321,10 +317,11 @@ private struct AutoOpenDashboard: ViewModifier {
             openWindow(id: "dashboard")
             NSApp.activate(ignoringOtherApps: true)
         }.onReceive(NotificationCenter.default.publisher(for: Notification.Name("TokenMini.openCompactPanel"))) { _ in
-            AnchoredPopoverWindowManager.shared.present {
-                openWindow(id: "compact-popover")
-            }
+            AnchoredPopoverWindowManager.shared.present()
         }.onAppear {
+            AppWindowRouter.openWindowHandler = { id in
+                openWindow(id: id)
+            }
             let environment = ProcessInfo.processInfo.environment
             if WorkbenchPreview.active {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {

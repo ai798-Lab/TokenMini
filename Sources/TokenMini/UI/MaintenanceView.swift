@@ -206,8 +206,7 @@ struct CleanupStatusView: View {
         if !cleanup.issues.isEmpty {
             Button(L10n.text("\(cleanup.issues.count) 项未能读取 · 查看原因与权限设置")) {
                 cleanup.page = .cleanup
-                openWindow(id: "maintenance")
-                NSApp.activate(ignoringOtherApps: true)
+                AppWindowRouter.open("maintenance")
             }
             .font(.caption2).foregroundStyle(.orange).buttonStyle(.plain)
         }

@@ -1,5 +1,19 @@
 import AppKit
+import Combine
 import SwiftUI
+
+/// Routes window-opening requests from views hosted either in SwiftUI Scenes (`MenuBarExtra`)
+/// or in our standalone borderless `AnchoredPopoverPanel` (`NSHostingView`).
+@MainActor
+enum AppWindowRouter {
+    static var openWindowHandler: ((String) -> Void)?
+
+    static func open(_ id: String) {
+        AnchoredPopoverWindowManager.shared.hide()
+        openWindowHandler?(id)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+}
 
 /// Screen geometry snapshot used by `MenuBarAnchorResolver` so anchor positioning
 /// can be verified deterministically in unit tests without live displays.
@@ -135,96 +149,117 @@ enum MenuBarAnchorResolver {
     }
 }
 
-/// Manages the borderless, top-anchored `compact-popover` NSWindow used when clicking the Dock icon
-/// or relaunching TokenMini (aligning to the visible menu-bar icon or flush beneath the notch).
+/// True borderless floating panel (no titlebar, no traffic lights, no 28pt safe-area gap,
+/// positioned strictly at its final top-anchored frame BEFORE first display).
+final class AnchoredPopoverPanel: NSPanel {
+    init() {
+        super.init(
+            contentRect: NSRect(x: 0, y: 0, width: 360, height: 620),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        isFloatingPanel = true
+        level = .popUpMenu
+        collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .transient]
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        isMovable = false
+        isMovableByWindowBackground = false
+        isRestorable = false
+        isReleasedWhenClosed = false
+        animationBehavior = .none
+    }
+
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
+
+/// Manages the borderless, top-anchored popover panel used when clicking the Dock icon
+/// or relaunching TokenMini. Positioned directly before `makeKeyAndOrderFront` so it
+/// never flashes in the center of the screen and never has titlebar chrome or bottom gaps.
 @MainActor
 final class AnchoredPopoverWindowManager {
     static let shared = AnchoredPopoverWindowManager()
 
-    private weak var window: NSWindow?
+    private var rootViewBuilder: (() -> AnyView)?
+    private var panel: AnchoredPopoverPanel?
+    private var hostingView: NSHostingView<AnyView>?
+    private var themeObserver: AnyCancellable?
     private var globalClickMonitor: Any?
     private var localEventMonitor: Any?
     private var resignActiveObserver: NSObjectProtocol?
     private var becomeKeyObserver: NSObjectProtocol?
-    private var resizeObserver: NSObjectProtocol?
 
     var isVisible: Bool {
-        window?.isVisible == true
+        panel?.isVisible == true
     }
 
-    func attach(_ window: NSWindow) {
-        let isNew = (self.window !== window)
-        self.window = window
-        configureChrome(window)
-        reposition(window)
-        if isNew {
-            observeWindowLifecycle(window)
-        }
-        if window.isVisible {
-            installDismissMonitors()
+    func configure(rootViewBuilder: @escaping () -> AnyView) {
+        self.rootViewBuilder = rootViewBuilder
+        if themeObserver == nil {
+            themeObserver = DisplaySettings.shared.$theme
+                .receive(on: RunLoop.main)
+                .sink { [weak self] _ in
+                    DispatchQueue.main.async {
+                        self?.resizeAndAnchorIfVisible()
+                    }
+                }
         }
     }
 
-    func present(openSwiftUIWindow: () -> Void) {
-        if let window {
-            configureChrome(window)
-            reposition(window)
-            NSApp.activate(ignoringOtherApps: true)
-            window.makeKeyAndOrderFront(nil)
-            installDismissMonitors()
-            return
-        }
-        openSwiftUIWindow()
+    func present() {
+        guard let panel = ensurePanel() else { return }
+        applyExactSizeAndAnchor(to: panel)
         NSApp.activate(ignoringOtherApps: true)
-        DispatchQueue.main.async { [weak self] in
-            guard let self, let window = self.window else { return }
-            self.configureChrome(window)
-            self.reposition(window)
-            window.makeKeyAndOrderFront(nil)
-            self.installDismissMonitors()
-        }
+        panel.makeKeyAndOrderFront(nil)
+        panel.invalidateShadow()
+        installDismissMonitors()
     }
 
     func hide() {
         removeDismissMonitors()
-        window?.orderOut(nil)
+        panel?.orderOut(nil)
     }
 
-    func repositionCurrentWindow() {
-        guard let window else { return }
-        reposition(window)
+    private func ensurePanel() -> AnchoredPopoverPanel? {
+        if let panel { return panel }
+        guard let rootViewBuilder else { return nil }
+        let p = AnchoredPopoverPanel()
+        let host = NSHostingView(rootView: rootViewBuilder())
+        host.sizingOptions = [.intrinsicContentSize]
+        host.translatesAutoresizingMaskIntoConstraints = true
+        p.contentView = host
+        self.panel = p
+        self.hostingView = host
+        return p
     }
 
-    private func configureChrome(_ window: NSWindow) {
-        window.styleMask.remove([.closable, .miniaturizable, .resizable])
-        window.styleMask.insert(.fullSizeContentView)
-        window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent = true
-        window.titlebarSeparatorStyle = .none
-        window.isMovable = false
-        window.isMovableByWindowBackground = false
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.hasShadow = true
-        window.isRestorable = false
-        window.level = .popUpMenu
-        window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .transient]
-        for buttonType: NSWindow.ButtonType in [.closeButton, .miniaturizeButton, .zoomButton] {
-            window.standardWindowButton(buttonType)?.isHidden = true
+    private func resizeAndAnchorIfVisible() {
+        guard let panel, panel.isVisible else { return }
+        applyExactSizeAndAnchor(to: panel)
+        panel.invalidateShadow()
+    }
+
+    private func applyExactSizeAndAnchor(to panel: AnchoredPopoverPanel) {
+        let size = measureContentSize()
+        let origin = computeTargetOrigin(for: size)
+        panel.setFrame(NSRect(origin: origin, size: size), display: true)
+        hostingView?.frame = NSRect(origin: .zero, size: size)
+    }
+
+    private func measureContentSize() -> NSSize {
+        if let host = hostingView {
+            host.layoutSubtreeIfNeeded()
+            let fit = host.fittingSize
+            if fit.width >= 260 && fit.height >= 260 {
+                return NSSize(width: fit.width.rounded(), height: fit.height.rounded())
+            }
         }
-        if let titlebarView = window.standardWindowButton(.closeButton)?.superview,
-           titlebarView !== window.contentView,
-           titlebarView !== window.contentView?.superview {
-            titlebarView.isHidden = true
-        }
-    }
-
-    private func reposition(_ window: NSWindow) {
-        let panelSize = window.frame.size.width > 10 && window.frame.size.height > 10
-            ? window.frame.size
-            : NSSize(width: 360, height: 620)
-        let origin = computeTargetOrigin(for: panelSize)
-        window.setFrameOrigin(origin)
+        return DisplaySettings.shared.theme == .prism
+            ? NSSize(width: 360, height: 620)
+            : NSSize(width: 340, height: 560)
     }
 
     private func computeTargetOrigin(for panelSize: NSSize) -> NSPoint {
@@ -248,22 +283,6 @@ final class AnchoredPopoverWindowManager {
         return placement.origin
     }
 
-    private func observeWindowLifecycle(_ window: NSWindow) {
-        if let resizeObserver {
-            NotificationCenter.default.removeObserver(resizeObserver)
-        }
-        resizeObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.didResizeNotification,
-            object: window,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                guard let self, let win = self.window, win.isVisible else { return }
-                self.reposition(win)
-            }
-        }
-    }
-
     private func installDismissMonitors() {
         removeDismissMonitors()
 
@@ -274,7 +293,7 @@ final class AnchoredPopoverWindowManager {
         }
 
         localEventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
-            guard let self, let panel = self.window, panel.isVisible else { return event }
+            guard let self, let panel = self.panel, panel.isVisible else { return event }
             if event.type == .keyDown {
                 if event.keyCode == 53 && panel.isKeyWindow {
                     self.hide()
@@ -307,7 +326,7 @@ final class AnchoredPopoverWindowManager {
         ) { [weak self] note in
             guard let newKey = note.object as? NSWindow else { return }
             Task { @MainActor [weak self] in
-                guard let self, let panel = self.window, panel.isVisible else { return }
+                guard let self, let panel = self.panel, panel.isVisible else { return }
                 if newKey === panel || self.isAuxiliaryWindow(newKey, of: panel) { return }
                 self.hide()
             }
@@ -338,29 +357,5 @@ final class AnchoredPopoverWindowManager {
             NotificationCenter.default.removeObserver(becomeKeyObserver)
             self.becomeKeyObserver = nil
         }
-    }
-}
-
-/// Synchronously attaches and anchors the `compact-popover` NSWindow inside `viewDidMoveToWindow()`
-/// so the very first displayed frame already has zero traffic lights and sits flush at the icon / notch.
-struct AnchoredPopoverWindowBridge: NSViewRepresentable {
-    final class AnchorView: NSView {
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            guard let window else { return }
-            AnchoredPopoverWindowManager.shared.attach(window)
-            DispatchQueue.main.async {
-                AnchoredPopoverWindowManager.shared.repositionCurrentWindow()
-            }
-        }
-    }
-
-    func makeNSView(context: Context) -> AnchorView {
-        AnchorView()
-    }
-
-    func updateNSView(_ nsView: AnchorView, context: Context) {
-        guard let window = nsView.window else { return }
-        AnchoredPopoverWindowManager.shared.attach(window)
     }
 }

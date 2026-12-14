@@ -97,8 +97,7 @@ struct ClassicSystemPanelView: View {
                 Spacer()
                 Button(L10n.text("管理内存")) {
                     cleanup.page = .memory
-                    openWindow(id: "maintenance")
-                    NSApp.activate(ignoringOtherApps: true)
+                    AppWindowRouter.open("maintenance")
                 }
                 .controlSize(.mini)
             }
@@ -291,8 +290,7 @@ struct ClassicSystemPanelView: View {
                 Spacer()
                 Button {
                     cleanup.page = .cleanup
-                    openWindow(id: "maintenance")
-                    NSApp.activate(ignoringOtherApps: true)
+                    AppWindowRouter.open("maintenance")
                 } label: {
                     HStack(spacing: 4) {
                         if cleanup.cleaning { ProgressView().controlSize(.mini) }

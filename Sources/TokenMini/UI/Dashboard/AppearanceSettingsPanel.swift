@@ -93,7 +93,7 @@ struct AppearanceSettingsPanel: View {
                         Text(AppInfo.displayVersion).font(.system(size: 12, weight: .medium))
                         HStack {
                             Button(L10n.text("检查更新")) { updates.checkForUpdates() }.disabled(!updates.canCheckForUpdates)
-                            Button(L10n.text("消耗排行")) { openWindow(id: "leaderboard"); dismiss() }
+                            Button(L10n.text("消耗排行")) { dismiss(); AppWindowRouter.open("leaderboard") }
                         }.buttonStyle(PrismButtonStyle())
                         HStack {
                             Button(L10n.text("官网")) { NSWorkspace.shared.open(AppInfo.homepage) }

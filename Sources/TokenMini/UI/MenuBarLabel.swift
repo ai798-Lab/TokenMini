@@ -55,10 +55,10 @@ struct MenuBarLabel: View {
     }
 
     @MainActor private static func hasVisibleNativeMenuBarPopover(excluding statusWindow: NSWindow?) -> Bool {
-        let knownSceneIDs: Set<String> = ["dashboard", "leaderboard", "maintenance", "compact-popover"]
+        let knownSceneIDs: Set<String> = ["dashboard", "leaderboard", "maintenance"]
         return NSApp.windows.contains { win in
             guard win.isVisible, win !== statusWindow else { return false }
-            if win is NotchPanel || win is NotchDockPanel { return false }
+            if win is NotchPanel || win is NotchDockPanel || win is AnchoredPopoverPanel { return false }
             if let id = win.identifier?.rawValue, knownSceneIDs.contains(id) { return false }
             let name = String(describing: type(of: win))
             if name.contains("MenuBarExtra") || name.contains("Popover") {
