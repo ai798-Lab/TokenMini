@@ -48,8 +48,15 @@ enum AppTheme: String, CaseIterable, Identifiable {
 enum DashboardMode: String, CaseIterable, Identifiable {
     case overview
     case analysis
+    case rankings
     var id: String { rawValue }
-    var label: String { self == .overview ? L10n.text("一眼看懂") : L10n.text("分析模式") }
+    var label: String {
+        switch self {
+        case .overview: return L10n.text("一眼看懂")
+        case .analysis: return L10n.text("分析模式")
+        case .rankings: return L10n.text("消耗排行")
+        }
+    }
 }
 
 /// 全局显示设置(计量单位 / 货币 / 汇率),UserDefaults 持久化。

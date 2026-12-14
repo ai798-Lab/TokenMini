@@ -120,15 +120,6 @@ struct TokenMiniApp: App {
         }
         .windowResizability(.contentMinSize)
         .defaultSize(width: 700, height: 650)
-
-        Window(L10n.lookup("消耗排行", language: language.resolved), id: "leaderboard") {
-            LeaderboardView().localizedInterface()
-                .navigationTitle(L10n.lookup("消耗排行", language: language.resolved))
-                .analyticsSurface(.rankingsViewed)
-                .environmentObject(leaderboard)
-        }
-        .windowResizability(.contentMinSize)
-        .defaultSize(width: 620, height: 700)
     }
 }
 
@@ -338,7 +329,10 @@ private struct AutoOpenDashboard: ViewModifier {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 12) { openWindow(id: "dashboard") }
             }
             if (environment["TOKENMINI_OPEN_LEADERBOARD"] ?? environment["MACPULSE_OPEN_LEADERBOARD"]) != nil {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { openWindow(id: "leaderboard") }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                    DisplaySettings.shared.dashboardMode = .rankings
+                    openWindow(id: "dashboard")
+                }
             }
         }
     }

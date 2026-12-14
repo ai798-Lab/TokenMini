@@ -819,9 +819,11 @@ enum AppInfo {
            !env.isEmpty, let url = URL(string: env) {
             return url
         }
-        if let override = UserDefaults.standard.string(forKey: "tokenmini.zopcAPIBase")?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !override.isEmpty, let url = URL(string: override) {
-            return url
+        for key in ["tokenmini.zopcAPIBase", "tokenmini.zopcApiBase"] {
+            if let override = UserDefaults.standard.string(forKey: key)?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !override.isEmpty, let url = URL(string: override) {
+                return url
+            }
         }
         return bundleURL("TokenMiniZopcAPIBaseURL") ?? URL(string: "https://zopc-paywall-furjraqgon.cn-beijing.fcapp.run")!
     }

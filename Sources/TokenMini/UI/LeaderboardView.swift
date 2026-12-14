@@ -3,6 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct LeaderboardView: View {
+    var embedded: Bool = false
     @EnvironmentObject private var leaderboard: LeaderboardStore
     @ObservedObject private var settings = DisplaySettings.shared
     @State private var showLoginSheet = false
@@ -13,26 +14,32 @@ struct LeaderboardView: View {
     private var loadKey: String { "\(leaderboard.metric.rawValue)-\(leaderboard.period.rawValue)" }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            divider
-            Group {
-                if settings.isPrism {
-                    HUDScrollView(accent: Prism.mint) { pageContent }
-                } else if settings.isKlein {
-                    HUDScrollView(accent: Klein.ice) { pageContent }
-                } else {
-                    ScrollView { pageContent }
+        Group {
+            if embedded {
+                pageContent
+            } else {
+                VStack(spacing: 0) {
+                    header
+                    divider
+                    Group {
+                        if settings.isPrism {
+                            HUDScrollView(accent: Prism.mint) { pageContent }
+                        } else if settings.isKlein {
+                            HUDScrollView(accent: Klein.ice) { pageContent }
+                        } else {
+                            ScrollView { pageContent }
+                        }
+                    }.background(contentBackground)
                 }
-            }.background(contentBackground)
+                .frame(minWidth: 600, minHeight: 640)
+                .background(baseBackground)
+                .preferredColorScheme(settings.isDarkSkin ? .dark : nil)
+                .tint(accent)
+                .onAppear { bringToFront() }
+                .onDisappear { DisplaySettings.shared.applyDockVisibility() }
+            }
         }
-        .frame(minWidth: 600, minHeight: 640)
-        .background(baseBackground)
-        .preferredColorScheme(settings.isDarkSkin ? .dark : nil)
-        .tint(accent)
         .task(id: loadKey) { await leaderboard.load() }
-        .onAppear { bringToFront() }
-        .onDisappear { DisplaySettings.shared.applyDockVisibility() }
         .sheet(isPresented: $showLoginSheet) {
             ZopcLoginSheet(accent: accent, primary: primary, muted: muted, faint: faint, baseBackground: baseBackground)
                 .environmentObject(leaderboard)
@@ -67,7 +74,8 @@ struct LeaderboardView: View {
             if let message = leaderboard.message { messageBar(message) }
             membershipCard
             rankingCard
-        }.padding(18)
+        }
+        .padding(embedded ? 0 : 18)
     }
 
     private var header: some View {
@@ -106,51 +114,41 @@ struct LeaderboardView: View {
     }
 
     private var joinContent: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(L10n.text("登录 ZOPC 账号，自动加入排行榜"))
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(L10n.text("登录 ZOPC 账号参与排行"))
                     .font(sectionFont)
                     .foregroundStyle(primary)
-                Spacer()
-                Text(L10n.text("默认公开 · 可随时打码"))
+                Text(L10n.text("仅同步每日总量 · 默认公开可随时打码"))
                     .font(captionFont)
-                    .foregroundStyle(accent)
+                    .foregroundStyle(muted)
             }
-            Text(L10n.text("App 内直接输入手机号验证码登录，无需跳浏览器。新手机号将自动注册成为 ZOPC 官网用户；ZOPC 会员自动同步官网头像、昵称与会员编号。仅上传上海时区每日总 Token 与预估消费，不上传对话、代码路径或凭证。"))
-                .font(bodyFont)
-                .foregroundStyle(muted)
-                .lineSpacing(3)
-            HStack {
-                primaryJoinButton
-                if leaderboard.signingIn { ProgressView().controlSize(.small) }
-                Spacer()
-                Text(L10n.text("不登录不影响本地监控"))
-                    .font(captionFont)
-                    .foregroundStyle(faint)
-            }
+            Spacer(minLength: 8)
+            if leaderboard.signingIn { ProgressView().controlSize(.small) }
+            primaryJoinButton
         }
     }
 
     @ViewBuilder
     private var primaryJoinButton: some View {
         if settings.isPrism {
-            Button(L10n.text("手机号验证码登录并加入")) { showLoginSheet = true }
+            Button(L10n.text("登录并加入")) { showLoginSheet = true }
                 .buttonStyle(PrismButtonStyle(prominent: true, size: 12))
                 .disabled(leaderboard.signingIn)
         } else if settings.isKlein {
-            Button(L10n.text("手机号验证码登录并加入")) { showLoginSheet = true }
+            Button(L10n.text("登录并加入")) { showLoginSheet = true }
                 .buttonStyle(KleinButtonStyle(prominent: true, size: 12))
                 .disabled(leaderboard.signingIn)
         } else if settings.isHUD {
-            Button(L10n.text("手机号验证码登录并加入")) { showLoginSheet = true }
+            Button(L10n.text("登录并加入")) { showLoginSheet = true }
                 .buttonStyle(HUDButtonStyle(size: 11))
                 .disabled(leaderboard.signingIn)
         } else if settings.isLED {
-            Button(L10n.text("手机号验证码登录并加入")) { showLoginSheet = true }
+            Button(L10n.text("登录并加入")) { showLoginSheet = true }
                 .buttonStyle(LEDGhostButtonStyle(size: 11, prominent: true))
                 .disabled(leaderboard.signingIn)
         } else {
-            Button(L10n.text("手机号验证码登录并加入")) { showLoginSheet = true }
+            Button(L10n.text("登录并加入")) { showLoginSheet = true }
                 .buttonStyle(.borderedProminent)
                 .disabled(leaderboard.signingIn)
         }
@@ -352,7 +350,7 @@ struct LeaderboardView: View {
                         .background(settings.isPrism ? Prism.panelHi : accent.opacity(0.06))
                     }
                 } else {
-                    stateView(L10n.text("当前周期还没有人上榜。登录后你可以成为第一位。"), progress: false)
+                    stateView(L10n.text("当前周期暂无上榜数据，登录即可成为第 1 位"), progress: false)
                 }
 
                 Divider().opacity(settings.isDarkSkin ? 0.16 : 0.8)
@@ -473,24 +471,31 @@ struct LeaderboardView: View {
     }
 
     private func stateView(_ text: String, progress: Bool) -> some View {
-        HStack(spacing: 9) {
-            if progress { ProgressView().controlSize(.small) }
+        VStack(spacing: 10) {
+            if progress {
+                ProgressView().controlSize(.small)
+            } else {
+                Image(systemName: "trophy")
+                    .font(.system(size: 22, weight: .light))
+                    .foregroundStyle(faint)
+            }
             Text(text).font(bodyFont).foregroundStyle(muted)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
+        .padding(.vertical, 44)
     }
 
     private func rankingErrorView(_ text: String) -> some View {
         VStack(spacing: 10) {
+            Image(systemName: "wifi.exclamationmark")
+                .font(.system(size: 20, weight: .light))
+                .foregroundStyle(faint)
             Text(text).font(bodyFont).foregroundStyle(muted)
             Button(L10n.text("重新加载")) { Task { await leaderboard.load() } }
                 .modifier(PrismSecondaryAction()).font(captionFont).foregroundStyle(accent)
-            Text(L10n.text("本地监控不受影响"))
-                .font(captionFont).foregroundStyle(faint)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 34)
+        .padding(.vertical, 36)
     }
 
     private func messageBar(_ text: String) -> some View {

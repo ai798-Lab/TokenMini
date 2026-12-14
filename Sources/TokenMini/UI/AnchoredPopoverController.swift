@@ -10,7 +10,15 @@ enum AppWindowRouter {
 
     static func open(_ id: String) {
         AnchoredPopoverWindowManager.shared.hide()
-        openWindowHandler?(id)
+        if id == "leaderboard" {
+            DisplaySettings.shared.dashboardMode = .rankings
+            openWindowHandler?("dashboard")
+        } else {
+            if id == "dashboard" && DisplaySettings.shared.dashboardMode == .rankings {
+                DisplaySettings.shared.dashboardMode = .overview
+            }
+            openWindowHandler?(id)
+        }
         NSApp.activate(ignoringOtherApps: true)
     }
 }

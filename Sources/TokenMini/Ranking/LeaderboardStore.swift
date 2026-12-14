@@ -669,7 +669,13 @@ private struct ZopcRankingAPIClient {
         case "upload_too_large": return L10n.text("头像文件超过 4 MB 上限")
         case "invalid_image": return L10n.text("图片格式不受支持，请选择 PNG 或 JPG")
         case "tokenmini_rankings_unavailable", "tokenmini_unavailable": return L10n.text("排行榜服务正在维护中，本地监控不受影响")
-        default: return code?.isEmpty == false ? code! : L10n.text("服务暂时不可用，请稍后重试")
+        case "not_found": return L10n.text("排行榜接口尚未就绪，请稍后再试")
+        case "internal_error", "service_unavailable": return L10n.text("服务暂时不可用，请稍后重试")
+        default:
+            if let code, !code.isEmpty, code.contains(where: { !$0.isASCII }) {
+                return code
+            }
+            return L10n.text("服务暂时不可用，请稍后重试")
         }
     }
 }
