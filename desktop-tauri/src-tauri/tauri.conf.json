@@ -1,0 +1,83 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "TokenMini",
+  "version": "0.16.0",
+  "identifier": "cc.tokenmini.desktop",
+  "build": {
+    "beforeDevCommand": "npm --prefix ui run dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "npm --prefix ui run build",
+    "frontendDist": "../ui/dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "dashboard",
+        "title": "TokenMini",
+        "url": "index.html#dashboard",
+        "width": 980,
+        "height": 680,
+        "minWidth": 760,
+        "minHeight": 560,
+        "center": true,
+        "resizable": true,
+        "visible": true,
+        "create": true
+      },
+      {
+        "label": "popover",
+        "title": "TokenMini",
+        "url": "index.html#popover",
+        "width": 360,
+        "height": 600,
+        "resizable": false,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "create": false
+      },
+      {
+        "label": "leaderboard",
+        "title": "TokenMini · 消耗排行",
+        "url": "index.html#leaderboard",
+        "width": 620,
+        "height": 700,
+        "minWidth": 520,
+        "minHeight": 560,
+        "center": true,
+        "resizable": true,
+        "visible": false,
+        "create": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "languages": ["SimpChinese", "English"],
+        "displayLanguageSelector": true,
+        "installMode": "currentUser"
+      },
+      "wix": {
+        "language": ["zh-CN", "en-US"]
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "14.0"
+    }
+  }
+}
