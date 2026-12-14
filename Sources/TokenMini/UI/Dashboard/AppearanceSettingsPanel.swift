@@ -53,9 +53,10 @@ struct AppearanceSettingsPanel: View {
                                             selection: $settings.usdToCny, fillsWidth: true)
                         }
                     }
-                    section(L10n.text("菜单栏显示")) {
-                        Text(L10n.text("默认只显示图标与今日 Token，可自行增加指标"))
+                    section(L10n.text("菜单栏与程序坞")) {
+                        Text(L10n.text("默认显示底部程序坞图标与顶部菜单栏 Token，避免刘海屏遮挡入口"))
                             .font(.system(size: 11)).foregroundStyle(.secondary)
+                        setting(L10n.text("在底部程序坞（Dock）显示图标"), $settings.showInDock)
                         setting(L10n.text("今日 Token"), $settings.showTokensInMenuBar)
                         setting(L10n.text("CPU 使用率"), $settings.showCPUInMenuBar)
                         setting(L10n.text("内存使用率"), $settings.showMemoryInMenuBar)
@@ -92,7 +93,7 @@ struct AppearanceSettingsPanel: View {
                         Text(AppInfo.displayVersion).font(.system(size: 12, weight: .medium))
                         HStack {
                             Button(L10n.text("检查更新")) { updates.checkForUpdates() }.disabled(!updates.canCheckForUpdates)
-                            Button(L10n.text("社区排行榜")) { openWindow(id: "leaderboard"); dismiss() }
+                            Button(L10n.text("消耗排行")) { openWindow(id: "leaderboard"); dismiss() }
                         }.buttonStyle(PrismButtonStyle())
                         HStack {
                             Button(L10n.text("官网")) { NSWorkspace.shared.open(AppInfo.homepage) }

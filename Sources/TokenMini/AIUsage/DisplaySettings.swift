@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Combine
 
@@ -66,6 +67,13 @@ final class DisplaySettings: ObservableObject {
     @Published var theme: AppTheme { didSet { d.set(theme.rawValue, forKey: kTheme) } }
     @Published var dashboardMode: DashboardMode { didSet { d.set(dashboardMode.rawValue, forKey: kDashboardMode) } }
     @Published var privacyMode: Bool { didSet { d.set(privacyMode, forKey: kPrivacyMode) } }
+    /// 默认在 macOS 底部程序坞（Dock）显示图标，避免菜单栏图标被刘海屏遮挡时找不到入口。
+    @Published var showInDock: Bool {
+        didSet {
+            d.set(showInDock, forKey: kShowInDock)
+            applyDockVisibility()
+        }
+    }
 
     /// 便捷判断(视图分支用)
     var isPrism: Bool { theme == .prism }
@@ -83,6 +91,7 @@ final class DisplaySettings: ObservableObject {
     private let kTheme = "macpulse.theme"
     private let kDashboardMode = "macpulse.dashboardMode"
     private let kPrivacyMode = "macpulse.privacyMode"
+    private let kShowInDock = "tokenmini.showInDock"
 
     private init() {
         tokenUnit = TokenUnitMode(rawValue: d.string(forKey: kUnit) ?? "") ?? .auto
@@ -97,6 +106,17 @@ final class DisplaySettings: ObservableObject {
         dashboardMode = DashboardMode(rawValue: d.string(forKey: kDashboardMode) ?? "") ?? .overview
         // Fresh installs show real project names; preserve an existing opt-in to hide them.
         privacyMode = d.object(forKey: kPrivacyMode) as? Bool ?? false
+        showInDock = d.object(forKey: kShowInDock) as? Bool ?? true
+    }
+
+    func applyDockVisibility(windowOpen: Bool = false) {
+        let shouldShow = showInDock || windowOpen
+        DispatchQueue.main.async {
+            let target: NSApplication.ActivationPolicy = shouldShow ? .regular : .accessory
+            if NSApp != nil && NSApp.activationPolicy() != target {
+                NSApp.setActivationPolicy(target)
+            }
+        }
     }
 
     func projectName(_ raw: String) -> String {

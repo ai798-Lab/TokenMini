@@ -30,7 +30,7 @@ struct LeaderboardView: View {
         .tint(accent)
         .task(id: loadKey) { await leaderboard.load() }
         .onAppear { bringToFront() }
-        .onDisappear { NSApp.setActivationPolicy(.accessory) }
+        .onDisappear { DisplaySettings.shared.applyDockVisibility() }
         .sheet(isPresented: $showLoginSheet) {
             ZopcLoginSheet(accent: accent, primary: primary, muted: muted, faint: faint, baseBackground: baseBackground)
                 .environmentObject(leaderboard)

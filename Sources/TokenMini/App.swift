@@ -107,14 +107,18 @@ struct TokenMiniApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let singleInstance = SingleInstanceGuard()
     private var duplicateLaunchObserver: NSObjectProtocol?
+    private var reopenNotificationObserver: NSObjectProtocol?
     private var duplicateGuardTimer: Timer?
     private var terminatingDuplicatePIDs: Set<pid_t> = []
+    private static let reopenNotificationName = Notification.Name("com.liangheping.tokenmini.reopen")
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         guard singleInstance.acquire() else {
-            // 同一用户已经有一份 TokenMini 在运行。第二份必须在创建菜单栏与刘海浮层前退出，
-            // 否则 /Applications 与工作区 dist 同时启动时会出现两个“灵动岛”。
-            NSLog("[single-instance] another TokenMini is already running; terminating duplicate")
+            // 同一用户已经有一份 TokenMini 在运行：先唤醒正在运行的实例把中控台拉到前面，再退出重复副本。
+            DistributedNotificationCenter.default().postNotificationName(
+                Self.reopenNotificationName, object: nil, userInfo: nil, deliverImmediately: true
+            )
+            NSLog("[single-instance] another TokenMini is already running; signaled reopen and terminating duplicate")
             NSApp.terminate(nil)
             return
         }
@@ -122,8 +126,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // 菜单栏应用:不占 Dock、不抢焦点
-        NSApp.setActivationPolicy(.accessory)
+        // 默认在底部程序坞显示入口，避免刘海屏遮挡顶部菜单栏图标；可在设置中切回纯菜单栏态。
+        DisplaySettings.shared.applyDockVisibility()
+        reopenNotificationObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Self.reopenNotificationName, object: nil, queue: .main
+        ) { _ in
+            NotificationCenter.default.post(name: Notification.Name("TokenMini.openDashboard"), object: nil)
+        }
         duplicateLaunchObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didLaunchApplicationNotification,
             object: nil, queue: .main
@@ -175,8 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        let window = WorkbenchPreview.active ? "TokenMini.openDashboard" : "TokenMini.openMaintenance"
-        NotificationCenter.default.post(name: Notification.Name(window), object: nil)
+        NotificationCenter.default.post(name: Notification.Name("TokenMini.openDashboard"), object: nil)
         return true
     }
 
@@ -185,6 +193,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         duplicateGuardTimer?.invalidate()
         if let duplicateLaunchObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(duplicateLaunchObserver)
+        }
+        if let reopenNotificationObserver {
+            DistributedNotificationCenter.default().removeObserver(reopenNotificationObserver)
         }
     }
 

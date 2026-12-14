@@ -34,8 +34,8 @@ struct DashboardRoot: View {
         .transaction { if reduceMotion { $0.animation = nil; $0.disablesAnimations = true } }
         .onAppear { bringToFront() }
         .onDisappear {
-            // 监控台关闭 → 回纯菜单栏态(隐藏 Dock 图标)
-            NSApp.setActivationPolicy(.accessory)
+            // 若用户关闭了程序坞显示，则在主窗关闭后退回纯菜单栏态
+            DisplaySettings.shared.applyDockVisibility()
         }
     }
 
