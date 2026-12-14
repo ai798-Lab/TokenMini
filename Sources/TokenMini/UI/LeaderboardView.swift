@@ -203,14 +203,9 @@ struct LeaderboardView: View {
                     }
                 }
                 Spacer()
-                HStack(spacing: 6) {
-                    Button(L10n.text("编辑资料")) { showProfileEditor = true }
-                        .modifier(PrismSecondaryAction())
-                        .font(captionFont).foregroundStyle(primary)
-                    Button(L10n.text("立即同步")) { Task { await leaderboard.syncIfNeeded(force: true) } }
-                        .modifier(PrismSecondaryAction())
-                        .font(captionFont).foregroundStyle(accent)
-                }
+                Button(L10n.text("编辑资料")) { showProfileEditor = true }
+                    .modifier(PrismSecondaryAction())
+                    .font(captionFont).foregroundStyle(primary)
             }
 
             HStack(spacing: 10) {

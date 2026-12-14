@@ -68,6 +68,7 @@ final class LeaderboardStore: ObservableObject {
         let selectedPeriod = period
         do {
             if isJoined {
+                await syncIfNeeded()
                 async let publicResult: RankingListResponse = authorized { token in
                     try await self.api.rankings(metric: selectedMetric, period: selectedPeriod, accessToken: token)
                 }
@@ -273,11 +274,22 @@ final class LeaderboardStore: ObservableObject {
             }
             lastUploadFingerprint = fingerprint
             lastSyncAt = Date()
+            message = nil
             if me != nil {
-                me = try? await authorized { token in
+                async let refreshedMe: RankingMeResponse? = try? authorized { token in
                     try await self.api.myRanking(period: self.period, accessToken: token)
                 }
-                profile = me?.profile ?? profile
+                async let refreshedList: RankingListResponse? = try? authorized { token in
+                    try await self.api.rankings(metric: self.metric, period: self.period, accessToken: token)
+                }
+                let (nextMe, nextList) = await (refreshedMe, refreshedList)
+                if let nextMe {
+                    me = nextMe
+                    profile = nextMe.profile
+                }
+                if let nextList {
+                    ranking = nextList
+                }
             }
         } catch {
             // 排行榜故障不影响本地监控；错误仅在排行榜页中展示。
