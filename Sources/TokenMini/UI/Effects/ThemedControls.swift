@@ -9,7 +9,7 @@ import SwiftUI
 func themeAccent() -> Color {
     let s = DisplaySettings.shared
     if s.isPrism { return Prism.mint }
-    if s.isInk { return Ink.pine }
+    if s.isCine { return Cine.amber }
     if s.isLED { return LED.amber }
     if s.isHUD { return HUD.cyan }
     return .accentColor
@@ -37,29 +37,25 @@ struct ThemedSegmented<T: Hashable>: View {
     private var tint: Color { accent ?? themeAccent() }
 
     var body: some View {
-        if settings.isPrism { prism } else if settings.isInk { inkStyle } else if settings.isDarkSkin { skinned } else { native }
+        if settings.isPrism { prism } else if settings.isCine { cineStyle } else if settings.isDarkSkin { skinned } else { native }
     }
 
-    private var inkStyle: some View {
+    private var cineStyle: some View {
         HStack(spacing: 3) {
             ForEach(items, id: \.value) { item in
                 let selected = selection == item.value
                 Button { selection = item.value } label: {
                     Text(L10n.lookup(item.label))
                         .font(.system(size: max(size, 10.5), weight: selected ? .semibold : .medium))
-                        .foregroundStyle(selected ? Ink.ink : Ink.secondary)
+                        .foregroundStyle(selected ? Cine.well : Cine.secondary)
                         .lineLimit(1)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 5)
                         .frame(maxWidth: fillsWidth ? .infinity : nil)
                         .background {
                             if selected {
-                                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                    .fill(Ink.surface)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                            .strokeBorder(Ink.line, lineWidth: 0.75)
-                                    )
+                                RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                                    .fill(Cine.amber)
                             }
                         }
                         .contentShape(Rectangle())
@@ -69,7 +65,11 @@ struct ThemedSegmented<T: Hashable>: View {
             }
         }
         .padding(3)
-        .background(Ink.well, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .background(Cine.well, in: RoundedRectangle(cornerRadius: 6.5, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 6.5, style: .continuous)
+                .strokeBorder(Cine.line, lineWidth: 1)
+        )
         .fixedSize(horizontal: !fillsWidth, vertical: true)
     }
 
@@ -311,16 +311,16 @@ struct ThemedMenuChrome: ViewModifier {
                 .buttonStyle(.plain)
                 .tint(active ? Prism.bg : Prism.silver)
                 .modifier(PrismControlChrome(active: active))
-        } else if settings.isInk {
+        } else if settings.isCine {
             content
                 .menuStyle(.button)
                 .buttonStyle(.plain)
-                .foregroundStyle(active ? Ink.surface : Ink.ink)
+                .foregroundStyle(active ? Cine.well : Cine.silver)
                 .padding(.horizontal, 10)
                 .frame(minHeight: 28)
-                .background(active ? Ink.ink : Ink.surface, in: RoundedRectangle(cornerRadius: Ink.controlRadius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Ink.controlRadius, style: .continuous)
-                    .strokeBorder(active ? Ink.ink : Ink.line, lineWidth: 1))
+                .background(active ? Cine.amber : Cine.surface, in: RoundedRectangle(cornerRadius: Cine.controlRadius, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Cine.controlRadius, style: .continuous)
+                    .strokeBorder(active ? Cine.amber : Cine.line, lineWidth: 1))
         } else { content }
     }
 }

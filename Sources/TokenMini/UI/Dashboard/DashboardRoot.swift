@@ -11,6 +11,10 @@ struct DashboardRoot: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if settings.isCine {
+                CineSprocketBar(edgeLabel: "TOKENMINI · KODAK 5219 · 500T · 35MM")
+                Rectangle().fill(Cine.line).frame(height: 1)
+            }
             FilterBar()
                 .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 12)
                 .frame(maxWidth: .infinity)
@@ -18,7 +22,7 @@ struct DashboardRoot: View {
             Divider()
             GeometryReader { viewport in
                 if settings.isDarkSkin {
-                    HUDScrollView(accent: settings.isLED ? LED.amber : HUD.cyan) {
+                    HUDScrollView(accent: settings.isCine ? Cine.amber : (settings.isLED ? LED.amber : HUD.cyan)) {
                         scrollContent(width: viewport.size.width)
                     }
                 } else {
@@ -28,9 +32,9 @@ struct DashboardRoot: View {
             .background(scrollBackground)
         }
         .frame(minWidth: 760, maxWidth: .infinity, minHeight: 560, maxHeight: .infinity)
-        .background(settings.isInk ? Ink.bg : (settings.isLED ? LED.bg : (settings.isHUD ? HUD.bg : Color.clear)))
+        .background(settings.isCine ? Cine.bg : (settings.isLED ? LED.bg : (settings.isHUD ? HUD.bg : Color.clear)))
         .tint(themeTint)
-        .preferredColorScheme(settings.isInk ? .light : (settings.isDarkSkin ? .dark : nil))
+        .preferredColorScheme(settings.isDarkSkin ? .dark : nil)
         .transaction { if reduceMotion { $0.animation = nil; $0.disablesAnimations = true } }
         .onAppear { bringToFront() }
         .onDisappear {
@@ -39,9 +43,9 @@ struct DashboardRoot: View {
         }
     }
 
-    /// 强调色:Ink 松烟青 / LED 琥珀 / HUD 青 / 经典跟随系统
+    /// 强调色:Cine 钨丝琥珀 / LED 琥珀 / HUD 青 / 经典跟随系统
     private var themeTint: Color? {
-        if settings.isInk { return Ink.pine }
+        if settings.isCine { return Cine.amber }
         if settings.isLED { return LED.amber }
         if settings.isHUD { return HUD.cyan }
         return nil
@@ -50,7 +54,7 @@ struct DashboardRoot: View {
     @ViewBuilder
     private var filterBarBackground: some View {
         if settings.isPrism { Rectangle().fill(Prism.bg) }
-        else if settings.isInk { Rectangle().fill(Ink.headerBg) }
+        else if settings.isCine { Rectangle().fill(Cine.headerBg) }
         else if settings.isLED { Rectangle().fill(LED.bg.opacity(0.96)) }
         else if settings.isHUD { Rectangle().fill(HUD.bg.opacity(0.96)) }
         else { Rectangle().fill(.bar) }
@@ -88,7 +92,7 @@ struct DashboardRoot: View {
                 TrendCard()
             }
             GlassCard {
-                TokenActivityView(history: usage.dashboard.activity, range: usage.dashboard.timeRange, accent: settings.isInk ? Ink.pine : (settings.isLED ? LED.amber : (settings.isHUD ? HUD.cyan : .accentColor)))
+                TokenActivityView(history: usage.dashboard.activity, range: usage.dashboard.timeRange, accent: settings.isCine ? Cine.amber : (settings.isLED ? LED.amber : (settings.isHUD ? HUD.cyan : .accentColor)))
             }
             if settings.dashboardMode == .analysis {
                 HStack(alignment: .top, spacing: 16) {
@@ -115,8 +119,12 @@ struct DashboardRoot: View {
     /// 内容区背景:LED = 近黑底 + 极淡点阵;HUD = 深空底 + 极淡工程网格;经典 = 原版窗口色渐变
     @ViewBuilder
     private var scrollBackground: some View {
-        if settings.isInk {
-            Ink.bg.ignoresSafeArea()
+        if settings.isCine {
+            ZStack {
+                Cine.bg
+                CineGrainOverlay(opacity: 0.03)
+            }
+            .ignoresSafeArea()
         } else if settings.isLED {
             ZStack {
                 LED.bg
@@ -942,7 +950,7 @@ struct DisplaySettingsMenu: View {
     @State private var presented = false
     @State private var analyticsPresented = false
     var body: some View {
-        if settings.isPrism || settings.isInk {
+        if settings.isPrism || settings.isCine {
             Button { presented.toggle() } label: {
                 DashboardToolbarLabel(title: L10n.text("外观"), icon: "slider.horizontal.3")
             }

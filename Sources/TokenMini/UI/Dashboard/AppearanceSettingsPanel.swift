@@ -16,7 +16,7 @@ struct AppearanceSettingsPanel: View {
                 Text(L10n.text("外观与显示")).font(.system(size: 15, weight: .semibold))
                 Spacer()
                 Button(L10n.text("完成")) { dismiss() }
-                    .buttonStyle(InkAdaptiveButtonStyle(isInk: settings.isInk))
+                    .buttonStyle(CineAdaptiveButtonStyle(isCine: settings.isCine))
             }.padding(16)
             Divider()
             ScrollView {
@@ -87,7 +87,7 @@ struct AppearanceSettingsPanel: View {
                             NotchController.shared.flash(NotchAlert(icon: "checkmark.circle.fill",
                                 title: L10n.text("Claude · 5 小时额度已重置"), subtitle: L10n.text("满血复活,可以继续了 🎉"), tint: .green),
                                 duration: 6, sound: true)
-                        }.buttonStyle(InkAdaptiveButtonStyle(isInk: settings.isInk))
+                        }.buttonStyle(CineAdaptiveButtonStyle(isCine: settings.isCine))
                     }
                     section(L10n.text("产品统计与隐私")) { ProductAnalyticsSettings() }
                     section(L10n.text("关于 TokenMini")) {
@@ -95,22 +95,22 @@ struct AppearanceSettingsPanel: View {
                         HStack {
                             Button(L10n.text("检查更新")) { updates.checkForUpdates() }.disabled(!updates.canCheckForUpdates)
                             Button(L10n.text("消耗排行")) { dismiss(); AppWindowRouter.open("leaderboard") }
-                        }.buttonStyle(InkAdaptiveButtonStyle(isInk: settings.isInk))
+                        }.buttonStyle(CineAdaptiveButtonStyle(isCine: settings.isCine))
                         HStack {
                             Button(L10n.text("官网")) { NSWorkspace.shared.open(AppInfo.homepage) }
                             Button(L10n.text("隐私说明")) { NSWorkspace.shared.open(AppInfo.privacy) }
                             Button(L10n.text("开源代码")) { NSWorkspace.shared.open(AppInfo.source) }
-                        }.buttonStyle(InkAdaptiveButtonStyle(isInk: settings.isInk))
-                        Button(L10n.text("退出 TokenMini")) { NSApp.terminate(nil) }.buttonStyle(InkAdaptiveButtonStyle(isInk: settings.isInk))
+                        }.buttonStyle(CineAdaptiveButtonStyle(isCine: settings.isCine))
+                        Button(L10n.text("退出 TokenMini")) { NSApp.terminate(nil) }.buttonStyle(CineAdaptiveButtonStyle(isCine: settings.isCine))
                     }
                 }.padding(16)
             }.frame(maxHeight: 470)
         }
         .frame(width: 350)
-        .foregroundStyle(settings.isInk ? Ink.ink : Prism.silver)
-        .background(settings.isInk ? Ink.bg : Prism.panel)
-        .tint(settings.isInk ? Ink.cinnabar : Prism.mint)
-        .preferredColorScheme(settings.isInk ? .light : .dark)
+        .foregroundStyle(settings.isCine ? Cine.silver : Prism.silver)
+        .background(settings.isCine ? Cine.bg : Prism.panel)
+        .tint(settings.isCine ? Cine.amber : Prism.mint)
+        .preferredColorScheme(.dark)
     }
 
     private func setting(_ title: String, _ value: Binding<Bool>) -> some View {
@@ -121,17 +121,17 @@ struct AppearanceSettingsPanel: View {
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.system(size: 10, weight: .bold))
-                .foregroundStyle(settings.isInk ? Ink.secondary : Prism.secondary)
+                .foregroundStyle(settings.isCine ? Cine.secondary : Prism.secondary)
             content()
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-private struct InkAdaptiveButtonStyle: ButtonStyle {
-    let isInk: Bool
+private struct CineAdaptiveButtonStyle: ButtonStyle {
+    let isCine: Bool
     func makeBody(configuration: Configuration) -> some View {
-        if isInk {
-            InkButtonStyle().makeBody(configuration: configuration)
+        if isCine {
+            CineButtonStyle().makeBody(configuration: configuration)
         } else {
             PrismButtonStyle().makeBody(configuration: configuration)
         }

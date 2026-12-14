@@ -16,7 +16,7 @@ struct PopoverView: View {
             if onboardingCompleted {
                 switch settings.theme {
                 case .prism: PrismPopoverView()
-                case .ink: InkPopoverView()
+                case .cine: CinePopoverView()
                 case .hud: HUDPopoverView()
                 case .led: LEDPopoverView()
                 case .classic: ClassicPopoverView()
@@ -30,7 +30,7 @@ struct PopoverView: View {
                 }
             }
         }
-        .environment(\.colorScheme, settings.isInk ? .light : (settings.isDarkSkin ? .dark : systemScheme))
+        .environment(\.colorScheme, settings.isDarkSkin ? .dark : systemScheme)
         .background(HUDWindowShaper(active: settings.theme == .hud))
         .transaction { if reduceMotion { $0.animation = nil; $0.disablesAnimations = true } }
     }

@@ -18,7 +18,7 @@ struct GlassCard<Content: View>: View {
 
     var body: some View {
         if settings.isPrism { inner.modifier(PrismSurface()) }
-        else if settings.isInk { inner.modifier(InkSurface()) }
+        else if settings.isCine { inner.modifier(CineSurface()) }
         else if settings.isLED { ledBody }
         else if settings.isHUD { hudBody }
         else { classicBody }
@@ -318,7 +318,7 @@ enum SeriesColor {
         case .led: return ledPalette
         case .hud: return hudPalette
         case .prism: return Prism.series
-        case .ink: return Ink.series
+        case .cine: return Cine.series
         case .classic: return classicPalette
         }
     }

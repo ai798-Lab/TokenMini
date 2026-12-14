@@ -16,8 +16,8 @@ struct DashboardToolbarLabel: View {
                 .accessibilityHidden(true)
             Text(title).font(.system(size: 12, weight: .medium))
         }
-        .foregroundStyle(selected ? (settings.isDarkSkin ? Color.black : Ink.surface)
-                         : (settings.isPrism ? Prism.silver : (settings.isInk ? Ink.ink : (settings.isDarkSkin ? Color.white : Color.primary))))
+        .foregroundStyle(selected ? (settings.isDarkSkin ? Color.black : Color.white)
+                         : (settings.isPrism ? Prism.silver : (settings.isCine ? Cine.silver : (settings.isDarkSkin ? Color.white : Color.primary))))
         .lineLimit(1)
         .fixedSize()
         .contentShape(Rectangle())
@@ -37,12 +37,12 @@ struct DashboardToolbarChrome: ViewModifier {
     private var fill: Color {
         if selected { return themeAccent() }
         if settings.isPrism { return hovering ? Prism.panelHi : Prism.panel }
-        if settings.isInk { return hovering ? Ink.well : Ink.surface }
+        if settings.isCine { return hovering ? Cine.surfaceHi : Cine.surface }
         return Color.primary.opacity(hovering ? 0.10 : 0.04)
     }
 
     func body(content: Content) -> some View {
-        let radius: CGFloat = settings.isInk ? Ink.controlRadius : 5
+        let radius: CGFloat = settings.isCine ? Cine.controlRadius : 5
         content
             .font(.system(size: 12, weight: .medium))
             .padding(.horizontal, 12)
@@ -50,7 +50,7 @@ struct DashboardToolbarChrome: ViewModifier {
             .contentShape(Rectangle())
             .background(fill, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(selected ? themeAccent() : (settings.isPrism ? Prism.line : (settings.isInk ? Ink.line : Color.primary.opacity(0.2))), lineWidth: 1))
+                .strokeBorder(selected ? themeAccent() : (settings.isPrism ? Prism.line : (settings.isCine ? Cine.line : Color.primary.opacity(0.2))), lineWidth: 1))
             .overlay {
                 if settings.isDarkSkin {
                     SweepBorder(shape: RoundedRectangle(cornerRadius: 5),

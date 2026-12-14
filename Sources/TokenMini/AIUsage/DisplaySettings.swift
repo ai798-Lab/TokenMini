@@ -29,7 +29,7 @@ enum CurrencyMode: String, CaseIterable, Identifiable {
 /// 切换必须覆盖所有界面:弹窗及其二三级页面、监控台、灵动岛。
 enum AppTheme: String, CaseIterable, Identifiable {
     case prism
-    case ink
+    case cine
     case classic
     case hud
     case led
@@ -37,7 +37,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .prism: return L10n.text("Prism 光核 · 官网同款")
-        case .ink: return L10n.text("墨迹 · 宣纸朱印")
+        case .cine: return L10n.text("胶片 · 35mm 光学")
         case .classic: return L10n.text("经典")
         case .hud: return L10n.text("HUD 科幻")
         case .led: return L10n.text("LED 仪表")
@@ -79,12 +79,12 @@ final class DisplaySettings: ObservableObject {
 
     /// 便捷判断(视图分支用)
     var isPrism: Bool { theme == .prism }
-    var isInk: Bool { theme == .ink }
+    var isCine: Bool { theme == .cine }
     /// Prism 复用 HUD 数据视图，材质和排版由独立皮肤组件提供。
     var isHUD: Bool { theme == .hud || theme == .prism }
     var isLED: Bool { theme == .led }
-    /// 深色系主题(Prism/HUD/LED):需要强制暗色 + 自绘滚动条
-    var isDarkSkin: Bool { theme != .classic && theme != .ink }
+    /// 深色系主题(Prism/Cine/HUD/LED):需要强制暗色 + 自绘滚动条
+    var isDarkSkin: Bool { theme != .classic }
 
     private let d = UserDefaults.standard
     private let kUnit = "macpulse.tokenUnit"

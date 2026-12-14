@@ -14,11 +14,17 @@ struct LeaderboardView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if settings.isCine {
+                CineSprocketBar(edgeLabel: "RANKINGS · KODAK 5219 · 35MM")
+                Rectangle().fill(Cine.line).frame(height: 1)
+            }
             header
             divider
             Group {
                 if settings.isPrism {
                     HUDScrollView(accent: Prism.mint) { pageContent }
+                } else if settings.isCine {
+                    HUDScrollView(accent: Cine.amber) { pageContent }
                 } else {
                     ScrollView { pageContent }
                 }
@@ -26,7 +32,7 @@ struct LeaderboardView: View {
         }
         .frame(minWidth: 600, minHeight: 640)
         .background(baseBackground)
-        .preferredColorScheme(settings.isInk ? .light : (settings.isDarkSkin ? .dark : nil))
+        .preferredColorScheme(settings.isDarkSkin ? .dark : nil)
         .tint(accent)
         .task(id: loadKey) { await leaderboard.load() }
         .onAppear { bringToFront() }
@@ -135,9 +141,9 @@ struct LeaderboardView: View {
             Button(L10n.text("手机号验证码登录并加入")) { showLoginSheet = true }
                 .buttonStyle(PrismButtonStyle(prominent: true, size: 12))
                 .disabled(leaderboard.signingIn)
-        } else if settings.isInk {
+        } else if settings.isCine {
             Button(L10n.text("手机号验证码登录并加入")) { showLoginSheet = true }
-                .buttonStyle(InkButtonStyle(prominent: true, size: 12))
+                .buttonStyle(CineButtonStyle(prominent: true, size: 12))
                 .disabled(leaderboard.signingIn)
         } else if settings.isHUD {
             Button(L10n.text("手机号验证码登录并加入")) { showLoginSheet = true }
@@ -523,37 +529,33 @@ struct LeaderboardView: View {
         }
     }
 
-    private var accent: Color { settings.isPrism ? Prism.mint : settings.isInk ? Ink.cinnabar : settings.isLED ? LED.amber : (settings.isHUD ? HUD.cyan : .accentColor) }
-    private var success: Color { settings.isInk ? Ink.pine : settings.isLED ? LED.green : (settings.isHUD ? HUD.green : .green) }
-    private var danger: Color { settings.isInk ? Ink.cinnabar : settings.isLED ? LED.red : (settings.isHUD ? HUD.red : .red) }
-    private var warning: Color { settings.isInk ? Ink.ochre : settings.isLED ? LED.amber : (settings.isHUD ? HUD.amber : .orange) }
-    private var primary: Color { settings.isPrism ? Prism.silver : settings.isInk ? Ink.ink : settings.isLED ? LED.text : (settings.isHUD ? HUD.text : .primary) }
-    private var muted: Color { settings.isPrism ? Prism.secondary : settings.isInk ? Ink.secondary : settings.isLED ? LED.dim : (settings.isHUD ? HUD.dim : .secondary) }
-    private var faint: Color { settings.isPrism ? Prism.faint : settings.isInk ? Ink.muted : settings.isLED ? LED.faint : (settings.isHUD ? HUD.faint : .secondary.opacity(0.75)) }
-    private var baseBackground: Color { settings.isPrism ? Prism.bg : settings.isInk ? Ink.headerBg : settings.isLED ? LED.bg : (settings.isHUD ? HUD.bg : Color(nsColor: .windowBackgroundColor)) }
-    private var titleFont: Font { settings.isInk ? Ink.serifNum(19, .bold) : settings.isPrism ? Prism.label(18, .bold) : settings.isLED ? LED.display(18, .bold) : (settings.isHUD ? HUD.mono(17, .bold) : .title2.bold()) }
-    private var sectionFont: Font { settings.isPrism || settings.isInk ? Prism.label(13, .semibold) : settings.isLED ? LED.display(13, .bold) : (settings.isHUD ? HUD.mono(12, .bold) : .headline) }
-    private var bodyFont: Font { settings.isPrism || settings.isInk ? Prism.label(12) : settings.isLED ? LED.display(11, .medium) : (settings.isHUD ? HUD.mono(10) : .body) }
-    private var captionFont: Font { settings.isPrism || settings.isInk ? Prism.label(11) : settings.isLED ? LED.mono(9) : (settings.isHUD ? HUD.mono(8.5) : .caption) }
+    private var accent: Color { settings.isPrism ? Prism.mint : settings.isCine ? Cine.amber : settings.isLED ? LED.amber : (settings.isHUD ? HUD.cyan : .accentColor) }
+    private var success: Color { settings.isCine ? Cine.teal : settings.isLED ? LED.green : (settings.isHUD ? HUD.green : .green) }
+    private var danger: Color { settings.isCine ? Cine.recRed : settings.isLED ? LED.red : (settings.isHUD ? HUD.red : .red) }
+    private var warning: Color { settings.isCine ? Cine.amber : settings.isLED ? LED.amber : (settings.isHUD ? HUD.amber : .orange) }
+    private var primary: Color { settings.isPrism ? Prism.silver : settings.isCine ? Cine.silver : settings.isLED ? LED.text : (settings.isHUD ? HUD.text : .primary) }
+    private var muted: Color { settings.isPrism ? Prism.secondary : settings.isCine ? Cine.secondary : settings.isLED ? LED.dim : (settings.isHUD ? HUD.dim : .secondary) }
+    private var faint: Color { settings.isPrism ? Prism.faint : settings.isCine ? Cine.muted : settings.isLED ? LED.faint : (settings.isHUD ? HUD.faint : .secondary.opacity(0.75)) }
+    private var baseBackground: Color { settings.isPrism ? Prism.bg : settings.isCine ? Cine.headerBg : settings.isLED ? LED.bg : (settings.isHUD ? HUD.bg : Color(nsColor: .windowBackgroundColor)) }
+    private var titleFont: Font { settings.isPrism || settings.isCine ? Prism.label(18, .bold) : settings.isLED ? LED.display(18, .bold) : (settings.isHUD ? HUD.mono(17, .bold) : .title2.bold()) }
+    private var sectionFont: Font { settings.isPrism || settings.isCine ? Prism.label(13, .semibold) : settings.isLED ? LED.display(13, .bold) : (settings.isHUD ? HUD.mono(12, .bold) : .headline) }
+    private var bodyFont: Font { settings.isPrism || settings.isCine ? Prism.label(12) : settings.isLED ? LED.display(11, .medium) : (settings.isHUD ? HUD.mono(10) : .body) }
+    private var captionFont: Font { settings.isPrism || settings.isCine ? Prism.label(11) : settings.isLED ? LED.mono(9) : (settings.isHUD ? HUD.mono(8.5) : .caption) }
 
     @ViewBuilder private var divider: some View {
         if settings.isDarkSkin {
             ZStack(alignment: .leading) {
-                Rectangle().fill(accent.opacity(0.12)).frame(height: 1)
+                Rectangle().fill(accent.opacity(0.14)).frame(height: 1)
                 Rectangle().fill(accent.opacity(0.85)).frame(width: 96, height: 1)
-            }
-        } else if settings.isInk {
-            ZStack(alignment: .leading) {
-                Rectangle().fill(Ink.line).frame(height: 1)
-                Rectangle().fill(Ink.cinnabar).frame(width: 72, height: 1.5)
             }
         } else { Divider() }
     }
 
     @ViewBuilder private var contentBackground: some View {
         if settings.isPrism { Prism.bg }
-        else if settings.isInk { Ink.bg }
-        else if settings.isLED {
+        else if settings.isCine {
+            ZStack { Cine.bg; CineGrainOverlay(opacity: 0.03) }
+        } else if settings.isLED {
             ZStack { LED.bg; LEDDotMatrix(tint: LED.amber, pitch: 6, alpha: 0.04) }
         } else if settings.isHUD {
             ZStack { HUD.bg; if !settings.isPrism { HUDGridBackground() } }
