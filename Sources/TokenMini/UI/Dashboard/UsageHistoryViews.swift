@@ -72,25 +72,67 @@ private struct PlotPointerReader: NSViewRepresentable {
     final class Reader: NSView {
         var moved: ((CGFloat?) -> Void)?
         private var monitor: Any?
+        private var trackingArea: NSTrackingArea?
+        private var resignObserver: NSObjectProtocol?
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            if let trackingArea { removeTrackingArea(trackingArea) }
+            let area = NSTrackingArea(
+                rect: .zero,
+                options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
+                owner: self,
+                userInfo: nil
+            )
+            addTrackingArea(area)
+            trackingArea = area
+        }
+
+        override func mouseMoved(with event: NSEvent) {
+            report(locationInWindow: event.locationInWindow)
+        }
+
+        override func mouseExited(with event: NSEvent) {
+            moved?(nil)
+        }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             stop()
-            guard window != nil else { return }
-            // A native scroll view can deliver wheel or drag events without a SwiftUI hover transition.
+            guard let window else {
+                moved?(nil)
+                return
+            }
+            window.acceptsMouseMovedEvents = true
+            // A native scroll view or borderless panel can move/scroll without a SwiftUI hover transition.
             monitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .scrollWheel]) { [weak self] event in
-                if let self, event.window === window {
-                    let point = convert(event.locationInWindow, from: nil)
-                    moved?(visibleRect.contains(point) ? point.x : nil)
+                guard let self else { return event }
+                if event.window === self.window {
+                    self.report(locationInWindow: event.locationInWindow)
+                } else {
+                    self.moved?(nil)
                 }
                 return event
             }
+            resignObserver = NotificationCenter.default.addObserver(
+                forName: NSWindow.didResignKeyNotification,
+                object: window,
+                queue: .main
+            ) { [weak self] _ in
+                self?.moved?(nil)
+            }
+        }
+
+        private func report(locationInWindow: NSPoint) {
+            let point = convert(locationInWindow, from: nil)
+            moved?(visibleRect.contains(point) ? point.x : nil)
         }
 
         func stop() {
             if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }
+            if let resignObserver { NotificationCenter.default.removeObserver(resignObserver); self.resignObserver = nil }
         }
     }
 
@@ -128,9 +170,9 @@ struct UsagePlotOverlay: View {
                         .onTapGesture { location in
                             guard let key: String = proxy.value(atX: location.x),
                                   let point = points.first(where: { $0.label == key }) else { return }
-                            selected = key
                             onSelect(point)
                         }
+                        .onDisappear { selected = nil }
                         .accessibilityHidden(true)
                     if let selected, let point = points.first(where: { $0.label == selected }),
                        let x = proxy.position(forX: selected) {

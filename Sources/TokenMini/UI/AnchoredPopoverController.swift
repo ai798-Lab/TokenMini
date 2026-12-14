@@ -186,6 +186,7 @@ final class AnchoredPopoverPanel: NSPanel {
         isMovableByWindowBackground = false
         isRestorable = false
         isReleasedWhenClosed = false
+        acceptsMouseMovedEvents = true
         animationBehavior = .none
     }
 
