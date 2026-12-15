@@ -73,7 +73,9 @@ private struct PlotPointerReader: NSViewRepresentable {
         var moved: ((CGFloat?) -> Void)?
         private var monitor: Any?
         private var trackingArea: NSTrackingArea?
-        private var resignObserver: NSObjectProtocol?
+        private var observers: [NSObjectProtocol] = []
+        private var watchdog: Timer?
+        private var lastReportedX: CGFloat?
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
@@ -91,48 +93,103 @@ private struct PlotPointerReader: NSViewRepresentable {
         }
 
         override func mouseMoved(with event: NSEvent) {
-            report(locationInWindow: event.locationInWindow)
+            syncWithCurrentMouseLocation()
         }
 
         override func mouseExited(with event: NSEvent) {
-            moved?(nil)
+            emit(nil)
         }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             stop()
             guard let window else {
-                moved?(nil)
+                emit(nil)
                 return
             }
             window.acceptsMouseMovedEvents = true
-            // A native scroll view or borderless panel can move/scroll without a SwiftUI hover transition.
             monitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .scrollWheel]) { [weak self] event in
                 guard let self else { return event }
                 if event.window === self.window {
-                    self.report(locationInWindow: event.locationInWindow)
+                    self.syncWithCurrentMouseLocation()
                 } else {
-                    self.moved?(nil)
+                    self.emit(nil)
                 }
                 return event
             }
-            resignObserver = NotificationCenter.default.addObserver(
-                forName: NSWindow.didResignKeyNotification,
-                object: window,
-                queue: .main
-            ) { [weak self] _ in
-                self?.moved?(nil)
+            let nc = NotificationCenter.default
+            observers.append(nc.addObserver(forName: NSWindow.didResignKeyNotification, object: window, queue: .main) { [weak self] _ in
+                self?.emit(nil)
+            })
+            observers.append(nc.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
+                self?.emit(nil)
+            })
+            observers.append(nc.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                self?.emit(nil)
+            })
+            if let clipView = enclosingScrollView?.contentView {
+                clipView.postsBoundsChangedNotifications = true
+                observers.append(nc.addObserver(forName: NSView.boundsDidChangeNotification, object: clipView, queue: .main) { [weak self] _ in
+                    self?.syncWithCurrentMouseLocation()
+                })
             }
         }
 
-        private func report(locationInWindow: NSPoint) {
-            let point = convert(locationInWindow, from: nil)
-            moved?(visibleRect.contains(point) ? point.x : nil)
+        private func syncWithCurrentMouseLocation() {
+            guard let window, window.isVisible else {
+                emit(nil)
+                return
+            }
+            let screenPoint = NSEvent.mouseLocation
+            guard window.frame.contains(screenPoint) else {
+                emit(nil)
+                return
+            }
+            let topWindow = NSWindow.windowNumber(at: screenPoint, belowWindowWithWindowNumber: 0)
+            if topWindow != 0 && topWindow != window.windowNumber {
+                emit(nil)
+                return
+            }
+            let windowPoint = window.convertPoint(fromScreen: screenPoint)
+            let localPoint = convert(windowPoint, from: nil)
+            guard bounds.contains(localPoint), visibleRect.contains(localPoint) else {
+                emit(nil)
+                return
+            }
+            emit(localPoint.x)
+        }
+
+        private func emit(_ x: CGFloat?) {
+            if x == nil && lastReportedX == nil { return }
+            lastReportedX = x
+            if x != nil {
+                startWatchdogIfNeeded()
+            } else {
+                stopWatchdog()
+            }
+            moved?(x)
+        }
+
+        private func startWatchdogIfNeeded() {
+            guard watchdog == nil else { return }
+            let timer = Timer(timeInterval: 0.08, repeats: true) { [weak self] _ in
+                self?.syncWithCurrentMouseLocation()
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            watchdog = timer
+        }
+
+        private func stopWatchdog() {
+            watchdog?.invalidate()
+            watchdog = nil
         }
 
         func stop() {
+            stopWatchdog()
             if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }
-            if let resignObserver { NotificationCenter.default.removeObserver(resignObserver); self.resignObserver = nil }
+            for observer in observers { NotificationCenter.default.removeObserver(observer) }
+            observers.removeAll()
+            lastReportedX = nil
         }
     }
 
@@ -160,12 +217,6 @@ struct UsagePlotOverlay: View {
                                 let key: String? = x.flatMap { proxy.value(atX: $0) }
                                 if selected != key { selected = key }
                             }.allowsHitTesting(false)
-                        }
-                        .onContinuousHover { phase in
-                            switch phase {
-                            case .active(let location): selected = proxy.value(atX: location.x, as: String.self)
-                            case .ended: selected = nil
-                            }
                         }
                         .onTapGesture { location in
                             guard let key: String = proxy.value(atX: location.x),

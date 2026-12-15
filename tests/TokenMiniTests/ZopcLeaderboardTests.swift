@@ -175,6 +175,7 @@ final class ZopcLeaderboardTests: XCTestCase {
             sessionConfiguration: cfg,
             persistTokens: false
         )
+        XCTAssertEqual(store.period, .day)
 
         let wait = try await store.sendOTP(phone: "+86 138-0013-8017")
         XCTAssertEqual(wait, 45)

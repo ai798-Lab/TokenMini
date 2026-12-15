@@ -220,12 +220,7 @@ private struct FilterBar: View {
         HStack(spacing: 8) {
             ForEach(DashboardMode.allCases) { mode in
                 let selected = settings.dashboardMode == mode
-                let title: String = {
-                    if mode == .rankings, let r = leaderboard.me?.tokens.rank {
-                        return L10n.text("排行") + String(format: " #%02d", r)
-                    }
-                    return mode == .rankings ? L10n.text("排行") : mode.label
-                }()
+                let title: String = mode == .rankings ? L10n.text("排行") : mode.label
                 let icon: String = {
                     switch mode {
                     case .overview: return "square.grid.2x2"

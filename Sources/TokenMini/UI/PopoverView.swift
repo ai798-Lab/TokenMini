@@ -40,6 +40,7 @@ struct PopoverView: View {
 struct HUDPopoverView: View {
     @EnvironmentObject var system: SystemMonitor
     @EnvironmentObject var usage: UsageStore
+    @EnvironmentObject var leaderboard: LeaderboardStore
     @AppStorage("macpulse.proMode") private var proMode = false
     @State private var tab: Tab = .system
     @Namespace private var tabNS
@@ -63,9 +64,12 @@ struct HUDPopoverView: View {
                     if proMode {
                         proContent
                     } else {
-                        HUDSimpleHomeView()
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 10)
+                        VStack(spacing: 10) {
+                            HUDSimpleHomeView()
+                            hudRankingEntryCard
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .top)
@@ -83,6 +87,38 @@ struct HUDPopoverView: View {
         }
         .tint(HUD.cyan)
         .preferredColorScheme(.dark)
+    }
+
+    private var hudRankingEntryCard: some View {
+        Button {
+            AppWindowRouter.open("leaderboard")
+        } label: {
+            HUDPanel(padding: 10, accent: HUD.cyan) {
+                HStack(spacing: 10) {
+                    ThemeRankingIcon(theme: .hud, size: 32)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(leaderboard.isJoined && leaderboard.profile != nil
+                             ? L10n.text("消耗排行 · ") + (leaderboard.profile?.nickname ?? "")
+                             : L10n.text("消耗排行"))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(HUD.text)
+                            .lineLimit(1)
+                        Text(leaderboard.compactStandingSummary)
+                            .font(HUD.mono(10))
+                            .foregroundStyle(HUD.dim)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    HStack(spacing: 2) {
+                        Text(L10n.text("进入"))
+                        Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold))
+                    }
+                    .font(HUD.mono(10, .semibold))
+                    .foregroundStyle(HUD.cyan)
+                }
+            }
+        }
+        .buttonStyle(PressableButtonStyle())
     }
 
     // MARK: 顶部指挥舱标头

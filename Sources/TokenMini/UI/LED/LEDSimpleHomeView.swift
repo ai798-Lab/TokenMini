@@ -5,6 +5,7 @@ struct LEDSimpleHomeView: View {
     @EnvironmentObject var system: SystemMonitor
     @EnvironmentObject var usage: UsageStore
     @EnvironmentObject var quota: QuotaStore
+    @EnvironmentObject var leaderboard: LeaderboardStore
     @ObservedObject private var settings = DisplaySettings.shared
 
     var body: some View {
@@ -16,6 +17,7 @@ struct LEDSimpleHomeView: View {
                 LEDHealthLightRow()
                 quotaSection(now: now)
                 spendRow
+                rankingEntryCard
             }
         }
     }
@@ -52,6 +54,38 @@ struct LEDSimpleHomeView: View {
                 }
             }
         }
+    }
+
+    private var rankingEntryCard: some View {
+        Button {
+            AppWindowRouter.open("leaderboard")
+        } label: {
+            LEDPanel(tint: LED.amber, padding: 10) {
+                HStack(spacing: 10) {
+                    ThemeRankingIcon(theme: .led, size: 32)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(leaderboard.isJoined && leaderboard.profile != nil
+                             ? L10n.text("消耗排行 · ") + (leaderboard.profile?.nickname ?? "")
+                             : L10n.text("消耗排行"))
+                            .font(LED.display(12, .semibold))
+                            .foregroundStyle(LED.text)
+                            .lineLimit(1)
+                        Text(leaderboard.compactStandingSummary)
+                            .font(LED.mono(10))
+                            .foregroundStyle(LED.dim)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    HStack(spacing: 2) {
+                        Text(L10n.text("进入"))
+                        Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold))
+                    }
+                    .font(LED.display(10.5, .semibold))
+                    .foregroundStyle(LED.amber)
+                }
+            }
+        }
+        .buttonStyle(PressableButtonStyle())
     }
 
     private func spendCell(_ title: String, _ value: String) -> some View {

@@ -164,20 +164,7 @@ struct PrismPopoverView: View {
             AppWindowRouter.open("leaderboard")
         } label: {
             HStack(spacing: 10) {
-                if leaderboard.isJoined, let profile = leaderboard.profile {
-                    ZopcAvatarView(
-                        avatarRef: profile.avatarRef,
-                        avatarUrl: profile.avatarUrl,
-                        fallbackText: profile.nickname,
-                        isMember: profile.isMember,
-                        masked: false,
-                        size: 30,
-                        accent: Prism.mint,
-                        border: Prism.line
-                    )
-                } else {
-                    ThemeRankingIcon(theme: .prism, size: 32)
-                }
+                ThemeRankingIcon(theme: .prism, size: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(leaderboard.isJoined && leaderboard.profile != nil
                          ? L10n.text("消耗排行 · ") + (leaderboard.profile?.nickname ?? "")
@@ -208,11 +195,6 @@ struct PrismPopoverView: View {
     }
 
     private var rankingSubtitle: String {
-        if leaderboard.isJoined, let me = leaderboard.me {
-            let tRank = me.tokens.rank.map { String(format: "#%02d", $0) } ?? "--"
-            let cRank = me.cost.rank.map { String(format: "#%02d", $0) } ?? "--"
-            return L10n.text("本周 Token \(tRank) · 消费 \(cRank)")
-        }
-        return L10n.text("查看你的 Token 消耗排在第几")
+        leaderboard.compactStandingSummary
     }
 }

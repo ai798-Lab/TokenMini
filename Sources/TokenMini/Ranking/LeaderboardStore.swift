@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 final class LeaderboardStore: ObservableObject {
     @Published var metric: RankingMetric = .tokens
-    @Published var period: RankingPeriod = .week
+    @Published var period: RankingPeriod = .day
     @Published private(set) var isJoined = false
     @Published private(set) var profile: RankingProfile?
     @Published private(set) var ranking: RankingListResponse?
@@ -40,6 +40,16 @@ final class LeaderboardStore: ObservableObject {
         return iso.date(from: raw)
     }
 
+    /// 紧凑浮窗入口卡片的副标题（随当前选中的日/周/月榜动态展示）。
+    var compactStandingSummary: String {
+        if isJoined, let me {
+            let tRank = me.tokens.rank.map { String(format: "#%02d", $0) } ?? "--"
+            let cRank = me.cost.rank.map { String(format: "#%02d", $0) } ?? "--"
+            return L10n.text("\(period.label) Token \(tRank) · 消费 \(cRank)")
+        }
+        return L10n.text("查看你的 Token 消耗排在第几")
+    }
+
     var refreshIntervalMinutes: Int {
         max(1, (ranking?.refreshIntervalSeconds ?? 900) / 60)
     }
@@ -51,9 +61,9 @@ final class LeaderboardStore: ObservableObject {
     ) {
         self.api = ZopcRankingAPIClient(baseURL: baseURL, sessionConfiguration: sessionConfiguration)
         self.persistTokens = persistTokens
-        if persistTokens {
-            accessToken = RankingKeychain.load(.access)
-            refreshToken = RankingKeychain.load(.refresh)
+        if persistTokens, let session = RankingKeychain.loadSession() {
+            accessToken = session.accessToken
+            refreshToken = session.refreshToken
             isJoined = accessToken != nil || refreshToken != nil
         }
     }
@@ -384,20 +394,18 @@ final class LeaderboardStore: ObservableObject {
     }
 
     private func persist(access: String, refresh: String?) throws {
+        let effectiveRefresh = (refresh?.isEmpty == false) ? refresh : refreshToken
         if persistTokens {
             do {
-                try RankingKeychain.store(access, as: .access)
-                if let refresh, !refresh.isEmpty {
-                    try RankingKeychain.store(refresh, as: .refresh)
-                }
+                try RankingKeychain.saveSession(access: access, refresh: effectiveRefresh)
             } catch {
                 RankingKeychain.clear()
                 throw RankingAPIError.keychain
             }
         }
         accessToken = access
-        if let refresh, !refresh.isEmpty {
-            refreshToken = refresh
+        if let effectiveRefresh, !effectiveRefresh.isEmpty {
+            refreshToken = effectiveRefresh
         }
     }
 

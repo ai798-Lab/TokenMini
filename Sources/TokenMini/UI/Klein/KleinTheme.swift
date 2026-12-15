@@ -477,20 +477,7 @@ struct KleinPopoverView: View {
             AppWindowRouter.open("leaderboard")
         } label: {
             HStack(spacing: 12) {
-                if leaderboard.isJoined, let profile = leaderboard.profile {
-                    ZopcAvatarView(
-                        avatarRef: profile.avatarRef,
-                        avatarUrl: profile.avatarUrl,
-                        fallbackText: profile.nickname,
-                        isMember: profile.isMember,
-                        masked: false,
-                        size: 34,
-                        accent: Klein.cobaltGlow,
-                        border: Klein.line
-                    )
-                } else {
-                    KleinRankingEmblem(size: 34)
-                }
+                ThemeRankingIcon(theme: .klein, size: 34)
                 VStack(alignment: .leading, spacing: 2.5) {
                     Text(leaderboard.isJoined && leaderboard.profile != nil
                          ? L10n.text("消耗排行 · ") + (leaderboard.profile?.nickname ?? "")
@@ -520,12 +507,7 @@ struct KleinPopoverView: View {
     }
 
     private var rankingSubtitle: String {
-        if leaderboard.isJoined, let me = leaderboard.me {
-            let tRank = me.tokens.rank.map { String(format: "#%02d", $0) } ?? "--"
-            let cRank = me.cost.rank.map { String(format: "#%02d", $0) } ?? "--"
-            return L10n.text("本周 Token \(tRank) · 消费 \(cRank)")
-        }
-        return L10n.text("查看你的 Token 消耗排在第几")
+        leaderboard.compactStandingSummary
     }
 
     private var footer: some View {
