@@ -39,7 +39,15 @@ struct LeaderboardView: View {
                 .onDisappear { DisplaySettings.shared.applyDockVisibility() }
             }
         }
-        .task(id: loadKey) { await leaderboard.load() }
+        .task(id: loadKey) {
+            await leaderboard.load()
+            while !Task.isCancelled {
+                let interval = max(60, leaderboard.ranking?.refreshIntervalSeconds ?? 900)
+                try? await Task.sleep(for: .seconds(interval))
+                guard !Task.isCancelled else { break }
+                await leaderboard.load()
+            }
+        }
         .sheet(isPresented: $showLoginSheet) {
             ZopcLoginSheet(accent: accent, primary: primary, muted: muted, faint: faint, baseBackground: baseBackground)
                 .environmentObject(leaderboard)
@@ -349,9 +357,14 @@ struct LeaderboardView: View {
                 Divider().opacity(settings.isDarkSkin ? 0.16 : 0.8)
 
                 HStack {
-                    Text(leaderboard.metric == .cost
-                         ? L10n.text("费用为按公开模型价格计算的 API 等价预估，不代表订阅实际扣款。")
-                         : L10n.text("按上海时区（UTC+8）按日汇总统计，仅上报总量。"))
+                    if let updated = leaderboard.snapshotUpdatedAt {
+                        Text(L10n.text("每 \(leaderboard.refreshIntervalMinutes) 分钟更新 · 更新于 \(updated.formatted(date: .omitted, time: .shortened))"))
+                            .monospacedDigit()
+                    } else {
+                        Text(leaderboard.metric == .cost
+                             ? L10n.text("费用为按公开模型价格计算的 API 等价预估，不代表订阅实际扣款。")
+                             : L10n.text("榜单每 15 分钟自动更新 · 仅上报每日总量"))
+                    }
                     Spacer()
                     Text(L10n.text("价格表 ") + PricingTable.snapshotVersion)
                         .monospacedDigit()

@@ -553,8 +553,28 @@ struct RankingListResponse: Codable, Sendable, Equatable {
     let metric: RankingMetric
     let period: String
     let periodStart: String
+    let updatedAt: String?
+    let refreshIntervalSeconds: Int?
     let entries: [RankingEntry]
     let meEntry: RankingEntry?
+
+    init(
+        metric: RankingMetric,
+        period: String,
+        periodStart: String,
+        updatedAt: String? = nil,
+        refreshIntervalSeconds: Int? = nil,
+        entries: [RankingEntry],
+        meEntry: RankingEntry? = nil
+    ) {
+        self.metric = metric
+        self.period = period
+        self.periodStart = periodStart
+        self.updatedAt = updatedAt
+        self.refreshIntervalSeconds = refreshIntervalSeconds
+        self.entries = entries
+        self.meEntry = meEntry
+    }
 }
 
 struct RankingProfile: Codable, Sendable, Equatable {

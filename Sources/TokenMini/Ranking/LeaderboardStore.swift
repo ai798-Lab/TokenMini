@@ -26,7 +26,23 @@ final class LeaderboardStore: ObservableObject {
     private var refreshToken: String?
     private var refreshTask: Task<RankingRefreshResponse, Swift.Error>?
     private var lastUploadFingerprint: String?
+    private let uploadIntervalSeconds: TimeInterval = 15 * 60
+    private let uploadJitterSeconds: TimeInterval = Double(Int.random(in: 0...120))
     private var started = false
+
+    var snapshotUpdatedAt: Date? {
+        guard let raw = ranking?.updatedAt, !raw.isEmpty else { return nil }
+        let isoFrac = ISO8601DateFormatter()
+        isoFrac.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = isoFrac.date(from: raw) { return date }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime]
+        return iso.date(from: raw)
+    }
+
+    var refreshIntervalMinutes: Int {
+        max(1, (ranking?.refreshIntervalSeconds ?? 900) / 60)
+    }
 
     init(
         baseURL: URL = AppInfo.zopcAPIBase,
@@ -265,7 +281,7 @@ final class LeaderboardStore: ObservableObject {
         let fingerprint = "\(aggregate.localDay):\(aggregate.totalTokens):\(aggregate.estimatedCostMicroUSD)"
         if !force {
             if lastUploadFingerprint == fingerprint { return }
-            if let lastSyncAt, Date().timeIntervalSince(lastSyncAt) < 10 * 60 { return }
+            if let lastSyncAt, Date().timeIntervalSince(lastSyncAt) < uploadIntervalSeconds + uploadJitterSeconds { return }
         }
         syncing = true
         do {
