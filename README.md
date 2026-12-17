@@ -30,7 +30,7 @@
 ![TokenMini brand](website/public/brand/hero.png)
 
 > [!IMPORTANT]
-> **TokenMini 0.17.0 (Build 32)** adds a usage workbench for products and models. Browse 114 products, see which ones have local readers or import options, and connect supported accounts to view their allowances and reset times. [Download the notarized installer](https://download.tokenmini.cc/releases/v0.17.0/TokenMini-0.17.0.dmg).
+> **TokenMini 0.18.0 (Build 33)** adds daily, weekly and monthly leaderboards for token usage and estimated spend. You can mask your profile on the leaderboard and try the new Klein Aurora Glass theme. [Download the notarized installer](https://download.tokenmini.cc/releases/v0.18.0/TokenMini-0.18.0.dmg).
 
 ## Why TokenMini
 

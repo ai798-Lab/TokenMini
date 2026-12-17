@@ -30,7 +30,7 @@
 ![TokenMini 品牌主视觉](website/public/brand/hero.png)
 
 > [!IMPORTANT]
-> **TokenMini 0.17.0（Build 32）** 新增用量工作台，可按产品或模型查看消耗。目录收录 114 款产品，标明可读取本机记录或导入用量的产品。连接支持的账户后，还可查看额度和重置时间。[下载已公证安装包](https://download.tokenmini.cc/releases/v0.17.0/TokenMini-0.17.0.dmg)。
+> **TokenMini 0.18.0（Build 33）** 新增 Token 消耗和预估消费排行榜，可切换日榜、周榜和月榜，也可以为个人资料开启隐私打码。本版还新增了「克莱因 · 极光玻璃」主题。[下载已公证安装包](https://download.tokenmini.cc/releases/v0.18.0/TokenMini-0.18.0.dmg)。
 
 ## 为什么是 TokenMini
 
