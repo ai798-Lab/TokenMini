@@ -25,7 +25,8 @@ final class LeaderboardStore: ObservableObject {
     private var accessToken: String?
     private var refreshToken: String?
     private var refreshTask: Task<RankingRefreshResponse, Swift.Error>?
-    private var lastUploadFingerprint: String?
+    private var uploadedDayFingerprints: [String: String] = [:]
+    private static let uploadedDaysDefaultsKey = "tokenmini.ranking.uploadedDayFingerprints.v1"
     private let uploadIntervalSeconds: TimeInterval = 15 * 60
     private let uploadJitterSeconds: TimeInterval = Double(Int.random(in: 0...120))
     private var started = false
@@ -65,6 +66,9 @@ final class LeaderboardStore: ObservableObject {
             accessToken = session.accessToken
             refreshToken = session.refreshToken
             isJoined = accessToken != nil || refreshToken != nil
+            if let saved = UserDefaults.standard.dictionary(forKey: Self.uploadedDaysDefaultsKey) as? [String: String] {
+                uploadedDayFingerprints = saved
+            }
         }
     }
 
@@ -287,18 +291,40 @@ final class LeaderboardStore: ObservableObject {
 
     func syncIfNeeded(force: Bool = false) async {
         guard isJoined, let usage, !syncing else { return }
-        let aggregate = usage.rankingDailyAggregate()
-        let fingerprint = "\(aggregate.localDay):\(aggregate.totalTokens):\(aggregate.estimatedCostMicroUSD)"
-        if !force {
-            if lastUploadFingerprint == fingerprint { return }
-            if let lastSyncAt, Date().timeIntervalSince(lastSyncAt) < uploadIntervalSeconds + uploadJitterSeconds { return }
+        let aggregates = usage.rankingBackfillAggregates()
+        guard let todayDay = aggregates.last?.localDay else { return }
+
+        func dayFingerprint(_ agg: RankingDailyAggregate) -> String {
+            "\(agg.totalTokens):\(agg.estimatedCostMicroUSD)"
         }
+
+        let changed = aggregates.filter { uploadedDayFingerprints[$0.localDay] != dayFingerprint($0) }
+        let historicalPending = changed.filter { $0.localDay != todayDay }
+        let todayPending = changed.first { $0.localDay == todayDay }
+
+        let withinThrottleWindow: Bool = {
+            guard let lastSyncAt else { return false }
+            return Date().timeIntervalSince(lastSyncAt) < uploadIntervalSeconds + uploadJitterSeconds
+        }()
+
+        // 历史日补传（如首次登录、跨月、补昨晚跨日数据）立即执行一次；当日增量保持 15 分钟 + 随机抖动节流。
+        var toUpload = historicalPending
+        if let todayPending, force || !historicalPending.isEmpty || !withinThrottleWindow {
+            toUpload.append(todayPending)
+        }
+        guard !toUpload.isEmpty else { return }
+
         syncing = true
+        var uploadedAny = false
         do {
-            try await authorized { token in
-                try await self.api.upload(aggregate, accessToken: token)
+            for aggregate in toUpload {
+                try await authorized { token in
+                    try await self.api.upload(aggregate, accessToken: token)
+                }
+                uploadedDayFingerprints[aggregate.localDay] = dayFingerprint(aggregate)
+                uploadedAny = true
             }
-            lastUploadFingerprint = fingerprint
+            persistUploadedDayFingerprints()
             lastSyncAt = Date()
             message = nil
             if me != nil {
@@ -318,10 +344,21 @@ final class LeaderboardStore: ObservableObject {
                 }
             }
         } catch {
+            if uploadedAny { persistUploadedDayFingerprints() }
             // 排行榜故障不影响本地监控；错误仅在排行榜页中展示。
             if message == nil { message = L10n.text("排行榜同步暂时不可用，本地监控不受影响") }
         }
         syncing = false
+    }
+
+    private func persistUploadedDayFingerprints() {
+        guard persistTokens else { return }
+        // 只保留最近 45 天键，避免 UserDefaults 无限增长。
+        if uploadedDayFingerprints.count > 45 {
+            let keepKeys = Set(uploadedDayFingerprints.keys.sorted().suffix(45))
+            uploadedDayFingerprints = uploadedDayFingerprints.filter { keepKeys.contains($0.key) }
+        }
+        UserDefaults.standard.set(uploadedDayFingerprints, forKey: Self.uploadedDaysDefaultsKey)
     }
 
     // MARK: - Internal Helpers
@@ -418,7 +455,10 @@ final class LeaderboardStore: ObservableObject {
         isJoined = false
         profile = nil
         me = nil
-        lastUploadFingerprint = nil
+        uploadedDayFingerprints.removeAll()
+        if persistTokens {
+            UserDefaults.standard.removeObject(forKey: Self.uploadedDaysDefaultsKey)
+        }
         lastSyncAt = nil
     }
 

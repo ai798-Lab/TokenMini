@@ -201,4 +201,60 @@ final class ZopcLeaderboardTests: XCTestCase {
         XCTAssertEqual(store.profile?.publicProfile, false)
         XCTAssertEqual(store.ranking?.entries.first?.isMasked, true)
     }
+
+    func testRankingBackfillCoversCurrentMonthAndCrossMonthWeek() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+
+        func shanghaiDate(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 10) -> Date {
+            cal.date(from: DateComponents(year: y, month: m, day: d, hour: h))!
+        }
+
+        func makeEvent(date: Date, tokens: Int, costUSD: Double) -> PricedEvent {
+            PricedEvent(
+                timestamp: date,
+                tool: .claude,
+                model: "claude-opus-4-6",
+                project: "demo",
+                session: "s1",
+                input: tokens,
+                output: 0,
+                cacheWrite: 0,
+                cacheRead: 0,
+                cost: CostBreakdown(input: costUSD, output: 0, cacheWrite: 0, cacheRead: 0),
+                cacheSavedUSD: 0
+            )
+        }
+
+        // Case 1: Mid-month (2026-12-17) should backfill Dec 1–13 as well as current week Dec 14–17,
+        // skip zero-usage past days, ignore November, and always include today.
+        let eventsMidMonth = [
+            makeEvent(date: shanghaiDate(2026, 11, 30, 22), tokens: 999, costUSD: 9.0),
+            makeEvent(date: shanghaiDate(2026, 12, 3, 12), tokens: 1000, costUSD: 1.5),
+            makeEvent(date: shanghaiDate(2026, 12, 14, 9), tokens: 2000, costUSD: 2.0),
+            makeEvent(date: shanghaiDate(2026, 12, 17, 11), tokens: 500, costUSD: 0.5),
+        ]
+        let midResult = UsageStore.rankingBackfillAggregates(
+            events: eventsMidMonth,
+            now: shanghaiDate(2026, 12, 17, 11),
+            appVersion: "0.18.0"
+        )
+        XCTAssertEqual(midResult.map(\.localDay), ["2026-12-03", "2026-12-14", "2026-12-17"])
+        XCTAssertEqual(midResult.map(\.totalTokens), [1000, 2000, 500])
+        XCTAssertEqual(midResult.map(\.estimatedCostMicroUSD), [1_500_000, 2_000_000, 500_000])
+
+        // Case 2: Early month where ISO week starts in previous month (2027-01-01 is Friday; Monday is 2026-12-28).
+        let eventsCrossMonth = [
+            makeEvent(date: shanghaiDate(2026, 12, 27, 15), tokens: 111, costUSD: 0.1), // Sunday before week start
+            makeEvent(date: shanghaiDate(2026, 12, 29, 15), tokens: 3000, costUSD: 3.0), // Tuesday in current week
+        ]
+        let crossResult = UsageStore.rankingBackfillAggregates(
+            events: eventsCrossMonth,
+            now: shanghaiDate(2027, 1, 1, 10),
+            appVersion: "0.18.0"
+        )
+        // Includes Dec 29 (in current ISO week) + Jan 1 (today, even with 0 usage)
+        XCTAssertEqual(crossResult.map(\.localDay), ["2026-12-29", "2027-01-01"])
+        XCTAssertEqual(crossResult.map(\.totalTokens), [3000, 0])
+    }
 }

@@ -86,6 +86,12 @@ final class UsageStore: ObservableObject {
         Self.rankingDailyAggregate(events: priced, now: now, appVersion: AppInfo.displayVersion, pricingVersion: pricingRevision)
     }
 
+    /// 排行榜补传用的上海时区每日汇总列表：覆盖当月 1 日与本周一中更早者至今日（最长 34 天，匹配后端 35 天校验窗口）。
+    /// 过去日期仅返回有消耗的天；今日始终包含。按日期升序排列（过去在前，今日在后）。
+    func rankingBackfillAggregates(now: Date = Date()) -> [RankingDailyAggregate] {
+        Self.rankingBackfillAggregates(events: priced, now: now, appVersion: AppInfo.displayVersion, pricingVersion: pricingRevision)
+    }
+
     nonisolated static func rankingDailyAggregate(
         events: [PricedEvent],
         now: Date,
@@ -104,17 +110,73 @@ final class UsageStore: ObservableObject {
             tokens += Int64(event.totalTokens)
             costUSD += max(0, event.cost.total)
         }
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
+        let formatter = Self.shanghaiDayFormatter(calendar: calendar)
         return RankingDailyAggregate(
             localDay: formatter.string(from: now),
             totalTokens: max(0, tokens),
             estimatedCostMicroUSD: max(0, Int64((costUSD * 1_000_000).rounded())),
             pricingVersion: pricingVersion,
             appVersion: appVersion)
+    }
+
+    nonisolated static func rankingBackfillAggregates(
+        events: [PricedEvent],
+        now: Date,
+        appVersion: String,
+        pricingVersion: String = PricingTable.snapshotVersion
+    ) -> [RankingDailyAggregate] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai") ?? TimeZone(secondsFromGMT: 8 * 3600) ?? .gmt
+        let todayStart = calendar.startOfDay(for: now)
+        let todayEnd = calendar.date(byAdding: .day, value: 1, to: todayStart)
+            ?? todayStart.addingTimeInterval(86_400)
+        let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: todayStart)) ?? todayStart
+        let weekday = calendar.component(.weekday, from: todayStart)
+        let daysSinceMonday = (weekday + 5) % 7
+        let weekStart = calendar.date(byAdding: .day, value: -daysSinceMonday, to: todayStart) ?? todayStart
+        let earliestAllowed = calendar.date(byAdding: .day, value: -34, to: todayStart) ?? todayStart
+        let windowStart = max(earliestAllowed, min(monthStart, weekStart))
+
+        let formatter = Self.shanghaiDayFormatter(calendar: calendar)
+        var buckets: [String: (tokens: Int64, costUSD: Double)] = [:]
+        for event in events where event.timestamp >= windowStart && event.timestamp < todayEnd {
+            let dayKey = formatter.string(from: event.timestamp)
+            var current = buckets[dayKey] ?? (0, 0.0)
+            current.tokens += Int64(event.totalTokens)
+            current.costUSD += max(0, event.cost.total)
+            buckets[dayKey] = current
+        }
+
+        let todayKey = formatter.string(from: todayStart)
+        var results: [RankingDailyAggregate] = []
+        var cursor = windowStart
+        while cursor < todayEnd {
+            let dayKey = formatter.string(from: cursor)
+            let totals = buckets[dayKey] ?? (0, 0.0)
+            let tokens = max(0, totals.tokens)
+            let costMicroUSD = max(0, Int64((totals.costUSD * 1_000_000).rounded()))
+            if dayKey == todayKey || tokens > 0 || costMicroUSD > 0 {
+                results.append(RankingDailyAggregate(
+                    localDay: dayKey,
+                    totalTokens: tokens,
+                    estimatedCostMicroUSD: costMicroUSD,
+                    pricingVersion: pricingVersion,
+                    appVersion: appVersion
+                ))
+            }
+            guard let next = calendar.date(byAdding: .day, value: 1, to: cursor) else { break }
+            cursor = next
+        }
+        return results
+    }
+
+    nonisolated private static func shanghaiDayFormatter(calendar: Calendar) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
     }
 
     func refresh() {
