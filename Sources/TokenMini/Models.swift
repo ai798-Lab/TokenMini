@@ -460,37 +460,185 @@ struct ModelUsage: Sendable {
     var totalTokens: Int { inputTokens + outputTokens + cacheCreationTokens + cacheReadTokens }
 }
 
-// MARK: - 社区排行榜类型
+// MARK: - 消耗排行榜与 ZOPC 资料类型
 
 /// 排行榜只上传按天汇总后的数值，不包含会话正文、项目名、路径或模型明细。
 enum RankingMetric: String, Codable, CaseIterable, Identifiable, Sendable {
     case tokens, cost
     var id: String { rawValue }
-    var label: String { self == .tokens ? L10n.text("Token 消耗") : L10n.text("API 等价费用") }
+    var label: String { self == .tokens ? L10n.text("Token 消耗榜") : L10n.text("预估消费榜") }
+}
+
+enum RankingPeriod: String, Codable, CaseIterable, Identifiable, Sendable {
+    case day, week, month
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .day: return L10n.text("今日")
+        case .week: return L10n.text("本周")
+        case .month: return L10n.text("本月")
+        }
+    }
 }
 
 struct RankingEntry: Codable, Identifiable, Sendable, Equatable {
-    var id: String { "\(rank)-\(name)" }
+    var id: String { userId ?? "\(rank)-\(name)" }
     let rank: Int
+    let userId: String?
     let name: String
+    let displayId: String?
+    let memberCode: String?
+    let isMember: Bool
+    let avatarRef: String?
+    let avatarUrl: String?
+    let isMasked: Bool
+    let isMe: Bool
     let value: Int64
+    let tokens: Int64
+    let costMicroUsd: Int64
+
+    enum CodingKeys: String, CodingKey {
+        case rank, userId, name, displayId, memberCode, isMember, avatarRef, avatarUrl, isMasked, isMe, value, tokens, costMicroUsd
+    }
+
+    init(
+        rank: Int,
+        userId: String? = nil,
+        name: String,
+        displayId: String? = nil,
+        memberCode: String? = nil,
+        isMember: Bool = false,
+        avatarRef: String? = nil,
+        avatarUrl: String? = nil,
+        isMasked: Bool = false,
+        isMe: Bool = false,
+        value: Int64,
+        tokens: Int64 = 0,
+        costMicroUsd: Int64 = 0
+    ) {
+        self.rank = rank
+        self.userId = userId
+        self.name = name
+        self.displayId = displayId
+        self.memberCode = memberCode
+        self.isMember = isMember
+        self.avatarRef = avatarRef
+        self.avatarUrl = avatarUrl
+        self.isMasked = isMasked
+        self.isMe = isMe
+        self.value = value
+        self.tokens = tokens
+        self.costMicroUsd = costMicroUsd
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        rank = try c.decode(Int.self, forKey: .rank)
+        userId = try c.decodeIfPresent(String.self, forKey: .userId)
+        name = try c.decode(String.self, forKey: .name)
+        displayId = try c.decodeIfPresent(String.self, forKey: .displayId)
+        memberCode = try c.decodeIfPresent(String.self, forKey: .memberCode)
+        isMember = try c.decodeIfPresent(Bool.self, forKey: .isMember) ?? false
+        avatarRef = try c.decodeIfPresent(String.self, forKey: .avatarRef)
+        avatarUrl = try c.decodeIfPresent(String.self, forKey: .avatarUrl)
+        isMasked = try c.decodeIfPresent(Bool.self, forKey: .isMasked) ?? false
+        isMe = try c.decodeIfPresent(Bool.self, forKey: .isMe) ?? false
+        value = try c.decode(Int64.self, forKey: .value)
+        tokens = try c.decodeIfPresent(Int64.self, forKey: .tokens) ?? 0
+        costMicroUsd = try c.decodeIfPresent(Int64.self, forKey: .costMicroUsd) ?? 0
+    }
 }
 
 struct RankingListResponse: Codable, Sendable, Equatable {
     let metric: RankingMetric
     let period: String
     let periodStart: String
+    let updatedAt: String?
+    let refreshIntervalSeconds: Int?
     let entries: [RankingEntry]
+    let meEntry: RankingEntry?
+
+    init(
+        metric: RankingMetric,
+        period: String,
+        periodStart: String,
+        updatedAt: String? = nil,
+        refreshIntervalSeconds: Int? = nil,
+        entries: [RankingEntry],
+        meEntry: RankingEntry? = nil
+    ) {
+        self.metric = metric
+        self.period = period
+        self.periodStart = periodStart
+        self.updatedAt = updatedAt
+        self.refreshIntervalSeconds = refreshIntervalSeconds
+        self.entries = entries
+        self.meEntry = meEntry
+    }
 }
 
 struct RankingProfile: Codable, Sendable, Equatable {
     let id: String
-    let nickname: String
+    let displayId: String
+    let memberCode: String?
+    let isMember: Bool
+    var nickname: String
+    var avatarRef: String?
+    var avatarUrl: String?
+    var avatarProfileVersion: String
     var displayMode: String
+    var publicProfile: Bool
     let joinedAt: String
 
+    enum CodingKeys: String, CodingKey {
+        case id, displayId, memberCode, isMember, nickname, avatarRef, avatarUrl, avatarProfileVersion, displayMode, publicProfile, joinedAt
+    }
+
+    init(
+        id: String,
+        displayId: String = "",
+        memberCode: String? = nil,
+        isMember: Bool = false,
+        nickname: String,
+        avatarRef: String? = nil,
+        avatarUrl: String? = nil,
+        avatarProfileVersion: String = "v0",
+        displayMode: String = "public",
+        publicProfile: Bool = true,
+        joinedAt: String = ""
+    ) {
+        self.id = id
+        self.displayId = displayId.isEmpty ? (memberCode ?? id) : displayId
+        self.memberCode = memberCode
+        self.isMember = isMember
+        self.nickname = nickname
+        self.avatarRef = avatarRef
+        self.avatarUrl = avatarUrl
+        self.avatarProfileVersion = avatarProfileVersion
+        self.displayMode = displayMode
+        self.publicProfile = publicProfile
+        self.joinedAt = joinedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        memberCode = try c.decodeIfPresent(String.self, forKey: .memberCode)
+        isMember = try c.decodeIfPresent(Bool.self, forKey: .isMember) ?? (memberCode != nil)
+        displayId = try c.decodeIfPresent(String.self, forKey: .displayId) ?? memberCode ?? id
+        nickname = try c.decode(String.self, forKey: .nickname)
+        avatarRef = try c.decodeIfPresent(String.self, forKey: .avatarRef)
+        avatarUrl = try c.decodeIfPresent(String.self, forKey: .avatarUrl)
+        avatarProfileVersion = try c.decodeIfPresent(String.self, forKey: .avatarProfileVersion) ?? "v0"
+        let mode = try c.decodeIfPresent(String.self, forKey: .displayMode)
+        let pub = try c.decodeIfPresent(Bool.self, forKey: .publicProfile)
+        publicProfile = pub ?? (mode != "masked")
+        displayMode = mode ?? (publicProfile ? "public" : "masked")
+        joinedAt = try c.decodeIfPresent(String.self, forKey: .joinedAt) ?? ""
+    }
+
     var displayedName: String {
-        displayMode == "public" ? nickname : Self.masked(nickname)
+        publicProfile ? nickname : Self.masked(nickname)
     }
 
     static func masked(_ raw: String) -> String {
@@ -507,6 +655,7 @@ struct RankingStanding: Codable, Sendable, Equatable {
 
 struct RankingMeResponse: Codable, Sendable, Equatable {
     var profile: RankingProfile
+    let period: String?
     let periodStart: String
     let tokens: RankingStanding
     let cost: RankingStanding
@@ -526,25 +675,6 @@ struct RankingDailyAggregate: Codable, Sendable, Equatable {
         case pricingVersion = "pricing_version"
         case appVersion = "app_version"
     }
-}
-
-struct RankingConfigResponse: Codable, Sendable {
-    let googleDesktopClientID: String?
-    let googleWebClientID: String?
-    let authReady: Bool
-
-    enum CodingKeys: String, CodingKey {
-        case googleDesktopClientID = "google_desktop_client_id"
-        case googleWebClientID = "google_web_client_id"
-        case authReady = "auth_ready"
-    }
-}
-
-struct RankingAuthResponse: Codable, Sendable {
-    let accessToken: String
-    let refreshToken: String
-    let expiresIn: Int
-    let profile: RankingProfile
 }
 
 struct RankingRefreshResponse: Codable, Sendable {
@@ -702,6 +832,25 @@ enum AppInfo {
 
     static var releases: URL { source.appendingPathComponent("releases") }
     static var rankings: URL { homepage.appendingPathComponent("rankings") }
+
+    /// ZOPC 统一登录、用户资料（昵称/头像）与 TokenMini 消耗排行榜后端地址。
+    static var zopcAPIBase: URL {
+        if let env = ProcessInfo.processInfo.environment["TOKENMINI_ZOPC_API_BASE"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !env.isEmpty, let url = URL(string: env) {
+            return url
+        }
+        for key in ["tokenmini.zopcAPIBase", "tokenmini.zopcApiBase"] {
+            if let override = UserDefaults.standard.string(forKey: key)?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !override.isEmpty, let url = URL(string: override) {
+                return url
+            }
+        }
+        return bundleURL("TokenMiniZopcAPIBaseURL") ?? URL(string: "https://api.ai798lab.com")!
+    }
+
+    static var zopcWebsite: URL {
+        bundleURL("TokenMiniZopcWebsiteURL") ?? URL(string: "https://ai798lab.com")!
+    }
 
     private static func bundleURL(_ key: String) -> URL? {
         guard let raw = Bundle.main.object(forInfoDictionaryKey: key) as? String,

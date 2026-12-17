@@ -46,6 +46,30 @@ struct TokenMiniApp: App {
                     UpdateController.shared.start()
                     leaderboard.start(usage: usage)
                     NotchDock.shared.start(system: system, usage: usage, quota: quota)
+                    AnchoredPopoverWindowManager.shared.configure {
+                        AnyView(
+                            PopoverView().localizedInterface()
+                                .analyticsSurface(.menuViewed)
+                                .environmentObject(system)
+                                .environmentObject(usage)
+                                .environmentObject(cleanup)
+                                .environmentObject(processActions)
+                                .environmentObject(quota)
+                                .environmentObject(skillStore)
+                                .environmentObject(leaderboard)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .strokeBorder(
+                                            DisplaySettings.shared.isDarkSkin
+                                                ? Color.white.opacity(0.10)
+                                                : Color.black.opacity(0.12),
+                                            lineWidth: 0.5
+                                        )
+                                        .allowsHitTesting(false)
+                                }
+                        )
+                    }
                     if UserDefaults.standard.bool(forKey: "macpulse.onboardingCompleted") {
                         usage.start()
                         quota.start()
@@ -78,7 +102,11 @@ struct TokenMiniApp: App {
         .defaultSize(width: 980, height: 660)
         .commands {
             CommandGroup(after: .windowArrangement) {
-                Button(L10n.text("打开菜单栏浮窗")) { MenuBarLabel.showPanel() }
+                Button(L10n.text("打开菜单栏浮窗")) {
+                    MenuBarLabel.showPanel {
+                        NotificationCenter.default.post(name: Notification.Name("TokenMini.openCompactPanel"), object: nil)
+                    }
+                }
             }
         }
 
@@ -92,29 +120,24 @@ struct TokenMiniApp: App {
         }
         .windowResizability(.contentMinSize)
         .defaultSize(width: 700, height: 650)
-
-        Window(L10n.lookup("社区排行", language: language.resolved), id: "leaderboard") {
-            LeaderboardView().localizedInterface()
-                .navigationTitle(L10n.lookup("社区排行", language: language.resolved))
-                .analyticsSurface(.rankingsViewed)
-                .environmentObject(leaderboard)
-        }
-        .windowResizability(.contentMinSize)
-        .defaultSize(width: 620, height: 700)
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let singleInstance = SingleInstanceGuard()
     private var duplicateLaunchObserver: NSObjectProtocol?
+    private var reopenNotificationObserver: NSObjectProtocol?
     private var duplicateGuardTimer: Timer?
     private var terminatingDuplicatePIDs: Set<pid_t> = []
+    private static let reopenNotificationName = Notification.Name("com.liangheping.tokenmini.reopen")
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         guard singleInstance.acquire() else {
-            // 同一用户已经有一份 TokenMini 在运行。第二份必须在创建菜单栏与刘海浮层前退出，
-            // 否则 /Applications 与工作区 dist 同时启动时会出现两个“灵动岛”。
-            NSLog("[single-instance] another TokenMini is already running; terminating duplicate")
+            // 同一用户已经有一份 TokenMini 在运行：先唤醒正在运行的实例把中控台拉到前面，再退出重复副本。
+            DistributedNotificationCenter.default().postNotificationName(
+                Self.reopenNotificationName, object: nil, userInfo: nil, deliverImmediately: true
+            )
+            NSLog("[single-instance] another TokenMini is already running; signaled reopen and terminating duplicate")
             NSApp.terminate(nil)
             return
         }
@@ -122,8 +145,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // 菜单栏应用:不占 Dock、不抢焦点
-        NSApp.setActivationPolicy(.accessory)
+        // 默认在底部程序坞显示入口，避免刘海屏遮挡顶部菜单栏图标；可在设置中切回纯菜单栏态。
+        DisplaySettings.shared.applyDockVisibility()
+        reopenNotificationObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Self.reopenNotificationName, object: nil, queue: .main
+        ) { _ in
+            Task { @MainActor in
+                MenuBarLabel.showPanel {
+                    NotificationCenter.default.post(name: Notification.Name("TokenMini.openCompactPanel"), object: nil)
+                }
+            }
+        }
         duplicateLaunchObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didLaunchApplicationNotification,
             object: nil, queue: .main
@@ -175,8 +207,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        let window = WorkbenchPreview.active ? "TokenMini.openDashboard" : "TokenMini.openMaintenance"
-        NotificationCenter.default.post(name: Notification.Name(window), object: nil)
+        // 点击底部程序坞图标与点击顶部菜单栏保持一致：先弹 360×620 小窗，是否打开完整中控台由用户自行选择。
+        Task { @MainActor in
+            MenuBarLabel.showPanel {
+                NotificationCenter.default.post(name: Notification.Name("TokenMini.openCompactPanel"), object: nil)
+            }
+        }
         return true
     }
 
@@ -185,6 +221,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         duplicateGuardTimer?.invalidate()
         if let duplicateLaunchObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(duplicateLaunchObserver)
+        }
+        if let reopenNotificationObserver {
+            DistributedNotificationCenter.default().removeObserver(reopenNotificationObserver)
         }
     }
 
@@ -273,7 +312,12 @@ private struct AutoOpenDashboard: ViewModifier {
         }.onReceive(NotificationCenter.default.publisher(for: Notification.Name("TokenMini.openDashboard"))) { _ in
             openWindow(id: "dashboard")
             NSApp.activate(ignoringOtherApps: true)
+        }.onReceive(NotificationCenter.default.publisher(for: Notification.Name("TokenMini.openCompactPanel"))) { _ in
+            AnchoredPopoverWindowManager.shared.present()
         }.onAppear {
+            AppWindowRouter.openWindowHandler = { id in
+                openWindow(id: id)
+            }
             let environment = ProcessInfo.processInfo.environment
             if WorkbenchPreview.active {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -285,7 +329,10 @@ private struct AutoOpenDashboard: ViewModifier {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 12) { openWindow(id: "dashboard") }
             }
             if (environment["TOKENMINI_OPEN_LEADERBOARD"] ?? environment["MACPULSE_OPEN_LEADERBOARD"]) != nil {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { openWindow(id: "leaderboard") }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                    DisplaySettings.shared.dashboardMode = .rankings
+                    openWindow(id: "dashboard")
+                }
             }
         }
     }

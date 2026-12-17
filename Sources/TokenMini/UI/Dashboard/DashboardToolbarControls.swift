@@ -16,8 +16,8 @@ struct DashboardToolbarLabel: View {
                 .accessibilityHidden(true)
             Text(title).font(.system(size: 12, weight: .medium))
         }
-        .foregroundStyle(selected ? (settings.isDarkSkin ? Color.black : Color.white)
-                         : (settings.isPrism ? Prism.silver : (settings.isDarkSkin ? Color.white : Color.primary)))
+        .foregroundStyle(selected ? (settings.isKlein ? Klein.text : (settings.isDarkSkin ? Color.black : Color.white))
+                         : (settings.isPrism ? Prism.silver : (settings.isKlein ? Klein.text : (settings.isDarkSkin ? Color.white : Color.primary))))
         .lineLimit(1)
         .fixedSize()
         .contentShape(Rectangle())
@@ -35,20 +35,22 @@ struct DashboardToolbarChrome: ViewModifier {
     private var hovering: Bool { isEnabled && mouse != nil }
 
     private var fill: Color {
-        if selected { return themeAccent() }
+        if selected { return settings.isKlein ? Klein.kleinBright : themeAccent() }
         if settings.isPrism { return hovering ? Prism.panelHi : Prism.panel }
+        if settings.isKlein { return hovering ? Klein.glassFillHi : Klein.glassFill }
         return Color.primary.opacity(hovering ? 0.10 : 0.04)
     }
 
     func body(content: Content) -> some View {
+        let radius: CGFloat = settings.isKlein ? Klein.controlRadius : 5
         content
             .font(.system(size: 12, weight: .medium))
             .padding(.horizontal, 12)
             .frame(height: 30)
             .contentShape(Rectangle())
-            .background(fill, in: RoundedRectangle(cornerRadius: 5))
-            .overlay(RoundedRectangle(cornerRadius: 5)
-                .strokeBorder(selected ? themeAccent() : (settings.isPrism ? Prism.line : Color.primary.opacity(0.2)), lineWidth: 1))
+            .background(fill, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .strokeBorder(selected ? (settings.isKlein ? Klein.iceLight.opacity(0.6) : themeAccent()) : (settings.isPrism ? Prism.line : (settings.isKlein ? Klein.line : Color.primary.opacity(0.2))), lineWidth: 1))
             .overlay {
                 if settings.isDarkSkin {
                     SweepBorder(shape: RoundedRectangle(cornerRadius: 5),

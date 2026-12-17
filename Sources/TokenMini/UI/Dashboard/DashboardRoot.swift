@@ -18,7 +18,7 @@ struct DashboardRoot: View {
             Divider()
             GeometryReader { viewport in
                 if settings.isDarkSkin {
-                    HUDScrollView(accent: settings.isLED ? LED.amber : HUD.cyan) {
+                    HUDScrollView(accent: settings.isKlein ? Klein.ice : (settings.isLED ? LED.amber : HUD.cyan)) {
                         scrollContent(width: viewport.size.width)
                     }
                 } else {
@@ -28,19 +28,20 @@ struct DashboardRoot: View {
             .background(scrollBackground)
         }
         .frame(minWidth: 760, maxWidth: .infinity, minHeight: 560, maxHeight: .infinity)
-        .background(settings.isLED ? LED.bg : (settings.isHUD ? HUD.bg : Color.clear))
+        .background(settings.isKlein ? Klein.bgTop : (settings.isLED ? LED.bg : (settings.isHUD ? HUD.bg : Color.clear)))
         .tint(themeTint)
         .preferredColorScheme(settings.isDarkSkin ? .dark : nil)
         .transaction { if reduceMotion { $0.animation = nil; $0.disablesAnimations = true } }
         .onAppear { bringToFront() }
         .onDisappear {
-            // 监控台关闭 → 回纯菜单栏态(隐藏 Dock 图标)
-            NSApp.setActivationPolicy(.accessory)
+            // 若用户关闭了程序坞显示，则在主窗关闭后退回纯菜单栏态
+            DisplaySettings.shared.applyDockVisibility()
         }
     }
 
-    /// 强调色:LED 琥珀 / HUD 青 / 经典跟随系统
+    /// 强调色:Klein 克莱因极光蓝 / LED 琥珀 / HUD 青 / 经典跟随系统
     private var themeTint: Color? {
+        if settings.isKlein { return Klein.ice }
         if settings.isLED { return LED.amber }
         if settings.isHUD { return HUD.cyan }
         return nil
@@ -49,6 +50,7 @@ struct DashboardRoot: View {
     @ViewBuilder
     private var filterBarBackground: some View {
         if settings.isPrism { Rectangle().fill(Prism.bg) }
+        else if settings.isKlein { Rectangle().fill(Color(red: 6/255, green: 14/255, blue: 34/255).opacity(0.92)) }
         else if settings.isLED { Rectangle().fill(LED.bg.opacity(0.96)) }
         else if settings.isHUD { Rectangle().fill(HUD.bg.opacity(0.96)) }
         else { Rectangle().fill(.bar) }
@@ -56,8 +58,15 @@ struct DashboardRoot: View {
 
     private func scrollContent(width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            dashboardCards.frame(width: max(0, width - 40), alignment: .leading).padding(20)
-            if settings.isPrism && settings.dashboardMode == .analysis { prismHero.frame(width: width) }
+            if settings.dashboardMode == .rankings {
+                LeaderboardView(embedded: true)
+                    .analyticsSurface(.rankingsViewed)
+                    .frame(width: max(0, width - 40), alignment: .leading)
+                    .padding(20)
+            } else {
+                dashboardCards.frame(width: max(0, width - 40), alignment: .leading).padding(20)
+                if settings.isPrism && settings.dashboardMode == .analysis { prismHero.frame(width: width) }
+            }
         }
         .frame(width: width, alignment: .leading)
     }
@@ -86,7 +95,7 @@ struct DashboardRoot: View {
                 TrendCard()
             }
             GlassCard {
-                TokenActivityView(history: usage.dashboard.activity, range: usage.dashboard.timeRange, accent: settings.isLED ? LED.amber : (settings.isHUD ? HUD.cyan : .accentColor))
+                TokenActivityView(history: usage.dashboard.activity, range: usage.dashboard.timeRange, accent: settings.isKlein ? Klein.ice : (settings.isLED ? LED.amber : (settings.isHUD ? HUD.cyan : .accentColor)))
             }
             if settings.dashboardMode == .analysis {
                 HStack(alignment: .top, spacing: 16) {
@@ -113,7 +122,9 @@ struct DashboardRoot: View {
     /// 内容区背景:LED = 近黑底 + 极淡点阵;HUD = 深空底 + 极淡工程网格;经典 = 原版窗口色渐变
     @ViewBuilder
     private var scrollBackground: some View {
-        if settings.isLED {
+        if settings.isKlein {
+            KleinBackdrop().ignoresSafeArea()
+        } else if settings.isLED {
             ZStack {
                 LED.bg
                 LEDDotMatrix(tint: LED.amber, pitch: 6, alpha: 0.05)
@@ -140,6 +151,7 @@ struct DashboardRoot: View {
 private struct FilterBar: View {
     @State private var showSources = false
     @EnvironmentObject var usage: UsageStore
+    @EnvironmentObject var leaderboard: LeaderboardStore
     @Environment(\.openWindow) private var openWindow
     private let presets: [UsageFilter.TimeRange] = [.last24h, .today] + UsageFilter.TimeRange.historyPresets
 
@@ -147,40 +159,55 @@ private struct FilterBar: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            ViewThatFits(in: .horizontal) {
+            if settings.dashboardMode == .rankings {
                 HStack(spacing: 16) {
-                    timePresets
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L10n.text("消耗排行"))
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(settings.historyInk)
+                        Text(L10n.text("按上海时区每日汇总 · 仅统计总量"))
+                            .font(.system(size: 11))
+                            .foregroundStyle(settings.historySecondary)
+                    }
                     Spacer(minLength: 16)
                     dashboardActions
                 }
-                VStack(alignment: .trailing, spacing: 8) {
-                    HStack { timePresets; Spacer() }
-                    dashboardActions
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 16) {
+                        timePresets
+                        Spacer(minLength: 16)
+                        dashboardActions
+                    }
+                    VStack(alignment: .trailing, spacing: 8) {
+                        HStack { timePresets; Spacer() }
+                        dashboardActions
+                    }
                 }
-            }
-            HStack(spacing: 10) {
-                multiMenu(L10n.text("产品"), options: usage.dashboard.facets.tools.map { ($0.rawValue, $0.label) },
-                          selection: toolBinding)
-                multiMenu(L10n.text("项目"), options: usage.dashboard.facets.projects.map {
-                    ($0, settings.projectName($0))
-                }, selection: $usage.filter.projects)
-                multiMenu(L10n.text("模型"), options: usage.dashboard.facets.models.map { ($0, shortModel($0)) },
-                          selection: $usage.filter.models)
-                multiMenu(L10n.text("Token 构成"), options: TokenType.allCases.map { ($0.rawValue, $0.label) },
-                          selection: tokenTypeBinding)
-                Spacer()
-                if usage.filter != UsageFilter(time: usage.filter.time) {
-                    Button(L10n.text("重置筛选")) { usage.filter = UsageFilter(time: usage.filter.time) }
-                        .buttonStyle(ThemedToolbarButtonStyle())
-                        .font(settings.isLED ? LED.display(10, .medium)
-                              : (settings.isHUD ? HUD.mono(10) : .caption))
-                        .foregroundStyle(settings.isLED ? LED.dim
-                                         : (settings.isHUD ? HUD.dim : Color.secondary))
+                HStack(spacing: 10) {
+                    multiMenu(L10n.text("产品"), options: usage.dashboard.facets.tools.map { ($0.rawValue, $0.label) },
+                              selection: toolBinding)
+                    multiMenu(L10n.text("项目"), options: usage.dashboard.facets.projects.map {
+                        ($0, settings.projectName($0))
+                    }, selection: $usage.filter.projects)
+                    multiMenu(L10n.text("模型"), options: usage.dashboard.facets.models.map { ($0, shortModel($0)) },
+                              selection: $usage.filter.models)
+                    multiMenu(L10n.text("Token 构成"), options: TokenType.allCases.map { ($0.rawValue, $0.label) },
+                              selection: tokenTypeBinding)
+                    Spacer()
+                    if usage.filter != UsageFilter(time: usage.filter.time) {
+                        Button(L10n.text("重置筛选")) { usage.filter = UsageFilter(time: usage.filter.time) }
+                            .buttonStyle(ThemedToolbarButtonStyle())
+                            .font(settings.isLED ? LED.display(10, .medium)
+                                  : (settings.isHUD ? HUD.mono(10) : .caption))
+                            .foregroundStyle(settings.isLED ? LED.dim
+                                             : (settings.isHUD ? HUD.dim : Color.secondary))
+                    }
                 }
-            }
-            if usage.filter != UsageFilter(time: usage.filter.time) { selectedFilters }
-            if usage.isReaggregating {
-                HStack { ProgressView().controlSize(.mini); Text(L10n.text("正在按所选条件计算…")).font(.caption); Spacer() }
+                if usage.filter != UsageFilter(time: usage.filter.time) { selectedFilters }
+                if usage.isReaggregating {
+                    HStack { ProgressView().controlSize(.mini); Text(L10n.text("正在按所选条件计算…")).font(.caption); Spacer() }
+                }
             }
         }
     }
@@ -193,19 +220,20 @@ private struct FilterBar: View {
         HStack(spacing: 8) {
             ForEach(DashboardMode.allCases) { mode in
                 let selected = settings.dashboardMode == mode
+                let title: String = mode == .rankings ? L10n.text("排行") : mode.label
+                let icon: String = {
+                    switch mode {
+                    case .overview: return "square.grid.2x2"
+                    case .analysis: return "chart.xyaxis.line"
+                    case .rankings: return "trophy"
+                    }
+                }()
                 Button { settings.dashboardMode = mode } label: {
-                    DashboardToolbarLabel(title: mode.label,
-                                          icon: mode == .overview ? "square.grid.2x2" : "chart.xyaxis.line",
-                                          selected: selected)
+                    DashboardToolbarLabel(title: title, icon: icon, selected: selected)
                 }
                 .buttonStyle(DashboardToolbarButtonStyle(selected: selected))
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
-            Button { openWindow(id: "leaderboard") } label: {
-                DashboardToolbarLabel(title: L10n.text("排行"), icon: "trophy")
-            }
-            .buttonStyle(DashboardToolbarButtonStyle())
-            .help(L10n.text("社区排行榜"))
             Button { showSources = true } label: {
                 DashboardToolbarLabel(title: L10n.text("数据源"), icon: "externaldrive")
             }
@@ -936,7 +964,7 @@ struct DisplaySettingsMenu: View {
     @State private var presented = false
     @State private var analyticsPresented = false
     var body: some View {
-        if settings.isPrism {
+        if settings.isPrism || settings.isKlein {
             Button { presented.toggle() } label: {
                 DashboardToolbarLabel(title: L10n.text("外观"), icon: "slider.horizontal.3")
             }
@@ -1017,7 +1045,7 @@ struct DisplaySettingsMenu: View {
             }
             Divider()
             Button(L10n.text("产品统计与隐私…")) { analyticsPresented = true }
-            Button(L10n.text("社区排行榜…")) { openWindow(id: "leaderboard") }
+            Button(L10n.text("社区排行榜…")) { AppWindowRouter.open("leaderboard") }
             Button(L10n.text("检查更新…")) { updates.checkForUpdates() }
                 .disabled(!updates.canCheckForUpdates)
             Menu(L10n.text("关于 TokenMini")) {

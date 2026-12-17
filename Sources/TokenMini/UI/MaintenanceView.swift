@@ -26,9 +26,13 @@ struct MaintenanceView: View {
         }
         .padding(20)
         .modifier(PrismSecondaryPageChrome())
-        .background(settings.isPrism ? Prism.bg : Color(nsColor: .windowBackgroundColor))
+        .background {
+            if settings.isPrism { Prism.bg }
+            else if settings.isKlein { KleinBackdrop() }
+            else { Color(nsColor: .windowBackgroundColor) }
+        }
         .preferredColorScheme(settings.isDarkSkin ? .dark : nil)
-        .tint(settings.isPrism ? Prism.mint : .accentColor)
+        .tint(settings.isPrism ? Prism.mint : (settings.isKlein ? Klein.ice : .accentColor))
         .frame(minWidth: 600, minHeight: 500)
         .onAppear { if !cleanup.hasScanned { cleanup.scan() }; system.refresh() }
         .alert(L10n.text("永久删除所选文件？"), isPresented: Binding(
@@ -206,8 +210,7 @@ struct CleanupStatusView: View {
         if !cleanup.issues.isEmpty {
             Button(L10n.text("\(cleanup.issues.count) 项未能读取 · 查看原因与权限设置")) {
                 cleanup.page = .cleanup
-                openWindow(id: "maintenance")
-                NSApp.activate(ignoringOtherApps: true)
+                AppWindowRouter.open("maintenance")
             }
             .font(.caption2).foregroundStyle(.orange).buttonStyle(.plain)
         }

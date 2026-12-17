@@ -5,6 +5,7 @@ struct ClassicSimpleHomeView: View {
     @EnvironmentObject var system: SystemMonitor
     @EnvironmentObject var usage: UsageStore
     @EnvironmentObject var quota: QuotaStore
+    @EnvironmentObject var leaderboard: LeaderboardStore
     @ObservedObject private var settings = DisplaySettings.shared
 
     var body: some View {
@@ -18,6 +19,7 @@ struct ClassicSimpleHomeView: View {
                 ClassicHealthLightRow()
                 quotaSection(now: now)
                 spendRow
+                rankingEntryCard
             }
         }
     }
@@ -52,6 +54,40 @@ struct ClassicSimpleHomeView: View {
         }
         .padding(.vertical, 8).padding(.horizontal, 4)
         .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private var rankingEntryCard: some View {
+        Button {
+            AppWindowRouter.open("leaderboard")
+        } label: {
+            HStack(spacing: 10) {
+                ThemeRankingIcon(theme: .classic, size: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(leaderboard.isJoined && leaderboard.profile != nil
+                         ? L10n.text("消耗排行 · ") + (leaderboard.profile?.nickname ?? "")
+                         : L10n.text("消耗排行"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Text(leaderboard.compactStandingSummary)
+                        .font(.caption2)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                HStack(spacing: 2) {
+                    Text(L10n.text("进入"))
+                    Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold))
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tint)
+            }
+            .padding(.horizontal, 11)
+            .padding(.vertical, 9)
+            .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 
     private func spendCell(_ title: String, _ value: String) -> some View {

@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Combine
 
@@ -28,6 +29,7 @@ enum CurrencyMode: String, CaseIterable, Identifiable {
 /// 切换必须覆盖所有界面:弹窗及其二三级页面、监控台、灵动岛。
 enum AppTheme: String, CaseIterable, Identifiable {
     case prism
+    case klein
     case classic
     case hud
     case led
@@ -35,6 +37,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .prism: return L10n.text("Prism 光核 · 官网同款")
+        case .klein: return L10n.text("克莱因 · 极光玻璃")
         case .classic: return L10n.text("经典")
         case .hud: return L10n.text("HUD 科幻")
         case .led: return L10n.text("LED 仪表")
@@ -45,8 +48,15 @@ enum AppTheme: String, CaseIterable, Identifiable {
 enum DashboardMode: String, CaseIterable, Identifiable {
     case overview
     case analysis
+    case rankings
     var id: String { rawValue }
-    var label: String { self == .overview ? L10n.text("一眼看懂") : L10n.text("分析模式") }
+    var label: String {
+        switch self {
+        case .overview: return L10n.text("一眼看懂")
+        case .analysis: return L10n.text("分析模式")
+        case .rankings: return L10n.text("消耗排行")
+        }
+    }
 }
 
 /// 全局显示设置(计量单位 / 货币 / 汇率),UserDefaults 持久化。
@@ -66,13 +76,21 @@ final class DisplaySettings: ObservableObject {
     @Published var theme: AppTheme { didSet { d.set(theme.rawValue, forKey: kTheme) } }
     @Published var dashboardMode: DashboardMode { didSet { d.set(dashboardMode.rawValue, forKey: kDashboardMode) } }
     @Published var privacyMode: Bool { didSet { d.set(privacyMode, forKey: kPrivacyMode) } }
+    /// 默认在 macOS 底部程序坞（Dock）显示图标，避免菜单栏图标被刘海屏遮挡时找不到入口。
+    @Published var showInDock: Bool {
+        didSet {
+            d.set(showInDock, forKey: kShowInDock)
+            applyDockVisibility()
+        }
+    }
 
     /// 便捷判断(视图分支用)
     var isPrism: Bool { theme == .prism }
+    var isKlein: Bool { theme == .klein }
     /// Prism 复用 HUD 数据视图，材质和排版由独立皮肤组件提供。
     var isHUD: Bool { theme == .hud || theme == .prism }
     var isLED: Bool { theme == .led }
-    /// 深色系主题(HUD/LED):需要强制暗色 + 自绘滚动条
+    /// 深色系主题(Prism/Klein/HUD/LED):需要强制暗色 + 自绘滚动条
     var isDarkSkin: Bool { theme != .classic }
 
     private let d = UserDefaults.standard
@@ -83,6 +101,7 @@ final class DisplaySettings: ObservableObject {
     private let kTheme = "macpulse.theme"
     private let kDashboardMode = "macpulse.dashboardMode"
     private let kPrivacyMode = "macpulse.privacyMode"
+    private let kShowInDock = "tokenmini.showInDock"
 
     private init() {
         tokenUnit = TokenUnitMode(rawValue: d.string(forKey: kUnit) ?? "") ?? .auto
@@ -97,6 +116,17 @@ final class DisplaySettings: ObservableObject {
         dashboardMode = DashboardMode(rawValue: d.string(forKey: kDashboardMode) ?? "") ?? .overview
         // Fresh installs show real project names; preserve an existing opt-in to hide them.
         privacyMode = d.object(forKey: kPrivacyMode) as? Bool ?? false
+        showInDock = d.object(forKey: kShowInDock) as? Bool ?? true
+    }
+
+    func applyDockVisibility(windowOpen: Bool = false) {
+        let shouldShow = showInDock || windowOpen
+        DispatchQueue.main.async {
+            let target: NSApplication.ActivationPolicy = shouldShow ? .regular : .accessory
+            if NSApp != nil && NSApp.activationPolicy() != target {
+                NSApp.setActivationPolicy(target)
+            }
+        }
     }
 
     func projectName(_ raw: String) -> String {

@@ -4,6 +4,7 @@ import Foundation
 @MainActor
 final class LeaderboardStore: ObservableObject {
     @Published var metric: RankingMetric = .tokens
+    @Published var period: RankingPeriod = .day
     @Published private(set) var isJoined = false
     @Published private(set) var profile: RankingProfile?
     @Published private(set) var ranking: RankingListResponse?
@@ -11,23 +12,60 @@ final class LeaderboardStore: ObservableObject {
     @Published private(set) var me: RankingMeResponse?
     @Published private(set) var loading = false
     @Published private(set) var signingIn = false
+    @Published private(set) var sendingOtp = false
+    @Published private(set) var savingProfile = false
     @Published private(set) var syncing = false
     @Published private(set) var lastSyncAt: Date?
     @Published var message: String?
 
-    private let api = RankingAPIClient(baseURL: AppInfo.homepage)
+    private let api: ZopcRankingAPIClient
+    private let persistTokens: Bool
     private weak var usage: UsageStore?
     private var usageScanObservation: AnyCancellable?
     private var accessToken: String?
     private var refreshToken: String?
     private var refreshTask: Task<RankingRefreshResponse, Swift.Error>?
     private var lastUploadFingerprint: String?
+    private let uploadIntervalSeconds: TimeInterval = 15 * 60
+    private let uploadJitterSeconds: TimeInterval = Double(Int.random(in: 0...120))
     private var started = false
 
-    init() {
-        accessToken = RankingKeychain.load(.access)
-        refreshToken = RankingKeychain.load(.refresh)
-        isJoined = refreshToken != nil
+    var snapshotUpdatedAt: Date? {
+        guard let raw = ranking?.updatedAt, !raw.isEmpty else { return nil }
+        let isoFrac = ISO8601DateFormatter()
+        isoFrac.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = isoFrac.date(from: raw) { return date }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime]
+        return iso.date(from: raw)
+    }
+
+    /// 紧凑浮窗入口卡片的副标题（随当前选中的日/周/月榜动态展示）。
+    var compactStandingSummary: String {
+        if isJoined, let me {
+            let tRank = me.tokens.rank.map { String(format: "#%02d", $0) } ?? "--"
+            let cRank = me.cost.rank.map { String(format: "#%02d", $0) } ?? "--"
+            return L10n.text("\(period.label) Token \(tRank) · 消费 \(cRank)")
+        }
+        return L10n.text("查看你的 Token 消耗排在第几")
+    }
+
+    var refreshIntervalMinutes: Int {
+        max(1, (ranking?.refreshIntervalSeconds ?? 900) / 60)
+    }
+
+    init(
+        baseURL: URL = AppInfo.zopcAPIBase,
+        sessionConfiguration: URLSessionConfiguration? = nil,
+        persistTokens: Bool = true
+    ) {
+        self.api = ZopcRankingAPIClient(baseURL: baseURL, sessionConfiguration: sessionConfiguration)
+        self.persistTokens = persistTokens
+        if persistTokens, let session = RankingKeychain.loadSession() {
+            accessToken = session.accessToken
+            refreshToken = session.refreshToken
+            isJoined = accessToken != nil || refreshToken != nil
+        }
     }
 
     func start(usage: UsageStore) {
@@ -44,28 +82,33 @@ final class LeaderboardStore: ObservableObject {
         guard isJoined else { return }
         Task { [weak self] in
             await self?.syncIfNeeded(force: true)
+            await self?.load()
         }
     }
 
-    /// 打开排行榜窗口时调用。公开榜单不要求登录。
+    /// 打开排行榜窗口或切换指标/周期时调用。公开榜单不要求登录。
     func load() async {
         loading = true
         rankingError = nil
-        let selected = metric
+        let selectedMetric = metric
+        let selectedPeriod = period
         do {
-            async let publicResult = api.rankings(metric: selected)
             if isJoined {
+                await syncIfNeeded()
+                async let publicResult: RankingListResponse = authorized { token in
+                    try await self.api.rankings(metric: selectedMetric, period: selectedPeriod, accessToken: token)
+                }
                 async let myResult: RankingMeResponse = authorized { token in
-                    try await self.api.myRanking(accessToken: token)
+                    try await self.api.myRanking(period: selectedPeriod, accessToken: token)
                 }
                 let (nextRanking, nextMe) = try await (publicResult, myResult)
-                guard metric == selected else { loading = false; return }
+                guard metric == selectedMetric, period == selectedPeriod else { loading = false; return }
                 ranking = nextRanking
                 me = nextMe
                 profile = nextMe.profile
             } else {
-                let nextRanking = try await publicResult
-                guard metric == selected else { loading = false; return }
+                let nextRanking = try await api.rankings(metric: selectedMetric, period: selectedPeriod, accessToken: nil)
+                guard metric == selectedMetric, period == selectedPeriod else { loading = false; return }
                 ranking = nextRanking
                 me = nil
             }
@@ -75,46 +118,148 @@ final class LeaderboardStore: ObservableObject {
         loading = false
     }
 
-    /// 唯一加入入口：Google 登录成功即加入，默认打码展示。
-    func signInAndJoin() async {
+    // MARK: - App 内嵌 ZOPC 账号登录（手机号验证码 + 海外访问码）
+
+    func sendOTP(phone: String) async throws -> Int {
+        guard !sendingOtp else { return 60 }
+        sendingOtp = true
+        message = nil
+        defer { sendingOtp = false }
+        let normalized = Self.normalizePhoneInput(phone)
+        let response = try await api.sendOTP(phone: normalized)
+        return response.retryAfterSeconds ?? 60
+    }
+
+    func loginWithOTP(phone: String, code: String) async throws {
         guard !signingIn else { return }
         signingIn = true
         message = nil
-        do {
-            let config = try await api.config()
-            guard config.authReady, let clientID = config.googleDesktopClientID, !clientID.isEmpty else {
-                throw RankingAPIError.configuration(L10n.text("排行榜登录尚未开放"))
-            }
-            let idToken = try await GoogleOAuthClient().signIn(clientID: clientID)
-            let auth = try await api.googleLogin(idToken: idToken, appVersion: AppInfo.displayVersion)
-            do {
-                try persist(access: auth.accessToken, refresh: auth.refreshToken)
-            } catch {
-                try? await api.leaveRanking(accessToken: auth.accessToken)
-                throw RankingAPIError.keychain
-            }
-            profile = auth.profile
-            isJoined = true
-            await syncIfNeeded(force: true)
-            await load()
-        } catch {
-            message = readable(error)
-        }
-        signingIn = false
+        defer { signingIn = false }
+        let normalized = Self.normalizePhoneInput(phone)
+        let trimmedCode = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        let auth = try await api.verifyOTP(phone: normalized, code: trimmedCode)
+        try persist(access: auth.token, refresh: auth.refreshToken)
+        isJoined = true
+        await syncIfNeeded(force: true)
+        await load()
     }
 
-    func setPublicName(_ enabled: Bool) async {
+    func loginWithSpecialCode(_ code: String) async throws {
+        guard !signingIn else { return }
+        signingIn = true
+        message = nil
+        defer { signingIn = false }
+        let trimmed = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        let auth = try await api.specialLogin(code: trimmed)
+        try persist(access: auth.token, refresh: nil)
+        isJoined = true
+        await syncIfNeeded(force: true)
+        await load()
+    }
+
+    // MARK: - 资料编辑（直写 ZOPC 官网用户资料体系并即时同步回排行榜）
+
+    func updateNickname(_ rawNickname: String) async throws {
+        guard isJoined, !savingProfile else { return }
+        savingProfile = true
+        message = nil
+        defer { savingProfile = false }
+        let trimmed = rawNickname.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= 24 else {
+            throw RankingAPIError.server(L10n.text("昵称长度需在 1 至 24 个字符之间"), 400)
+        }
+        let updated = try await authorized { token in
+            try await self.api.updateNickname(trimmed, accessToken: token)
+        }
+        if var next = profile {
+            next.nickname = updated.nickname ?? trimmed
+            profile = next
+        }
+        if var next = me {
+            next.profile.nickname = updated.nickname ?? trimmed
+            me = next
+        }
+        await load()
+    }
+
+    func selectBuiltinAvatar(_ avatarId: String) async throws {
+        guard isJoined, !savingProfile else { return }
+        savingProfile = true
+        message = nil
+        defer { savingProfile = false }
+        let expectedVersion = try await currentAvatarProfileVersion()
+        let result = try await authorized { token in
+            try await self.api.selectBuiltinAvatar(
+                avatarId: avatarId,
+                expectedProfileVersion: expectedVersion,
+                idempotencyKey: Self.makeIdempotencyKey(),
+                accessToken: token
+            )
+        }
+        applyAvatarMutation(result)
+        await load()
+    }
+
+    func uploadCustomAvatar(from fileURL: URL) async throws {
+        guard isJoined, !savingProfile else { return }
+        savingProfile = true
+        message = nil
+        defer { savingProfile = false }
+        let rawData = try Data(contentsOf: fileURL)
+        let processed = try ZopcAvatarImageProcessor.processSquare512PNG(from: rawData)
+        let expectedVersion = try await currentAvatarProfileVersion()
+        let key = Self.makeIdempotencyKey()
+
+        let intent = try await authorized { token in
+            try await self.api.requestAvatarUploadIntent(
+                checksumSha256: processed.sha256Hex,
+                size: processed.pngData.count,
+                mime: processed.mime,
+                width: processed.width,
+                height: processed.height,
+                expectedProfileVersion: expectedVersion,
+                idempotencyKey: key,
+                accessToken: token
+            )
+        }
+        try await api.putAvatarBytes(
+            uploadUrl: intent.uploadUrl,
+            headers: intent.requiredHeaders,
+            data: processed.pngData
+        )
+        let committed = try await authorized { token in
+            try await self.api.commitCustomAvatar(
+                quarantineKey: intent.quarantineKey,
+                checksumSha256: processed.sha256Hex,
+                size: processed.pngData.count,
+                mime: processed.mime,
+                width: processed.width,
+                height: processed.height,
+                expectedProfileVersion: expectedVersion,
+                idempotencyKey: key,
+                accessToken: token
+            )
+        }
+        applyAvatarMutation(committed)
+        await load()
+    }
+
+    // MARK: - 隐私设置、退出与每日汇总上报
+
+    func setPublicProfile(_ enabled: Bool) async {
         guard isJoined else { return }
         message = nil
         do {
             try await authorized { token in
-                try await self.api.setDisplayMode(enabled ? "public" : "masked", accessToken: token)
+                try await self.api.setPrivacy(publicProfile: enabled, accessToken: token)
             }
             if var next = profile {
+                next.publicProfile = enabled
                 next.displayMode = enabled ? "public" : "masked"
                 profile = next
             }
             if var next = me {
+                next.profile.publicProfile = enabled
                 next.profile.displayMode = enabled ? "public" : "masked"
                 me = next
             }
@@ -124,7 +269,7 @@ final class LeaderboardStore: ObservableObject {
         }
     }
 
-    /// 退出排行榜会先让服务端删除公开榜单数据和刷新会话，成功后再清本机钥匙串。
+    /// 退出排行榜：服务端删除榜单数据，本地清理钥匙串会话（保留 ZOPC 官网账号本身）。
     func leave() async {
         guard isJoined else { return }
         message = nil
@@ -146,7 +291,7 @@ final class LeaderboardStore: ObservableObject {
         let fingerprint = "\(aggregate.localDay):\(aggregate.totalTokens):\(aggregate.estimatedCostMicroUSD)"
         if !force {
             if lastUploadFingerprint == fingerprint { return }
-            if let lastSyncAt, Date().timeIntervalSince(lastSyncAt) < 10 * 60 { return }
+            if let lastSyncAt, Date().timeIntervalSince(lastSyncAt) < uploadIntervalSeconds + uploadJitterSeconds { return }
         }
         syncing = true
         do {
@@ -155,17 +300,57 @@ final class LeaderboardStore: ObservableObject {
             }
             lastUploadFingerprint = fingerprint
             lastSyncAt = Date()
+            message = nil
             if me != nil {
-                me = try? await authorized { token in
-                    try await self.api.myRanking(accessToken: token)
+                async let refreshedMe: RankingMeResponse? = try? authorized { token in
+                    try await self.api.myRanking(period: self.period, accessToken: token)
                 }
-                profile = me?.profile ?? profile
+                async let refreshedList: RankingListResponse? = try? authorized { token in
+                    try await self.api.rankings(metric: self.metric, period: self.period, accessToken: token)
+                }
+                let (nextMe, nextList) = await (refreshedMe, refreshedList)
+                if let nextMe {
+                    me = nextMe
+                    profile = nextMe.profile
+                }
+                if let nextList {
+                    ranking = nextList
+                }
             }
         } catch {
             // 排行榜故障不影响本地监控；错误仅在排行榜页中展示。
             if message == nil { message = L10n.text("排行榜同步暂时不可用，本地监控不受影响") }
         }
         syncing = false
+    }
+
+    // MARK: - Internal Helpers
+
+    private func currentAvatarProfileVersion() async throws -> String {
+        if let v = profile?.avatarProfileVersion, !v.isEmpty {
+            return v
+        }
+        let fresh = try await authorized { token in
+            try await self.api.myRanking(period: self.period, accessToken: token)
+        }
+        me = fresh
+        profile = fresh.profile
+        return fresh.profile.avatarProfileVersion
+    }
+
+    private func applyAvatarMutation(_ result: AvatarMutationResult) {
+        if var next = profile {
+            next.avatarRef = result.avatarRef
+            next.avatarUrl = result.read?.signedGetUrl
+            next.avatarProfileVersion = result.profileVersion
+            profile = next
+        }
+        if var next = me {
+            next.profile.avatarRef = result.avatarRef
+            next.profile.avatarUrl = result.read?.signedGetUrl
+            next.profile.avatarProfileVersion = result.profileVersion
+            me = next
+        }
     }
 
     private func authorized<T>(_ operation: @escaping (String) async throws -> T) async throws -> T {
@@ -208,20 +393,24 @@ final class LeaderboardStore: ObservableObject {
         return response.accessToken
     }
 
-    private func persist(access: String, refresh: String) throws {
-        do {
-            try RankingKeychain.store(access, as: .access)
-            try RankingKeychain.store(refresh, as: .refresh)
-        } catch {
-            RankingKeychain.clear()
-            throw error
+    private func persist(access: String, refresh: String?) throws {
+        let effectiveRefresh = (refresh?.isEmpty == false) ? refresh : refreshToken
+        if persistTokens {
+            do {
+                try RankingKeychain.saveSession(access: access, refresh: effectiveRefresh)
+            } catch {
+                RankingKeychain.clear()
+                throw RankingAPIError.keychain
+            }
         }
         accessToken = access
-        refreshToken = refresh
+        if let effectiveRefresh, !effectiveRefresh.isEmpty {
+            refreshToken = effectiveRefresh
+        }
     }
 
     private func clearLocalSession() {
-        RankingKeychain.clear()
+        if persistTokens { RankingKeychain.clear() }
         accessToken = nil
         refreshToken = nil
         refreshTask?.cancel()
@@ -238,66 +427,211 @@ final class LeaderboardStore: ObservableObject {
            let description = localized.errorDescription { return description }
         return L10n.text("服务暂时不可用，请稍后重试")
     }
+
+    static func normalizePhoneInput(_ raw: String) -> String {
+        let digits = raw.filter(\.isNumber)
+        if digits.hasPrefix("86") && digits.count == 13 {
+            return String(digits.dropFirst(2))
+        }
+        return digits
+    }
+
+    private static func makeIdempotencyKey() -> String {
+        "tm_\(UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased())"
+    }
 }
 
-private struct RankingAPIClient {
+// MARK: - ZOPC FC API Client
+
+private struct ZopcRankingAPIClient {
     private let baseURL: URL
     private let session: URLSession
     private let decoder: JSONDecoder
-    private let encoder: JSONEncoder
 
-    init(baseURL: URL) {
+    init(baseURL: URL, sessionConfiguration: URLSessionConfiguration? = nil) {
         self.baseURL = baseURL
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 20
-        configuration.timeoutIntervalForResource = 30
-        configuration.waitsForConnectivity = true
+        let configuration = sessionConfiguration ?? {
+            let cfg = URLSessionConfiguration.ephemeral
+            cfg.timeoutIntervalForRequest = 20
+            cfg.timeoutIntervalForResource = 30
+            cfg.waitsForConnectivity = true
+            return cfg
+        }()
         session = URLSession(configuration: configuration)
         decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        encoder = JSONEncoder()
-        encoder.keyEncodingStrategy = .convertToSnakeCase
     }
 
-    func config() async throws -> RankingConfigResponse {
-        try await request(path: "/api/v1/config")
+    func sendOTP(phone: String) async throws -> ZopcOtpSendResponse {
+        try await request(path: "/auth/otp/send", method: "POST", body: ["phone": phone])
     }
 
-    func googleLogin(idToken: String, appVersion: String) async throws -> RankingAuthResponse {
+    func verifyOTP(phone: String, code: String) async throws -> ZopcOtpVerifyResponse {
         try await request(
-            path: "/api/v1/auth/google", method: "POST",
-            body: GoogleLoginBody(idToken: idToken, displayMode: "masked", appVersion: appVersion))
+            path: "/auth/otp/verify",
+            method: "POST",
+            body: ["phone": phone, "code": code, "client": "tokenmini"]
+        )
+    }
+
+    func specialLogin(code: String) async throws -> ZopcSpecialLoginResponse {
+        try await request(path: "/auth/special", method: "POST", body: ["code": code])
     }
 
     func refresh(refreshToken: String) async throws -> RankingRefreshResponse {
         try await request(
-            path: "/api/v1/auth/refresh", method: "POST",
-            body: RefreshBody(refreshToken: refreshToken))
+            path: "/tokenmini/auth/refresh",
+            method: "POST",
+            body: ["refreshToken": refreshToken]
+        )
     }
 
-    func rankings(metric: RankingMetric) async throws -> RankingListResponse {
-        try await request(path: "/api/v1/rankings", query: [URLQueryItem(name: "metric", value: metric.rawValue)])
+    func rankings(metric: RankingMetric, period: RankingPeriod, accessToken: String?) async throws -> RankingListResponse {
+        try await request(
+            path: "/tokenmini/rankings",
+            query: [
+                URLQueryItem(name: "metric", value: metric.rawValue),
+                URLQueryItem(name: "period", value: period.rawValue),
+            ],
+            accessToken: accessToken
+        )
     }
 
-    func myRanking(accessToken: String) async throws -> RankingMeResponse {
-        try await request(path: "/api/v1/rankings/me", accessToken: accessToken)
+    func myRanking(period: RankingPeriod, accessToken: String) async throws -> RankingMeResponse {
+        try await request(
+            path: "/tokenmini/rankings/me",
+            query: [URLQueryItem(name: "period", value: period.rawValue)],
+            accessToken: accessToken
+        )
     }
 
     func upload(_ aggregate: RankingDailyAggregate, accessToken: String) async throws {
-        let _: EmptyResponse = try await request(
-            path: "/api/v1/me/daily-usage", method: "PUT",
-            accessToken: accessToken, body: aggregate)
+        let data = try JSONEncoder().encode(aggregate)
+        let _: EmptyResponse = try await perform(
+            path: "/tokenmini/me/daily-usage",
+            method: "PUT",
+            query: [],
+            accessToken: accessToken,
+            body: data
+        )
     }
 
-    func setDisplayMode(_ mode: String, accessToken: String) async throws {
+    func setPrivacy(publicProfile: Bool, accessToken: String) async throws {
         let _: EmptyResponse = try await request(
-            path: "/api/v1/me/display-mode", method: "PATCH",
-            accessToken: accessToken, body: DisplayModeBody(displayMode: mode))
+            path: "/tokenmini/me/privacy",
+            method: "PATCH",
+            accessToken: accessToken,
+            body: PrivacyBody(publicProfile: publicProfile)
+        )
     }
 
     func leaveRanking(accessToken: String) async throws {
-        let _: EmptyResponse = try await request(
-            path: "/api/v1/me/ranking", method: "DELETE", accessToken: accessToken)
+        let _: EmptyResponse = try await perform(
+            path: "/tokenmini/me/ranking",
+            method: "DELETE",
+            query: [],
+            accessToken: accessToken,
+            body: nil
+        )
+    }
+
+    func updateNickname(_ nickname: String, accessToken: String) async throws -> NicknameUpdateResponse {
+        try await request(
+            path: "/member/profile/nickname",
+            method: "POST",
+            accessToken: accessToken,
+            body: ["nickname": nickname]
+        )
+    }
+
+    func selectBuiltinAvatar(
+        avatarId: String,
+        expectedProfileVersion: String,
+        idempotencyKey: String,
+        accessToken: String
+    ) async throws -> AvatarMutationResult {
+        try await request(
+            path: "/member/avatar/select-builtin",
+            method: "POST",
+            accessToken: accessToken,
+            body: SelectBuiltinAvatarBody(
+                avatarId: avatarId,
+                visibility: "self",
+                idempotencyKey: idempotencyKey,
+                expectedProfileVersion: expectedProfileVersion
+            )
+        )
+    }
+
+    func requestAvatarUploadIntent(
+        checksumSha256: String,
+        size: Int,
+        mime: String,
+        width: Int,
+        height: Int,
+        expectedProfileVersion: String,
+        idempotencyKey: String,
+        accessToken: String
+    ) async throws -> AvatarUploadIntentResponse {
+        try await request(
+            path: "/member/avatar/upload-intent",
+            method: "POST",
+            accessToken: accessToken,
+            body: AvatarUploadIntentBody(
+                checksumSha256: checksumSha256,
+                size: size,
+                mime: mime,
+                width: width,
+                height: height,
+                visibility: "self",
+                idempotencyKey: idempotencyKey,
+                expectedProfileVersion: expectedProfileVersion
+            )
+        )
+    }
+
+    func putAvatarBytes(uploadUrl: String, headers: [String: String], data: Data) async throws {
+        guard let url = URL(string: uploadUrl) else {
+            throw RankingAPIError.invalidResponse
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "PUT"
+        req.httpBody = data
+        for (k, v) in headers {
+            req.setValue(v, forHTTPHeaderField: k)
+        }
+        let (_, response) = try await session.data(for: req)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw RankingAPIError.server(L10n.text("头像上传失败，请重试"), (response as? HTTPURLResponse)?.statusCode ?? 500)
+        }
+    }
+
+    func commitCustomAvatar(
+        quarantineKey: String,
+        checksumSha256: String,
+        size: Int,
+        mime: String,
+        width: Int,
+        height: Int,
+        expectedProfileVersion: String,
+        idempotencyKey: String,
+        accessToken: String
+    ) async throws -> AvatarMutationResult {
+        try await request(
+            path: "/member/avatar/custom/commit",
+            method: "POST",
+            accessToken: accessToken,
+            body: AvatarCustomCommitBody(
+                quarantineKey: quarantineKey,
+                checksumSha256: checksumSha256,
+                size: size,
+                mime: mime,
+                width: width,
+                height: height,
+                visibility: "self",
+                idempotencyKey: idempotencyKey,
+                expectedProfileVersion: expectedProfileVersion
+            )
+        )
     }
 
     private func request<Response: Decodable>(
@@ -317,8 +651,12 @@ private struct RankingAPIClient {
         body: Body
     ) async throws -> Response {
         try await perform(
-            path: path, method: method, query: query,
-            accessToken: accessToken, body: try encoder.encode(body))
+            path: path,
+            method: method,
+            query: query,
+            accessToken: accessToken,
+            body: try JSONEncoder().encode(body)
+        )
     }
 
     private func perform<Response: Decodable>(
@@ -329,7 +667,8 @@ private struct RankingAPIClient {
         body: Data?
     ) async throws -> Response {
         var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)
-        components?.path = path
+        let basePath = components?.path.hasSuffix("/") == true ? String((components?.path ?? "").dropLast()) : (components?.path ?? "")
+        components?.path = basePath + path
         components?.queryItems = query.isEmpty ? nil : query
         guard let url = components?.url else { throw RankingAPIError.configuration(L10n.text("服务地址无效")) }
         var request = URLRequest(url: url)
@@ -345,8 +684,8 @@ private struct RankingAPIClient {
         guard let http = response as? HTTPURLResponse else { throw RankingAPIError.invalidResponse }
         if http.statusCode == 401 { throw RankingAPIError.unauthorized }
         guard (200..<300).contains(http.statusCode) else {
-            let server = try? decoder.decode(ServerErrorBody.self, from: data)
-            throw RankingAPIError.server(server?.message ?? L10n.text("服务暂时不可用"), http.statusCode)
+            let server = try? decoder.decode(ZopcErrorBody.self, from: data)
+            throw RankingAPIError.server(Self.friendlyError(server?.error ?? server?.code ?? server?.message), http.statusCode)
         }
         if Response.self == EmptyResponse.self {
             return EmptyResponse() as! Response
@@ -354,33 +693,109 @@ private struct RankingAPIClient {
         do { return try decoder.decode(Response.self, from: data) }
         catch { throw RankingAPIError.invalidResponse }
     }
+
+    private static func friendlyError(_ code: String?) -> String {
+        switch code {
+        case "invalid_phone": return L10n.text("请输入有效的 11 位中国大陆手机号")
+        case "invalid_code": return L10n.text("验证码错误或已过期，请重新输入")
+        case "too_many_attempts", "rate_limited": return L10n.text("操作过于频繁，请稍后再试")
+        case "invalid_nickname": return L10n.text("昵称长度需为 1 至 24 字且不含换行等控制字符")
+        case "invalid_builtin_avatar", "builtin_manifest_unavailable": return L10n.text("所选内置头像暂不可用，请刷新后重试")
+        case "profile_conflict": return L10n.text("资料版本已更新，请重试一次")
+        case "upload_too_large": return L10n.text("头像文件超过 4 MB 上限")
+        case "invalid_image": return L10n.text("图片格式不受支持，请选择 PNG 或 JPG")
+        case "tokenmini_rankings_unavailable", "tokenmini_unavailable": return L10n.text("排行榜服务正在维护中，本地监控不受影响")
+        case "not_found": return L10n.text("排行榜接口尚未就绪，请稍后再试")
+        case "internal_error", "service_unavailable": return L10n.text("服务暂时不可用，请稍后重试")
+        default:
+            if let code, !code.isEmpty, code.contains(where: { !$0.isASCII }) {
+                return code
+            }
+            return L10n.text("服务暂时不可用，请稍后重试")
+        }
+    }
 }
 
-private struct GoogleLoginBody: Encodable {
-    let idToken: String
-    let displayMode: String
-    let appVersion: String
+private struct PrivacyBody: Encodable { let publicProfile: Bool }
+private struct SelectBuiltinAvatarBody: Encodable {
+    let avatarId: String
+    let visibility: String
+    let idempotencyKey: String
+    let expectedProfileVersion: String
+}
+private struct AvatarUploadIntentBody: Encodable {
+    let checksumSha256: String
+    let size: Int
+    let mime: String
+    let width: Int
+    let height: Int
+    let visibility: String
+    let idempotencyKey: String
+    let expectedProfileVersion: String
+}
+private struct AvatarCustomCommitBody: Encodable {
+    let quarantineKey: String
+    let checksumSha256: String
+    let size: Int
+    let mime: String
+    let width: Int
+    let height: Int
+    let visibility: String
+    let idempotencyKey: String
+    let expectedProfileVersion: String
 }
 
-private struct RefreshBody: Encodable { let refreshToken: String }
-private struct DisplayModeBody: Encodable { let displayMode: String }
-private struct ServerErrorBody: Decodable { let message: String }
-private struct EmptyResponse: Decodable { init() {} }
+private struct ZopcOtpSendResponse: Decodable {
+    let ok: Bool
+    let retryAfterSeconds: Int?
+}
+private struct ZopcOtpVerifyResponse: Decodable {
+    let ok: Bool
+    let token: String
+    let refreshToken: String?
+}
+private struct ZopcSpecialLoginResponse: Decodable {
+    let ok: Bool
+    let token: String
+}
+private struct NicknameUpdateResponse: Decodable {
+    let ok: Bool
+    let nickname: String?
+}
+private struct AvatarUploadIntentResponse: Decodable {
+    let quarantineKey: String
+    let uploadUrl: String
+    let requiredHeaders: [String: String]
+}
+private struct AvatarReadInfo: Decodable {
+    let signedGetUrl: String
+}
+private struct AvatarMutationResult: Decodable {
+    let profileVersion: String
+    let avatarRef: String
+    let read: AvatarReadInfo?
+}
+private struct ZopcErrorBody: Decodable {
+    let error: String?
+    let code: String?
+    let message: String?
+}
+private struct EmptyResponse: Decodable {}
 
-private enum RankingAPIError: LocalizedError {
+enum RankingAPIError: LocalizedError, Equatable {
+    case configuration(String)
     case unauthorized
+    case keychain
     case invalidResponse
     case server(String, Int)
-    case configuration(String)
-    case keychain
 
     var errorDescription: String? {
         switch self {
-        case .unauthorized: return L10n.text("登录已失效，请重新使用 Google 登录")
+        case .configuration(let message): return message
+        case .unauthorized: return L10n.text("登录已过期，请重新登录")
+        case .keychain: return L10n.text("无法把登录信息保存到本机钥匙串")
         case .invalidResponse: return L10n.text("排行榜服务返回了无法识别的数据")
         case .server(let message, _): return message
-        case .configuration(let message): return message
-        case .keychain: return L10n.text("无法把登录状态安全保存到钥匙串")
         }
     }
 }

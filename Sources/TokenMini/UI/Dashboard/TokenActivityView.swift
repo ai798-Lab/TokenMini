@@ -137,12 +137,17 @@ struct TokenActivityView: View {
                 case .ended: if !gridFocused { selected = nil }
                 }
             }
+            .onDisappear {
+                gridFocused = false
+                selected = nil
+            }
             .onTapGesture { point in
                 selected = index(at: point)
                 gridFocused = true
                 activateSelection()
             }
             .focusable().focused($gridFocused)
+            .focusEffectDisabled()
             .onMoveCommand { direction in
                 switch direction {
                 case .left: move(-grid.rows)

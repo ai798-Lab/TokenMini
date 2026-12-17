@@ -8,21 +8,112 @@ struct MenuBarLabel: View {
     @ObservedObject var quota: QuotaStore
     @ObservedObject private var settings = DisplaySettings.shared
 
-    /// Share the native menu-bar button with the Window menu for keyboard navigation.
-    @MainActor static func showPanel() {
-        func statusButton(in view: NSView) -> NSStatusBarButton? {
+    struct StatusItemAnchorInfo {
+        let button: NSStatusBarButton
+        let window: NSWindow
+        let iconRect: NSRect
+        let screen: NSScreen?
+        let isVisible: Bool
+    }
+
+    @MainActor static func statusItemAnchorInfo() -> StatusItemAnchorInfo? {
+        func findStatusButton(in view: NSView) -> NSStatusBarButton? {
             if let button = view as? NSStatusBarButton { return button }
             for child in view.subviews {
-                if let button = statusButton(in: child) { return button }
+                if let button = findStatusButton(in: child) { return button }
             }
             return nil
         }
+
         for window in NSApp.windows {
-            if let root = window.contentView, let button = statusButton(in: root) {
-                button.performClick(nil)
+            guard let root = window.contentView,
+                  let button = findStatusButton(in: root) else { continue }
+            let rectInWindow = button.convert(button.bounds, to: nil)
+            let iconRect = window.convertToScreen(rectInWindow)
+            let screen = window.screen ?? NSScreen.screens.first(where: { $0.frame.intersects(iconRect) })
+            let visible: Bool
+            if let screen {
+                visible = MenuBarAnchorResolver.isStatusItemVisible(
+                    iconRect: iconRect,
+                    windowVisible: window.isVisible,
+                    occlusionVisible: window.occlusionState.contains(.visible),
+                    alpha: window.alphaValue,
+                    on: ScreenAnchorGeometry(screen: screen)
+                )
+            } else {
+                visible = false
+            }
+            return StatusItemAnchorInfo(
+                button: button,
+                window: window,
+                iconRect: iconRect,
+                screen: screen,
+                isVisible: visible
+            )
+        }
+        return nil
+    }
+
+    @MainActor private static func visibleNativeMenuBarPopovers(excluding statusWindow: NSWindow?) -> [NSWindow] {
+        let knownSceneIDs: Set<String> = ["dashboard", "leaderboard", "maintenance"]
+        return NSApp.windows.filter { win in
+            guard win.isVisible, win !== statusWindow else { return false }
+            if win is NotchPanel || win is NotchDockPanel || win is AnchoredPopoverPanel { return false }
+            if let id = win.identifier?.rawValue, knownSceneIDs.contains(id) { return false }
+            let name = String(describing: type(of: win))
+            if name.contains("MenuBarExtra") || name.contains("Popover") {
+                return win.frame.width >= 200 && win.frame.height >= 200
+            }
+            return win.frame.width >= 260 && win.frame.height >= 300
+        }
+    }
+
+    @MainActor private static func hasVisibleNativeMenuBarPopover(excluding statusWindow: NSWindow?) -> Bool {
+        !visibleNativeMenuBarPopovers(excluding: statusWindow).isEmpty
+    }
+
+    /// Close both our borderless Dock-triggered panel and SwiftUI's native MenuBarExtra popover
+    /// (e.g. immediately when the user clicks "打开完整的中控台" or "消耗排行").
+    @MainActor static func dismissAllPopovers() {
+        AnchoredPopoverWindowManager.shared.hide()
+        let statusWindow = statusItemAnchorInfo()?.window
+        for popover in visibleNativeMenuBarPopovers(excluding: statusWindow) {
+            popover.close()
+            popover.orderOut(nil)
+        }
+    }
+
+    /// Share the native menu-bar button with the Window menu and Dock click.
+    /// - When the status item is genuinely visible (not occluded behind a MacBook notch),
+    ///   triggers the native MenuBarExtra popover aligned to the icon (falling back to the
+    ///   borderless top-anchored popover at the exact same icon coordinates if needed).
+    /// - When the status item is hidden/occluded behind a notch, immediately opens the
+    ///   borderless popover flush beneath the notch area.
+    @MainActor static func showPanel(fallback: (() -> Void)? = nil) {
+        if AnchoredPopoverWindowManager.shared.isVisible {
+            AnchoredPopoverWindowManager.shared.hide()
+            return
+        }
+
+        if let info = statusItemAnchorInfo() {
+            if hasVisibleNativeMenuBarPopover(excluding: info.window) {
+                info.button.performClick(nil)
+                return
+            }
+            if info.isVisible {
+                info.button.performClick(nil)
+                if let fallback {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                        if !hasVisibleNativeMenuBarPopover(excluding: info.window) {
+                            fallback()
+                        }
+                    }
+                }
                 return
             }
         }
+
+        fallback?()
     }
 
     var body: some View {

@@ -37,6 +37,7 @@ struct ClassicPopoverView: View {
             footer
         }
         .frame(width: 340, height: 560)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private var header: some View {

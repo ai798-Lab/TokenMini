@@ -6,6 +6,7 @@ extension DisplaySettings {
     var historyInk: Color {
         switch theme {
         case .prism: Prism.silver
+        case .klein: Klein.text
         case .hud: HUD.text
         case .led: LED.text
         case .classic: .primary
@@ -15,6 +16,7 @@ extension DisplaySettings {
     var historySecondary: Color {
         switch theme {
         case .prism: Prism.secondary
+        case .klein: Klein.secondary
         case .hud: HUD.dim
         case .led: LED.dim
         case .classic: .secondary
@@ -70,25 +72,124 @@ private struct PlotPointerReader: NSViewRepresentable {
     final class Reader: NSView {
         var moved: ((CGFloat?) -> Void)?
         private var monitor: Any?
+        private var trackingArea: NSTrackingArea?
+        private var observers: [NSObjectProtocol] = []
+        private var watchdog: Timer?
+        private var lastReportedX: CGFloat?
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            if let trackingArea { removeTrackingArea(trackingArea) }
+            let area = NSTrackingArea(
+                rect: .zero,
+                options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
+                owner: self,
+                userInfo: nil
+            )
+            addTrackingArea(area)
+            trackingArea = area
+        }
+
+        override func mouseMoved(with event: NSEvent) {
+            syncWithCurrentMouseLocation()
+        }
+
+        override func mouseExited(with event: NSEvent) {
+            emit(nil)
+        }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             stop()
-            guard window != nil else { return }
-            // A native scroll view can deliver wheel or drag events without a SwiftUI hover transition.
+            guard let window else {
+                emit(nil)
+                return
+            }
+            window.acceptsMouseMovedEvents = true
             monitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .scrollWheel]) { [weak self] event in
-                if let self, event.window === window {
-                    let point = convert(event.locationInWindow, from: nil)
-                    moved?(visibleRect.contains(point) ? point.x : nil)
+                guard let self else { return event }
+                if event.window === self.window {
+                    self.syncWithCurrentMouseLocation()
+                } else {
+                    self.emit(nil)
                 }
                 return event
             }
+            let nc = NotificationCenter.default
+            observers.append(nc.addObserver(forName: NSWindow.didResignKeyNotification, object: window, queue: .main) { [weak self] _ in
+                self?.emit(nil)
+            })
+            observers.append(nc.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
+                self?.emit(nil)
+            })
+            observers.append(nc.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                self?.emit(nil)
+            })
+            if let clipView = enclosingScrollView?.contentView {
+                clipView.postsBoundsChangedNotifications = true
+                observers.append(nc.addObserver(forName: NSView.boundsDidChangeNotification, object: clipView, queue: .main) { [weak self] _ in
+                    self?.syncWithCurrentMouseLocation()
+                })
+            }
+        }
+
+        private func syncWithCurrentMouseLocation() {
+            guard let window, window.isVisible else {
+                emit(nil)
+                return
+            }
+            let screenPoint = NSEvent.mouseLocation
+            guard window.frame.contains(screenPoint) else {
+                emit(nil)
+                return
+            }
+            let topWindow = NSWindow.windowNumber(at: screenPoint, belowWindowWithWindowNumber: 0)
+            if topWindow != 0 && topWindow != window.windowNumber {
+                emit(nil)
+                return
+            }
+            let windowPoint = window.convertPoint(fromScreen: screenPoint)
+            let localPoint = convert(windowPoint, from: nil)
+            guard bounds.contains(localPoint), visibleRect.contains(localPoint) else {
+                emit(nil)
+                return
+            }
+            emit(localPoint.x)
+        }
+
+        private func emit(_ x: CGFloat?) {
+            if x == nil && lastReportedX == nil { return }
+            lastReportedX = x
+            if x != nil {
+                startWatchdogIfNeeded()
+            } else {
+                stopWatchdog()
+            }
+            moved?(x)
+        }
+
+        private func startWatchdogIfNeeded() {
+            guard watchdog == nil else { return }
+            let timer = Timer(timeInterval: 0.08, repeats: true) { [weak self] _ in
+                self?.syncWithCurrentMouseLocation()
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            watchdog = timer
+        }
+
+        private func stopWatchdog() {
+            watchdog?.invalidate()
+            watchdog = nil
         }
 
         func stop() {
+            stopWatchdog()
             if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }
+            for observer in observers { NotificationCenter.default.removeObserver(observer) }
+            observers.removeAll()
+            lastReportedX = nil
         }
     }
 
@@ -117,18 +218,12 @@ struct UsagePlotOverlay: View {
                                 if selected != key { selected = key }
                             }.allowsHitTesting(false)
                         }
-                        .onContinuousHover { phase in
-                            switch phase {
-                            case .active(let location): selected = proxy.value(atX: location.x, as: String.self)
-                            case .ended: selected = nil
-                            }
-                        }
                         .onTapGesture { location in
                             guard let key: String = proxy.value(atX: location.x),
                                   let point = points.first(where: { $0.label == key }) else { return }
-                            selected = key
                             onSelect(point)
                         }
+                        .onDisappear { selected = nil }
                         .accessibilityHidden(true)
                     if let selected, let point = points.first(where: { $0.label == selected }),
                        let x = proxy.position(forX: selected) {
@@ -145,8 +240,16 @@ struct UsagePlotOverlay: View {
                         }
                         .monospacedDigit().foregroundStyle(settings.historyInk)
                         .padding(.horizontal, 7).padding(.vertical, 4)
-                        .background(settings.isDarkSkin ? AnyShapeStyle(Color(white: 0.13)) : AnyShapeStyle(.regularMaterial), in: RoundedRectangle(cornerRadius: 5))
-                        .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(accent.opacity(0.55)) }
+                        .background(
+                            settings.isKlein
+                                ? AnyShapeStyle(Color(red: 9/255, green: 24/255, blue: 76/255).opacity(0.92))
+                                : (settings.isDarkSkin ? AnyShapeStyle(Color(white: 0.13)) : AnyShapeStyle(.regularMaterial)),
+                            in: RoundedRectangle(cornerRadius: settings.isKlein ? 8 : 5)
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: settings.isKlein ? 8 : 5)
+                                .strokeBorder(settings.isKlein ? Color.white.opacity(0.26) : accent.opacity(0.55))
+                        }
                         .frame(width: max(1, (x > frame.width / 2 ? x : frame.width - x) - 7),
                                alignment: x > frame.width / 2 ? .trailing : .leading)
                         .offset(x: x > frame.width / 2 ? 0 : x + 7, y: 3).allowsHitTesting(false)
@@ -182,7 +285,9 @@ struct CompactUsageHistoryView: View {
                 .menuStyle(.borderlessButton).fixedSize().controlSize(.small).accessibilityLabel(L10n.text("时间范围") + " · " + range.label)
             }
             if usage.menuHistory.scannedAt == nil {
-                ProgressView(L10n.text("正在扫描本地会话…")).controlSize(.small).frame(maxWidth: .infinity, minHeight: 90)
+                ProgressView(L10n.text("正在扫描本地会话…")).controlSize(.small)
+                    .foregroundStyle(settings.historySecondary)
+                    .frame(maxWidth: .infinity, minHeight: 90)
             } else {
                 if let week = points.first(where: { $0.label == weekKey }) {
                     WeekUsageDetail(week: week, accent: accent) { weekKey = nil }

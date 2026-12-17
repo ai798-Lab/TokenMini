@@ -24,7 +24,7 @@ struct ClassicAIPanelView: View {
 
     private var openDashboardButton: some View {
         Button {
-            openWindow(id: "dashboard")
+            AppWindowRouter.open("dashboard")
         } label: {
             Label(L10n.text("打开监控台"), systemImage: "chart.bar.doc.horizontal")
                 .frame(maxWidth: .infinity)

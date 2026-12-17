@@ -160,8 +160,14 @@ extension QuotaStore {
             let text: String
             if account.error != nil { text = L10n.text("读取异常 · 当前余量未知") }
             else if let snapshot = account.snapshot {
-                text = snapshot.meters.allSatisfy({ snapshot.expired($0, now: now) }) ? L10n.text("额度已过期")
-                    : account.compactText(now: now) ?? L10n.text("当前余量未知")
+                if snapshot.meters.allSatisfy({ snapshot.expired($0, now: now) }) {
+                    let allReset = !snapshot.meters.isEmpty && snapshot.meters.allSatisfy {
+                        ($0.resetsAt.map { $0 <= now } ?? false) || ($0.periodEnd.map { $0 <= now } ?? false)
+                    }
+                    text = allReset ? L10n.text("周期已重置 · 待同步") : L10n.text("快照待刷新")
+                } else {
+                    text = account.compactText(now: now) ?? L10n.text("当前余量未知")
+                }
             } else { text = L10n.text("已接入 · 等待额度") }
             return accounts.count == 1 ? text : account.name + " · " + text
         }
@@ -180,15 +186,21 @@ extension QuotaStore {
         for tool: ToolKind in [.claude, .codex] {
             let q = quotas.first { $0.tool == tool }
             let previous = tool == .claude ? lastClaudeProductQuota : lastCodexProductQuota
-            guard q != nil || previous != nil || (tool == .claude && claudeAccessEnabled) else { continue }
+            guard q != nil || previous != nil || (tool == .claude && claudeAccessEnabled && claudeProductFailure != nil) else { continue }
             let receipt = q ?? previous
             let snapshot: ProductQuotaSnapshot? = receipt.flatMap { receipt in
                 guard receipt.reportedTimeIsValid else { return nil }
                 let meters = receipt.windows.map {
                     ProductQuotaMeter(label: $0.kind.label, percentLeft: $0.reportedPercentIsValid ? 100 - $0.usedPercent : nil, resetsAt: $0.resetsAt)
                 }
-                return ProductQuotaSnapshot(asOf: receipt.asOf, validUntil: receipt.asOf.addingTimeInterval(tool == .codex ? 86400 : 900),
-                                            meters: meters)
+                let validUntil: Date
+                if tool == .codex {
+                    let latestReset = meters.compactMap(\.resetsAt).filter { $0 > receipt.asOf }.max()
+                    validUntil = max(receipt.asOf.addingTimeInterval(86400), latestReset ?? .distantPast)
+                } else {
+                    validUntil = receipt.asOf.addingTimeInterval(900)
+                }
+                return ProductQuotaSnapshot(asOf: receipt.asOf, validUntil: validUntil, meters: meters)
             }
             let name = L10n.text("本机账户") + (receipt?.plan.map { " · " + $0 } ?? "")
             var error: String?

@@ -1,0 +1,204 @@
+import AppKit
+import XCTest
+@testable import TokenMini
+
+private final class MockZopcURLProtocol: URLProtocol {
+    nonisolated(unsafe) static var handler: ((URLRequest, Data?) throws -> (Int, Data))?
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        var bodyData = request.httpBody
+        if bodyData == nil, let stream = request.httpBodyStream {
+            stream.open()
+            defer { stream.close() }
+            var buf = Data()
+            var chunk = [UInt8](repeating: 0, count: 4096)
+            while stream.hasBytesAvailable {
+                let n = stream.read(&chunk, maxLength: chunk.count)
+                if n > 0 { buf.append(chunk, count: n) } else { break }
+            }
+            bodyData = buf
+        }
+        do {
+            guard let handler = Self.handler else { throw URLError(.badServerResponse) }
+            let (status, data) = try handler(request, bodyData)
+            let response = HTTPURLResponse(
+                url: request.url ?? URL(string: "https://zopc.test")!,
+                statusCode: status,
+                httpVersion: "HTTP/1.1",
+                headerFields: ["Content-Type": "application/json"]
+            )!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
+}
+
+final class ZopcLeaderboardTests: XCTestCase {
+    func testSixteenBuiltinAvatarsHaveValidSixteenBySixteenGrids() {
+        XCTAssertEqual(ZopcBuiltinAvatars.all.count, 16)
+        XCTAssertEqual(Set(ZopcBuiltinAvatars.all.map(\.id)).count, 16)
+        for spec in ZopcBuiltinAvatars.all {
+            XCTAssertEqual(spec.grid.count, 16, "Avatar \(spec.id) should have 16 rows")
+            for row in spec.grid {
+                XCTAssertEqual(row.count, 16, "Avatar \(spec.id) row should have 16 columns")
+            }
+        }
+        XCTAssertNotNil(ZopcBuiltinAvatars.spec(for: "sym-mobius"))
+        XCTAssertNotNil(ZopcBuiltinAvatars.spec(for: "sym-prism"))
+        XCTAssertNotNil(ZopcBuiltinAvatars.spec(for: "sym-wave"))
+    }
+
+    func testAvatarProcessorCropsToSquare512PNGWithValidSHA256() throws {
+        // 创建一个 200×100 非正方形测试 PNG
+        let rep = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: 200,
+            pixelsHigh: 100,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ))
+        let srcPng = try XCTUnwrap(rep.representation(using: .png, properties: [:]))
+        let processed = try ZopcAvatarImageProcessor.processSquare512PNG(from: srcPng)
+        XCTAssertEqual(processed.width, 512)
+        XCTAssertEqual(processed.height, 512)
+        XCTAssertEqual(processed.mime, "image/png")
+        XCTAssertEqual(processed.sha256Hex.count, 64)
+        let decoded = try XCTUnwrap(NSBitmapImageRep(data: processed.pngData))
+        XCTAssertEqual(decoded.pixelsWide, 512)
+        XCTAssertEqual(decoded.pixelsHigh, 512)
+    }
+
+    @MainActor
+    func testZopcOtpLoginProfileEditingAndLeaderboardSync() async throws {
+        var currentNickname = "林舟"
+        var currentAvatarRef = "sym-pyramid"
+        var currentAvatarVersion = "v1"
+        var currentPublic = true
+        var verifiedClient: String?
+
+        MockZopcURLProtocol.handler = { req, body in
+            let path = req.url?.path ?? ""
+            let jsonBody = body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+
+            switch path {
+            case "/auth/otp/send":
+                return (200, Data(#"{"ok":true,"retryAfterSeconds":45}"#.utf8))
+            case "/auth/otp/verify":
+                verifiedClient = jsonBody["client"] as? String
+                return (200, Data(#"{"ok":true,"token":"acc_123","refreshToken":"ref_456"}"#.utf8))
+            case "/member/profile/nickname":
+                currentNickname = (jsonBody["nickname"] as? String) ?? currentNickname
+                return (200, Data("{\"ok\":true,\"nickname\":\"\(currentNickname)\"}".utf8))
+            case "/member/avatar/select-builtin":
+                XCTAssertEqual(jsonBody["visibility"] as? String, "self")
+                XCTAssertEqual(jsonBody["expectedProfileVersion"] as? String, currentAvatarVersion)
+                currentAvatarRef = (jsonBody["avatarId"] as? String) ?? currentAvatarRef
+                currentAvatarVersion = "v2"
+                return (200, Data("{\"ok\":true,\"profileVersion\":\"v2\",\"avatarRef\":\"\(currentAvatarRef)\"}".utf8))
+            case "/tokenmini/me/privacy":
+                currentPublic = (jsonBody["publicProfile"] as? Bool) ?? currentPublic
+                return (200, Data(#"{"ok":true}"#.utf8))
+            case "/tokenmini/rankings/me":
+                let payload = """
+                {
+                  "ok": true,
+                  "period": "week",
+                  "periodStart": "2026-12-14",
+                  "profile": {
+                    "id": "tm_abc",
+                    "displayId": "ZOPC 017",
+                    "memberCode": "ZOPC 017",
+                    "isMember": true,
+                    "nickname": "\(currentNickname)",
+                    "avatarRef": "\(currentAvatarRef)",
+                    "avatarUrl": null,
+                    "avatarProfileVersion": "\(currentAvatarVersion)",
+                    "displayMode": "\(currentPublic ? "public" : "masked")",
+                    "publicProfile": \(currentPublic ? "true" : "false"),
+                    "joinedAt": "2026-12-14T00:00:00Z"
+                  },
+                  "tokens": { "rank": 2, "value": 563200000 },
+                  "cost": { "rank": 3, "value": 642800000 }
+                }
+                """
+                return (200, Data(payload.utf8))
+            case "/tokenmini/rankings":
+                let payload = """
+                {
+                  "ok": true,
+                  "metric": "tokens",
+                  "period": "week",
+                  "periodStart": "2026-12-14",
+                  "entries": [
+                    {
+                      "rank": 1,
+                      "userId": "tm_abc",
+                      "name": "\(currentNickname)",
+                      "displayId": "ZOPC 017",
+                      "memberCode": "ZOPC 017",
+                      "isMember": true,
+                      "avatarRef": "\(currentAvatarRef)",
+                      "avatarUrl": null,
+                      "isMasked": \(!currentPublic ? "true" : "false"),
+                      "isMe": true,
+                      "value": 563200000,
+                      "tokens": 563200000,
+                      "costMicroUsd": 642800000
+                    }
+                  ]
+                }
+                """
+                return (200, Data(payload.utf8))
+            default:
+                return (404, Data(#"{"ok":false,"error":"not_found"}"#.utf8))
+            }
+        }
+        defer { MockZopcURLProtocol.handler = nil }
+
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.protocolClasses = [MockZopcURLProtocol.self]
+        let store = LeaderboardStore(
+            baseURL: URL(string: "https://zopc.test")!,
+            sessionConfiguration: cfg,
+            persistTokens: false
+        )
+        XCTAssertEqual(store.period, .day)
+
+        let wait = try await store.sendOTP(phone: "+86 138-0013-8017")
+        XCTAssertEqual(wait, 45)
+
+        try await store.loginWithOTP(phone: "13800138017", code: "884210")
+        XCTAssertEqual(verifiedClient, "tokenmini")
+        XCTAssertTrue(store.isJoined)
+        XCTAssertEqual(store.profile?.nickname, "林舟")
+        XCTAssertEqual(store.profile?.displayId, "ZOPC 017")
+        XCTAssertEqual(store.profile?.avatarRef, "sym-pyramid")
+        XCTAssertEqual(store.profile?.publicProfile, true)
+
+        try await store.updateNickname("林舟Pro")
+        XCTAssertEqual(store.profile?.nickname, "林舟Pro")
+        XCTAssertEqual(store.ranking?.entries.first?.name, "林舟Pro")
+
+        try await store.selectBuiltinAvatar("sym-prism")
+        XCTAssertEqual(store.profile?.avatarRef, "sym-prism")
+        XCTAssertEqual(store.profile?.avatarProfileVersion, "v2")
+        XCTAssertEqual(store.ranking?.entries.first?.avatarRef, "sym-prism")
+
+        await store.setPublicProfile(false)
+        XCTAssertEqual(store.profile?.publicProfile, false)
+        XCTAssertEqual(store.ranking?.entries.first?.isMasked, true)
+    }
+}

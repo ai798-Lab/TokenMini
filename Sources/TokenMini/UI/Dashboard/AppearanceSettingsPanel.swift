@@ -15,7 +15,8 @@ struct AppearanceSettingsPanel: View {
             HStack {
                 Text(L10n.text("外观与显示")).font(.system(size: 15, weight: .semibold))
                 Spacer()
-                Button(L10n.text("完成")) { dismiss() }.buttonStyle(PrismButtonStyle())
+                Button(L10n.text("完成")) { dismiss() }
+                    .buttonStyle(KleinAdaptiveButtonStyle(isKlein: settings.isKlein))
             }.padding(16)
             Divider()
             ScrollView {
@@ -53,9 +54,10 @@ struct AppearanceSettingsPanel: View {
                                             selection: $settings.usdToCny, fillsWidth: true)
                         }
                     }
-                    section(L10n.text("菜单栏显示")) {
-                        Text(L10n.text("默认只显示图标与今日 Token，可自行增加指标"))
+                    section(L10n.text("菜单栏与程序坞")) {
+                        Text(L10n.text("默认显示底部程序坞图标与顶部菜单栏 Token，避免刘海屏遮挡入口"))
                             .font(.system(size: 11)).foregroundStyle(.secondary)
+                        setting(L10n.text("在底部程序坞（Dock）显示图标"), $settings.showInDock)
                         setting(L10n.text("今日 Token"), $settings.showTokensInMenuBar)
                         setting(L10n.text("CPU 使用率"), $settings.showCPUInMenuBar)
                         setting(L10n.text("内存使用率"), $settings.showMemoryInMenuBar)
@@ -66,7 +68,7 @@ struct AppearanceSettingsPanel: View {
                         setting(L10n.text("刘海常驻油量表"), Binding(get: { NotchDock.shared.enabled },
                                                        set: { NotchDock.shared.enabled = $0 }))
                         setting(L10n.text("隐私模式（隐藏项目名）"), $settings.privacyMode)
-                        setting(L10n.text("Claude 额度（实验）"), Binding(get: { quota.claudeAccessEnabled },
+                        setting(L10n.text("Claude 额度（5 小时 / 每周）"), Binding(get: { quota.claudeAccessEnabled },
                                                           set: { quota.setClaudeAccessEnabled($0) }))
                     }
                     section(L10n.text("提醒")) {
@@ -85,28 +87,36 @@ struct AppearanceSettingsPanel: View {
                             NotchController.shared.flash(NotchAlert(icon: "checkmark.circle.fill",
                                 title: L10n.text("Claude · 5 小时额度已重置"), subtitle: L10n.text("满血复活,可以继续了 🎉"), tint: .green),
                                 duration: 6, sound: true)
-                        }.buttonStyle(PrismButtonStyle())
+                        }.buttonStyle(KleinAdaptiveButtonStyle(isKlein: settings.isKlein))
                     }
                     section(L10n.text("产品统计与隐私")) { ProductAnalyticsSettings() }
                     section(L10n.text("关于 TokenMini")) {
                         Text(AppInfo.displayVersion).font(.system(size: 12, weight: .medium))
                         HStack {
                             Button(L10n.text("检查更新")) { updates.checkForUpdates() }.disabled(!updates.canCheckForUpdates)
-                            Button(L10n.text("社区排行榜")) { openWindow(id: "leaderboard"); dismiss() }
-                        }.buttonStyle(PrismButtonStyle())
+                            Button(L10n.text("消耗排行")) { dismiss(); AppWindowRouter.open("leaderboard") }
+                        }.buttonStyle(KleinAdaptiveButtonStyle(isKlein: settings.isKlein))
                         HStack {
                             Button(L10n.text("官网")) { NSWorkspace.shared.open(AppInfo.homepage) }
                             Button(L10n.text("隐私说明")) { NSWorkspace.shared.open(AppInfo.privacy) }
                             Button(L10n.text("开源代码")) { NSWorkspace.shared.open(AppInfo.source) }
-                        }.buttonStyle(PrismButtonStyle())
-                        Button(L10n.text("退出 TokenMini")) { NSApp.terminate(nil) }.buttonStyle(PrismButtonStyle())
+                        }.buttonStyle(KleinAdaptiveButtonStyle(isKlein: settings.isKlein))
+                        Button(L10n.text("退出 TokenMini")) { NSApp.terminate(nil) }.buttonStyle(KleinAdaptiveButtonStyle(isKlein: settings.isKlein))
                     }
                 }.padding(16)
             }.frame(maxHeight: 470)
         }
         .frame(width: 350)
-        .foregroundStyle(Prism.silver).background(Prism.panel)
-        .tint(Prism.mint).preferredColorScheme(.dark)
+        .foregroundStyle(settings.isKlein ? Klein.text : Prism.silver)
+        .background {
+            if settings.isKlein {
+                KleinBackdrop()
+            } else {
+                Prism.panel
+            }
+        }
+        .tint(settings.isKlein ? Klein.ice : Prism.mint)
+        .preferredColorScheme(.dark)
     }
 
     private func setting(_ title: String, _ value: Binding<Bool>) -> some View {
@@ -116,8 +126,20 @@ struct AppearanceSettingsPanel: View {
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.system(size: 10, weight: .bold)).foregroundStyle(Prism.secondary)
+            Text(title).font(.system(size: 10, weight: .bold))
+                .foregroundStyle(settings.isKlein ? Klein.secondary : Prism.secondary)
             content()
         }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct KleinAdaptiveButtonStyle: ButtonStyle {
+    let isKlein: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        if isKlein {
+            KleinButtonStyle().makeBody(configuration: configuration)
+        } else {
+            PrismButtonStyle().makeBody(configuration: configuration)
+        }
     }
 }

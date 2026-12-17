@@ -25,7 +25,7 @@ struct HUDAIPanelView: View {
 
     private var openDashboardButton: some View {
         Button {
-            openWindow(id: "dashboard")
+            AppWindowRouter.open("dashboard")
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "chart.bar.doc.horizontal").font(.system(size: 10))

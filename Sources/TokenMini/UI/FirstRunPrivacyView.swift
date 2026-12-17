@@ -42,10 +42,10 @@ struct FirstRunPrivacyView: View {
                     get: { quota.claudeAccessEnabled },
                     set: { quota.setClaudeAccessEnabled($0) })) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(L10n.text("启用 Claude 额度（实验）"))
+                        Text(L10n.text("启用 Claude 额度（5 小时 / 每周）"))
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(HUD.text)
-                        Text(L10n.text("默认关闭；开启前会再次确认读取账号凭证并联网查询额度"))
+                        Text(L10n.text("默认关闭；开启前会确认读取钥匙串凭证并查询 5 小时与每周额度"))
                             .font(.system(size: 9.5))
                             .foregroundStyle(HUD.faint)
                     }
