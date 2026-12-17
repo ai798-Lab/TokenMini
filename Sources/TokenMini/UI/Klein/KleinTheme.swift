@@ -361,20 +361,11 @@ struct KleinPopoverView: View {
     private var header: some View {
         HStack(spacing: 9) {
             KleinHeaderMark(size: 26)
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("TokenMini")
-                    .font(.system(size: 16, weight: .semibold))
-                    .tracking(-0.3)
-                    .foregroundStyle(Klein.text)
-                Text("Beta")
-                    .font(.system(size: 9.5, weight: .medium))
-                    .foregroundStyle(Klein.periwinkle)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 1.5)
-                    .background(Color.white.opacity(0.08), in: Capsule())
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.75))
-            }
-            .fixedSize(horizontal: true, vertical: false)
+            Text("TokenMini")
+                .font(.system(size: 16, weight: .semibold))
+                .tracking(-0.3)
+                .foregroundStyle(Klein.text)
+                .fixedSize(horizontal: true, vertical: false)
 
             Spacer(minLength: 8)
 
