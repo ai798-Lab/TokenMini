@@ -44,6 +44,7 @@ const DEFAULT_TABLESTORE_PKG = firstExisting([
 const THRESHOLDS = {
   apiLatencyWarnMs: 1500,
   apiLatencyCritMs: 3000,
+  slowConsecutiveRequired: 2,
   recomputeWarnMs: 2000,
   recomputeCritMs: 5000,
   snapshotStaleMinutes: 30,
@@ -83,7 +84,7 @@ function loadEnv(filePath) {
   return out
 }
 
-async function probeEndpoint(period, metric = 'tokens') {
+async function probeOnce(period, metric = 'tokens') {
   const url = `${API_BASE}/tokenmini/rankings?metric=${metric}&period=${period}`
   const start = Date.now()
   try {
@@ -123,6 +124,24 @@ async function probeEndpoint(period, metric = 'tokens') {
       error: err instanceof Error ? err.message : String(err),
     }
   }
+}
+
+async function probeEndpoint(period, metric = 'tokens') {
+  const first = await probeOnce(period, metric)
+  // 若首包命中 FC 按量冷启动或缓存过期重算导致延迟偏高，隔 250ms 复测一次热命中延迟，
+  // 区分“空闲冷启动抖动”与“真实持续高延迟”，避免低流量时误报 P0。
+  if (first.ok && first.latencyMs >= THRESHOLDS.apiLatencyWarnMs) {
+    await new Promise((r) => setTimeout(r, 250))
+    const warm = await probeOnce(period, metric)
+    if (warm.ok) {
+      return {
+        ...warm,
+        coldLatencyMs: first.latencyMs,
+      }
+    }
+    return warm
+  }
+  return { ...first, coldLatencyMs: null }
 }
 
 function readAttr(row, name) {
@@ -198,6 +217,10 @@ function evaluateHealth(probes, tsData, state) {
     else if (next === 'WARN' && level === 'OK') level = 'WARN'
   }
 
+  let anyWarmSlow = false
+  const slowDetails = []
+  let maxSlowSeverity = null
+
   for (const p of probes) {
     if (!p.ok) {
       elevate('CRIT')
@@ -205,16 +228,25 @@ function evaluateHealth(probes, tsData, state) {
       continue
     }
     if (p.latencyMs >= THRESHOLDS.apiLatencyCritMs) {
-      elevate('CRIT')
-      alerts.push(`[P0] ${p.period} 榜接口延迟过高：${p.latencyMs}ms（阈值 ${THRESHOLDS.apiLatencyCritMs}ms）`)
+      anyWarmSlow = true
+      maxSlowSeverity = 'CRIT'
+      slowDetails.push(`${p.period} 热命中 ${p.latencyMs}ms（阈值 ${THRESHOLDS.apiLatencyCritMs}ms）`)
     } else if (p.latencyMs >= THRESHOLDS.apiLatencyWarnMs) {
-      elevate('WARN')
-      alerts.push(`[P1] ${p.period} 榜接口偏慢：${p.latencyMs}ms（阈值 ${THRESHOLDS.apiLatencyWarnMs}ms）`)
+      anyWarmSlow = true
+      if (maxSlowSeverity !== 'CRIT') maxSlowSeverity = 'WARN'
+      slowDetails.push(`${p.period} 热命中 ${p.latencyMs}ms（阈值 ${THRESHOLDS.apiLatencyWarnMs}ms）`)
     }
     if (p.ageMinutes !== null && p.ageMinutes > THRESHOLDS.snapshotStaleMinutes) {
       elevate('WARN')
       alerts.push(`[P1] ${p.period} 榜快照滞后 ${p.ageMinutes} 分钟（阈值 ${THRESHOLDS.snapshotStaleMinutes} 分钟）`)
     }
+  }
+
+  const nextConsecutiveSlow = anyWarmSlow ? (state.consecutiveSlowRuns || 0) + 1 : 0
+  if (anyWarmSlow && nextConsecutiveSlow >= THRESHOLDS.slowConsecutiveRequired) {
+    elevate(maxSlowSeverity === 'CRIT' ? 'CRIT' : 'WARN')
+    const tag = maxSlowSeverity === 'CRIT' ? '[P0]' : '[P1]'
+    alerts.push(`${tag} 接口连续 ${nextConsecutiveSlow} 次巡检热命中偏慢：${slowDetails.join('；')}`)
   }
 
   const monthSnap = tsData.snapshots?.month
@@ -249,7 +281,7 @@ function evaluateHealth(probes, tsData, state) {
     }
   }
 
-  return { level, alerts, activeProfiles, newMilestones }
+  return { level, alerts, activeProfiles, newMilestones, consecutiveSlowRuns: nextConsecutiveSlow }
 }
 
 function formatMarkdown(probes, tsData, evalResult, nowParts) {
@@ -273,7 +305,8 @@ function formatMarkdown(probes, tsData, evalResult, nowParts) {
   lines.push('', '**接口探测（15 分钟快照缓存）**')
   for (const p of probes) {
     const fresh = p.ageMinutes === null ? '无快照时间戳' : `快照 ${p.ageMinutes} 分钟前`
-    lines.push(`- ${p.period}：HTTP ${p.status} · ${p.latencyMs}ms · 上榜 ${p.entries} 人 · ${fresh}`)
+    const coldNote = p.coldLatencyMs ? `（首包冷启动 ${p.coldLatencyMs}ms）` : ''
+    lines.push(`- ${p.period}：HTTP ${p.status} · ${p.latencyMs}ms${coldNote} · 上榜 ${p.entries} 人 · ${fresh}`)
   }
 
   if (tsData.available) {
@@ -331,12 +364,12 @@ async function main() {
     if (!notifyAlways && !dryRun) return
   }
 
-  const state = readJsonSafe(STATE_FILE, { lastAlertAt: 0, lastDigestSlot: '', notifiedMilestones: [] })
-  const probes = await Promise.all([
-    probeEndpoint('day', 'tokens'),
-    probeEndpoint('week', 'tokens'),
-    probeEndpoint('month', 'tokens'),
-  ])
+  const state = readJsonSafe(STATE_FILE, { lastAlertAt: 0, lastDigestSlot: '', notifiedMilestones: [], consecutiveSlowRuns: 0 })
+  // 串行探测：避免 3 个周期同时并发触发 FC 3 个按量冷启动容器。
+  const probes = []
+  for (const period of ['day', 'week', 'month']) {
+    probes.push(await probeEndpoint(period, 'tokens'))
+  }
   const tsData = await readTablestoreSnapshots()
   const nowParts = shanghaiTimeParts()
   const evalResult = evaluateHealth(probes, tsData, state)
@@ -384,11 +417,13 @@ async function main() {
     }
     state.lastRunAt = nowMs
     state.lastLevel = evalResult.level
+    state.consecutiveSlowRuns = evalResult.consecutiveSlowRuns
     writeJson(STATE_FILE, state)
     console.log(JSON.stringify({ ...result, notified: true, messageId: sent?.data?.message_id ?? null }))
   } else {
     state.lastRunAt = nowMs
     state.lastLevel = evalResult.level
+    state.consecutiveSlowRuns = evalResult.consecutiveSlowRuns
     writeJson(STATE_FILE, state)
     console.log(JSON.stringify({ ...result, notified: false }))
   }
