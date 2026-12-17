@@ -1,0 +1,236 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { setMockJoinedForPreview } from './lib/mockData';
+import { isTauriRuntime, tauriApi } from './lib/tauri';
+import type {
+  CurrencyMode,
+  RankingMeResponse,
+  SurfaceView,
+  UsageSnapshot,
+} from './types/ipc';
+import { DashboardView } from './views/DashboardView';
+import { LeaderboardView } from './views/LeaderboardView';
+import { PopoverView } from './views/PopoverView';
+
+function resolveSurfaceFromLocation(): SurfaceView {
+  if (typeof window === 'undefined') return 'dashboard';
+  const rawHash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+  if (rawHash === 'popover' || rawHash === 'dashboard' || rawHash === 'leaderboard') {
+    return rawHash;
+  }
+  const params = new URLSearchParams(window.location.search);
+  const queryView = (params.get('view') || params.get('surface') || '').toLowerCase();
+  if (queryView === 'popover' || queryView === 'dashboard' || queryView === 'leaderboard') {
+    return queryView;
+  }
+  return 'dashboard';
+}
+
+function loadSavedCurrency(): CurrencyMode {
+  try {
+    const saved = window.localStorage.getItem('tokenmini.currency');
+    if (saved === 'USD' || saved === 'CNY') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'CNY';
+}
+
+const VIEW_TITLES: Record<SurfaceView, string> = {
+  popover: 'TokenMini',
+  dashboard: 'TokenMini · 用量中控台',
+  leaderboard: 'TokenMini · 消耗排行',
+};
+
+export const App: React.FC = () => {
+  const inTauri = isTauriRuntime();
+  const [surface, setSurface] = useState<SurfaceView>(resolveSurfaceFromLocation);
+  const [currency, setCurrency] = useState<CurrencyMode>(loadSavedCurrency);
+  const [usage, setUsage] = useState<UsageSnapshot | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [isJoined, setIsJoined] = useState(false);
+  const [me, setMe] = useState<RankingMeResponse | null>(null);
+
+  useEffect(() => {
+    document.title = VIEW_TITLES[surface];
+  }, [surface]);
+
+  useEffect(() => {
+    const onHashChange = () => setSurface(resolveSurfaceFromLocation());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const refreshUsage = useCallback(async () => {
+    setScanning(true);
+    try {
+      const snapshot = await tauriApi.scanUsage();
+      setUsage(snapshot);
+    } catch {
+      // Local scan errors are non-fatal; keep previous snapshot if any
+    } finally {
+      setScanning(false);
+    }
+  }, []);
+
+  const refreshSession = useCallback(async () => {
+    try {
+      const status = await tauriApi.getSessionStatus();
+      setIsJoined(status.isJoined);
+      if (status.isJoined) {
+        const res = await tauriApi.zopcGetRankings('tokens', 'week');
+        setMe(res.me);
+      } else {
+        setMe(null);
+      }
+    } catch {
+      // Non-fatal: local monitoring remains functional even if ZOPC is unreachable
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshUsage();
+    void refreshSession();
+  }, [refreshUsage, refreshSession]);
+
+  const handleToggleCurrency = useCallback(() => {
+    setCurrency((prev) => {
+      const next: CurrencyMode = prev === 'CNY' ? 'USD' : 'CNY';
+      try {
+        window.localStorage.setItem('tokenmini.currency', next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const handleSessionStateChange = useCallback(
+    (joined: boolean, nextMe: RankingMeResponse | null) => {
+      setIsJoined(joined);
+      setMe(nextMe);
+    },
+    [],
+  );
+
+  const navigateSurface = useCallback((next: SurfaceView) => {
+    window.location.hash = `#${next}`;
+    setSurface(next);
+  }, []);
+
+  const handleOpenDashboard = useCallback(() => {
+    void tauriApi.openDashboardWindow();
+    if (!inTauri) setSurface('dashboard');
+  }, [inTauri]);
+
+  const handleOpenLeaderboard = useCallback(() => {
+    void tauriApi.openLeaderboardWindow();
+    if (!inTauri) setSurface('leaderboard');
+  }, [inTauri]);
+
+  const handleTogglePreviewAuth = useCallback(() => {
+    if (inTauri) return;
+    const nextJoined = !isJoined;
+    setMockJoinedForPreview(nextJoined);
+    void refreshSession();
+  }, [inTauri, isJoined, refreshSession]);
+
+  return (
+    <div className="min-h-screen h-full bg-[#0B0D0C] text-[#F1F1E9] flex flex-col">
+      {/* Browser-only preview switcher (automatically hidden inside Tauri native windows) */}
+      {!inTauri && (
+        <nav
+          aria-label="预览视图切换"
+          className="sticky top-0 z-30 bg-[#151A16] border-b border-[#404B39] px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+        >
+          <div className="flex items-center gap-1.5">
+            <span className="text-[#9AA88E] mr-1">浏览器预览模式</span>
+            {(
+              [
+                ['popover', '托盘浮窗 #popover'],
+                ['dashboard', '中控台 #dashboard'],
+                ['leaderboard', '消耗排行 #leaderboard'],
+              ] as const
+            ).map(([key, label]) => {
+              const active = surface === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => navigateSurface(key)}
+                  className={`h-[24px] px-2.5 rounded-[4px] border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#B5FF39] border-[#B5FF39] text-[#0B0D0C] font-bold'
+                      : 'bg-[#0B0D0C] border-[#404B39] text-[#B7C1B1] hover:text-[#F1F1E9] hover:bg-[#1F261E]'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleTogglePreviewAuth}
+            className="h-[24px] px-2.5 rounded-[4px] border border-[#404B39] bg-[#0B0D0C] text-[#B7C1B1] hover:text-[#F1F1E9] hover:bg-[#1F261E] cursor-pointer transition-colors"
+          >
+            模拟身份：{isJoined ? '已登录 ZOPC（切访客）' : '未登录访客（切已登录）'}
+          </button>
+        </nav>
+      )}
+
+      {/* Active Surface */}
+      <div
+        className={`flex-1 flex flex-col ${
+          surface === 'popover' && !inTauri ? 'items-center justify-center p-6' : ''
+        }`}
+      >
+        {surface === 'popover' && (
+          <div
+            className={
+              inTauri
+                ? 'w-full h-full'
+                : 'rounded-[6px] border border-[#404B39] overflow-hidden shadow-2xl'
+            }
+          >
+            <PopoverView
+              usage={usage}
+              scanning={scanning}
+              onRefresh={() => void refreshUsage()}
+              currency={currency}
+              onToggleCurrency={handleToggleCurrency}
+              isJoined={isJoined}
+              me={me}
+              onOpenDashboard={handleOpenDashboard}
+              onOpenLeaderboard={handleOpenLeaderboard}
+            />
+          </div>
+        )}
+
+        {surface === 'dashboard' && (
+          <DashboardView
+            usage={usage}
+            scanning={scanning}
+            onRefresh={() => void refreshUsage()}
+            currency={currency}
+            onToggleCurrency={handleToggleCurrency}
+            me={me}
+            onOpenLeaderboard={handleOpenLeaderboard}
+          />
+        )}
+
+        {surface === 'leaderboard' && (
+          <LeaderboardView
+            currency={currency}
+            onToggleCurrency={handleToggleCurrency}
+            isJoined={isJoined}
+            me={me}
+            onSessionStateChange={handleSessionStateChange}
+          />
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default App;

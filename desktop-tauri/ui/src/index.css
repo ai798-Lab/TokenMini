@@ -1,0 +1,190 @@
+@import "tailwindcss";
+
+@theme {
+  --color-prism-bg: #0B0D0C;
+  --color-prism-panel: #151A16;
+  --color-prism-panel-hi: #1F261E;
+  --color-prism-line: #404B39;
+  --color-prism-silver: #F1F1E9;
+  --color-prism-secondary: #B7C1B1;
+  --color-prism-faint: #9AA88E;
+  --color-prism-mint: #B5FF39;
+  --color-prism-success: #4ADE80;
+  --color-prism-warning: #E5B84B;
+  --color-prism-danger: #F06464;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  --prism-bg: #0B0D0C;
+  --prism-panel: #151A16;
+  --prism-panel-hi: #1F261E;
+  --prism-line: #404B39;
+  --prism-silver: #F1F1E9;
+  --prism-secondary: #B7C1B1;
+  --prism-faint: #9AA88E;
+  --prism-mint: #B5FF39;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #0B0D0C;
+  color: #F1F1E9;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature 96px top-left mint accent hairline divider */
+.prism-divider {
+  position: relative;
+  height: 1px;
+  width: 100%;
+  background: rgba(181, 255, 57, 0.14);
+}
+
+.prism-divider::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 96px;
+  height: 1px;
+  background: rgba(181, 255, 57, 0.85);
+}
+
+/* Panel with 6px radius, 1px hairline border, and short top-left mint marker */
+.prism-panel {
+  background-color: #151A16;
+  border: 1px solid #404B39;
+  border-radius: 6px;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+
+.prism-panel-interactive:hover {
+  background-color: #1F261E;
+}
+
+/* Control buttons (4px radius, 28px+ min height) */
+.prism-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 1px solid #404B39;
+  background-color: #151A16;
+  color: #B7C1B1;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out, transform 100ms ease-out, opacity 120ms ease-out;
+}
+
+.prism-btn:hover:not(:disabled) {
+  background-color: #1F261E;
+  color: #F1F1E9;
+}
+
+.prism-btn:active:not(:disabled) {
+  transform: scale(0.98);
+  opacity: 0.82;
+}
+
+.prism-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.prism-btn-primary {
+  background-color: #B5FF39;
+  border-color: #B5FF39;
+  color: #0B0D0C;
+  font-weight: 700;
+}
+
+.prism-btn-primary:hover:not(:disabled) {
+  background-color: #C3FF5C;
+  border-color: #C3FF5C;
+  color: #0B0D0C;
+}
+
+.prism-btn-subtle {
+  background-color: rgba(181, 255, 57, 0.12);
+  border-color: rgba(181, 255, 57, 0.5);
+  color: #B5FF39;
+  font-weight: 600;
+}
+
+.prism-btn-subtle:hover:not(:disabled) {
+  background-color: rgba(181, 255, 57, 0.18);
+  border-color: rgba(181, 255, 57, 0.75);
+  color: #B5FF39;
+}
+
+.prism-input {
+  height: 32px;
+  border-radius: 4px;
+  border: 1px solid #404B39;
+  background-color: #0B0D0C;
+  color: #F1F1E9;
+  font-size: 12px;
+  outline: none;
+  transition: border-color 120ms ease-out;
+}
+
+.prism-input::placeholder {
+  color: #9AA88E;
+  opacity: 0.7;
+}
+
+.prism-input:focus {
+  border-color: rgba(181, 255, 57, 0.7);
+}
+
+/* Custom Prism scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #404B39 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #404B39;
+  border-radius: 3px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(181, 255, 57, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
