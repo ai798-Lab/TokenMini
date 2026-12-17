@@ -24,10 +24,22 @@ const API_BASE = process.env.TOKENMINI_ZOPC_API_BASE || 'https://api.ai798lab.co
 const CONFIG_DIR = path.join(os.homedir(), '.config', 'tokenmini-monitor')
 const CONFIG_FILE = path.join(CONFIG_DIR, 'config.json')
 const STATE_FILE = path.join(CONFIG_DIR, 'state.json')
-const DEFAULT_ENV_FILE = process.env.TOKENMINI_FC_ENV_FILE
-  || '/Users/xinzechao/ai798-global-official/.claude/worktrees/deploy-main/.env.local'
-const DEFAULT_TABLESTORE_PKG = process.env.TOKENMINI_TABLESTORE_PKG
-  || '/Users/xinzechao/ai798-global-official/.claude/worktrees/deploy-main/fc/zopc-paywall/node_modules/tablestore'
+function firstExisting(candidates) {
+  for (const p of candidates) {
+    if (p && fs.existsSync(p)) return p
+  }
+  return candidates[0]
+}
+
+const DEFAULT_ENV_FILE = firstExisting([
+  process.env.TOKENMINI_FC_ENV_FILE,
+  path.join(os.homedir(), 'ai798-global-official', 'fc', 'zopc-paywall', '.env.local'),
+  path.join(os.homedir(), 'ai798-global-official', '.env.local'),
+])
+const DEFAULT_TABLESTORE_PKG = firstExisting([
+  process.env.TOKENMINI_TABLESTORE_PKG,
+  path.join(os.homedir(), 'ai798-global-official', 'fc', 'zopc-paywall', 'node_modules', 'tablestore'),
+])
 
 const THRESHOLDS = {
   apiLatencyWarnMs: 1500,
