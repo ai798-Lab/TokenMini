@@ -162,15 +162,15 @@ struct ClassicSystemPanelView: View {
     @ViewBuilder
     private var sensorSection: some View {
         if system.sensors.gpuTemp != nil || !system.sensors.fans.isEmpty {
-            HStack(spacing: 12) {
+            FlowLayout(spacing: 10, lineSpacing: 5) {
                 if let g = system.sensors.gpuTemp {
                     legend("GPU", String(format: "%.0f°C", g), .teal)
                 }
                 ForEach(system.sensors.fans) { fan in
                     legend(L10n.text("风扇\(fan.index + 1)"), String(format: "%.0f rpm", fan.currentRPM), .gray)
                 }
-                Spacer()
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -179,21 +179,31 @@ struct ClassicSystemPanelView: View {
     @ViewBuilder
     private var batterySection: some View {
         if system.battery.present {
-            HStack(spacing: 12) {
-                sectionTitle(L10n.text("电池"), icon: batteryIcon)
-                if let p = system.battery.currentPercent {
-                    Text("\(p)%").font(.system(.caption, design: AppLanguage.monospacedDesign).weight(.semibold))
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    sectionTitle(L10n.text("电池"), icon: batteryIcon)
+                    Spacer()
+                    if let p = system.battery.currentPercent {
+                        Text("\(p)%")
+                            .font(.system(.caption, design: AppLanguage.monospacedDesign).weight(.semibold))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
                 }
-                if let h = system.battery.healthPercent {
-                    legend(L10n.text("健康"), "\(h)%", h >= 80 ? .green : .orange)
+                if system.battery.healthPercent != nil || system.battery.cycleCount != nil || system.battery.temperatureC != nil {
+                    FlowLayout(spacing: 12, lineSpacing: 5) {
+                        if let h = system.battery.healthPercent {
+                            legend(L10n.text("健康"), "\(h)%", h >= 80 ? .green : .orange)
+                        }
+                        if let c = system.battery.cycleCount {
+                            legend(L10n.text("循环"), "\(c)", .secondary)
+                        }
+                        if let t = system.battery.temperatureC {
+                            legend(L10n.text("温度"), String(format: "%.0f°C", t), .secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if let c = system.battery.cycleCount {
-                    legend(L10n.text("循环"), "\(c)", .secondary)
-                }
-                if let t = system.battery.temperatureC {
-                    legend(L10n.text("温度"), String(format: "%.0f°C", t), .secondary)
-                }
-                Spacer()
             }
         }
     }
@@ -315,8 +325,9 @@ struct ClassicSystemPanelView: View {
     private func legend(_ name: String, _ value: String, _ color: Color) -> some View {
         HStack(spacing: 4) {
             Circle().fill(color).frame(width: 6, height: 6)
-            Text(name).font(.caption2).foregroundStyle(.secondary)
-            Text(value).font(.system(.caption2, design: AppLanguage.monospacedDesign))
+            Text(name).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            Text(value).font(.system(.caption2, design: AppLanguage.monospacedDesign)).lineLimit(1)
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 }

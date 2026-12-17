@@ -325,15 +325,15 @@ struct KleinPopoverView: View {
                             rankingEntryCard
                         case .system:
                             ClassicSystemPanelView()
-                                .padding(12)
+                                .padding(.vertical, 6)
                                 .modifier(KleinGlassSurface())
                         case .ai:
                             ClassicAIPanelView()
-                                .padding(12)
+                                .padding(.vertical, 6)
                                 .modifier(KleinGlassSurface())
                         case .skills:
                             ClassicSkillsPanelView()
-                                .padding(12)
+                                .padding(.vertical, 6)
                                 .modifier(KleinGlassSurface())
                         }
                     }

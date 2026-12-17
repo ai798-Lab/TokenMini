@@ -152,15 +152,15 @@ struct HUDSystemPanelView: View {
     @ViewBuilder
     private var sensorRow: some View {
         if system.sensors.gpuTemp != nil || !system.sensors.fans.isEmpty {
-            HStack(spacing: 12) {
+            FlowLayout(spacing: 10, lineSpacing: 5) {
                 if let g = system.sensors.gpuTemp {
                     legend("GPU", String(format: "%.0f°C", g), HUD.mint)
                 }
                 ForEach(system.sensors.fans) { fan in
                     legend(L10n.text("风扇\(fan.index + 1)"), String(format: "%.0f rpm", fan.currentRPM), HUD.ice)
                 }
-                Spacer()
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -170,20 +170,32 @@ struct HUDSystemPanelView: View {
     private var batterySection: some View {
         if system.battery.present {
             HUDPanel(padding: 9, accent: HUD.green) {
-                HStack(spacing: 12) {
-                    SectionHeader(title: L10n.text("电池"),
-                                     trailing: AnyView(batteryReadout))
+                VStack(alignment: .leading, spacing: 6) {
+                    SectionHeader(
+                        title: L10n.text("电池"),
+                        trailing: AnyView(
+                            HStack(spacing: 6) {
+                                Image(systemName: batteryIcon).font(.system(size: 9)).foregroundStyle(HUD.dim)
+                                if let p = system.battery.currentPercent {
+                                    Text("\(p)%")
+                                        .font(HUD.mono(10, .bold))
+                                        .foregroundStyle(HUD.text)
+                                        .lineLimit(1)
+                                        .fixedSize(horizontal: true, vertical: false)
+                                }
+                            }
+                        )
+                    )
+                    if system.battery.healthPercent != nil || system.battery.cycleCount != nil || system.battery.temperatureC != nil {
+                        batteryReadout
+                    }
                 }
             }
         }
     }
 
     private var batteryReadout: some View {
-        HStack(spacing: 10) {
-            Image(systemName: batteryIcon).font(.system(size: 9)).foregroundStyle(HUD.dim)
-            if let p = system.battery.currentPercent {
-                Text("\(p)%").font(HUD.mono(10, .bold)).foregroundStyle(HUD.text)
-            }
+        FlowLayout(spacing: 10, lineSpacing: 5) {
             if let h = system.battery.healthPercent {
                 legend(L10n.text("健康"), "\(h)%", h >= 80 ? HUD.green : HUD.amber)
             }
@@ -194,6 +206,7 @@ struct HUDSystemPanelView: View {
                 legend(L10n.text("温度"), String(format: "%.0f°C", t), HUD.dim)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var batteryIcon: String {
@@ -323,9 +336,10 @@ struct HUDSystemPanelView: View {
     private func legend(_ name: String, _ value: String, _ color: Color) -> some View {
         HStack(spacing: 4) {
             Rectangle().fill(color).frame(width: 6, height: 6)
-            Text(name).font(.system(size: 9)).foregroundStyle(HUD.dim)
-            Text(value).font(HUD.mono(9)).foregroundStyle(HUD.text.opacity(0.85))
+            Text(name).font(.system(size: 9)).foregroundStyle(HUD.dim).lineLimit(1)
+            Text(value).font(HUD.mono(9)).foregroundStyle(HUD.text.opacity(0.85)).lineLimit(1)
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
 

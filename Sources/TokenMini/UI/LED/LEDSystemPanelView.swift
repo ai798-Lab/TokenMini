@@ -175,15 +175,15 @@ struct LEDSystemPanelView: View {
     @ViewBuilder
     private var sensorRow: some View {
         if system.sensors.gpuTemp != nil || !system.sensors.fans.isEmpty {
-            HStack(spacing: 12) {
+            FlowLayout(spacing: 10, lineSpacing: 5) {
                 if let g = system.sensors.gpuTemp {
                     legend("GPU", String(format: "%.0f°C", g), LED.red)
                 }
                 ForEach(system.sensors.fans) { fan in
                     legend(L10n.text("风扇\(fan.index + 1)"), String(format: "%.0f rpm", fan.currentRPM), LED.green)
                 }
-                Spacer()
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -210,7 +210,7 @@ struct LEDSystemPanelView: View {
     }
 
     private var batteryReadout: some View {
-        HStack(spacing: 12) {
+        FlowLayout(spacing: 12, lineSpacing: 5) {
             if let h = system.battery.healthPercent {
                 legend(L10n.text("健康"), "\(h)%", h >= 80 ? LED.green : LED.amber)
             }
@@ -220,8 +220,8 @@ struct LEDSystemPanelView: View {
             if let t = system.battery.temperatureC {
                 legend(L10n.text("温度"), String(format: "%.0f°C", t), LED.faint)
             }
-            Spacer()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var batteryIcon: String {
@@ -363,8 +363,9 @@ struct LEDSystemPanelView: View {
         HStack(spacing: 4) {
             Circle().fill(color).frame(width: 5, height: 5)
                 .shadow(color: color.opacity(0.8), radius: 2.5)
-            Text(name).font(.system(size: 9)).foregroundStyle(LED.dim)
-            Text(value).font(LED.mono(9)).foregroundStyle(LED.text.opacity(0.85))
+            Text(name).font(.system(size: 9)).foregroundStyle(LED.dim).lineLimit(1)
+            Text(value).font(LED.mono(9)).foregroundStyle(LED.text.opacity(0.85)).lineLimit(1)
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
