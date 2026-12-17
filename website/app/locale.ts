@@ -10,7 +10,7 @@ export function pageCopy(path: string, locale: Locale) {
     description: zh ? "TokenMini 用户自愿加入的本周 Token 消耗与 API 等价费用排行榜。" : "Opt-in weekly rankings for TokenMini token usage and API-equivalent cost.",
   };
   return {
-    title: zh ? "TokenMini · 免费的 Mac AI 用量监控工具" : "TokenMini · Free AI Usage Monitor for Mac",
-    description: zh ? "在 Mac 上按产品和模型查看 AI 用量、费用与账户额度，菜单栏还能查看系统状态。Apple Silicon 免费开源工具。" : "Track AI usage, costs and account quotas by product and model, with Mac vitals in the menu bar. Free and open source for Apple Silicon.",
+    title: zh ? "TokenMini · 免费的 macOS 与 Windows AI 用量监控工具" : "TokenMini · Free AI Usage Monitor for macOS and Windows",
+    description: zh ? "在 macOS 菜单栏或 Windows 系统托盘查看 AI 用量与预估费用，按产品和模型了解消耗。免费开源，支持本地监控。" : "Track AI usage and estimated costs by product and model from the macOS menu bar or Windows system tray. Free, open source and local by default.",
   };
 }

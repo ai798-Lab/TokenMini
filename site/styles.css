@@ -28,7 +28,7 @@
 
 /* ── 可读性修正（2026-09-23）────────────────────────────────────────
    根因：--cyan 在 .kinetic-home 作用域里被重定义为亮绿 #b5ff39，
-   而导航悬停与品牌角标都引用了它。#b5ff39 在米白底 #f4f4ef 上对比度仅 1.07，
+   而导航悬停引用了它。#b5ff39 在米白底 #f4f4ef 上对比度仅 1.07，
    结果是「鼠标放上去链接反而看不见」。这里对浅底场景改用品牌深绿 #326b29
    （实测对比度 5.88:1，过 WCAG AA），深底场景保留亮绿。
    颜色写死不走变量，避免再次被作用域覆盖。 */
@@ -37,12 +37,6 @@
 .nav-links a:hover,.footer a:hover{color:#326b29;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 /* 深底区域（首屏、kinetic 页脚、隐私页）仍用亮绿 */
 .brand-hero .nav-links a:hover,.kinetic-footer a:hover,.policy-page .nav-links a:hover{color:#b5ff39;text-decoration:underline;text-underline-offset:4px}
-
-/* 品牌角标：公开测试期间在 logo 右侧标注 Beta。
-   转正式版时删掉本段样式与各页 .brand 里的 <span class="brand-beta"> 即可。 */
-.brand-beta{font:600 10px/1 var(--font-geist-mono),ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#326b29;border:1px solid #326b29;border-radius:3px;padding:3px 5px;align-self:center;flex:none;white-space:nowrap}
-.brand-hero .brand-beta,.kinetic-footer .brand-beta,.footer .brand-beta,.policy-page .brand-beta{color:#b5ff39;border-color:#b5ff39}
-@media(max-width:760px){.brand-beta{font-size:9px;padding:2px 4px}}
 
 /* Desktop hero composition: one continuous backdrop with an upward breakout.
    Keep clipping at the page edge; allow the transparent artwork over the masthead.
@@ -82,4 +76,67 @@
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%);
   }
   .kinetic-home .hero-coordinate { display: none; }
+}
+
+/* Dual-platform installer links share one visual hierarchy in both languages. */
+.platform-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+}
+.platform-links .button { gap: 10px; }
+.platform-links .button span { white-space: nowrap; }
+.other-platform, .download-safety a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.other-platform:hover, .download-safety a:hover { text-decoration-thickness: 2px; }
+.hero-content .other-platform:hover { color: var(--signal); }
+.nav .platform-links { gap: 16px; }
+.nav .platform-links a { font-size: 12px; }
+.nav .platform-links .button { padding-inline: 16px; }
+.platform-links a:focus-visible, .download-safety a:focus-visible, .install-arrow:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+.kinetic-home .hero-content .platform-links { gap: 4px 20px; }
+.kinetic-home .hero-content .button { padding-inline: 20px; }
+.kinetic-home .install-bottom { flex-wrap: wrap; }
+.kinetic-home .install-bottom .button { padding-inline: 20px; font-size: 14px; }
+.download-safety {
+  margin-block-start: 32px;
+  border-block-start: 1px solid #527020;
+  padding-block-start: 18px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 32px;
+  flex-wrap: wrap;
+}
+.download-safety p { flex: 1 1 36rem; font-size: 13px; line-height: 1.7; margin: 0; }
+.download-safety div { display: flex; gap: 0 22px; flex-wrap: wrap; }
+.download-safety a { font-family: var(--font-geist-mono), monospace; font-size: 12px; }
+.kinetic-home .cost-note { margin-top: 16px; font-size: 12px; line-height: 1.6; }
+@media (max-width: 1050px) {
+  .kinetic-home .nav .platform-links { display: none; }
+  .kinetic-home .nav .language-switch { margin-left: auto; }
+}
+@media (max-width: 760px) {
+  .kinetic-home .hero-content { height: auto; padding-block: 28px 0; }
+  .kinetic-home .brand-hero { height: auto; min-height: 650px; padding-bottom: 300px; }
+  .kinetic-home .hero-scene { inset: auto 0 0; height: 300px; }
+  .kinetic-home .hero-content h1 { font-size: clamp(48px, 14vw, 67px); }
+  .kinetic-home .install-steps p, .kinetic-home .install-bottom p { font-size: 12px; }
+  .kinetic-home .compatibility p { font-size: 11px; }
+  .kinetic-home .compatibility span { padding-inline: 2px; }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .platform-links a, .download-safety a { min-block-size: 44px; }
 }

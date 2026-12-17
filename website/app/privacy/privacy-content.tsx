@@ -6,14 +6,14 @@ import Link from "next/link";
 
 
 const getLocalData = (t: ReturnType<typeof useLanguage>["t"]) => [
-  t("系统指标：CPU、内存、网络、磁盘、电池、温度、风扇与进程信息。"),
-  t("TokenMini 只读访问支持的本机用量记录，包括 Claude Code、Codex、WorkBuddy 和 Grok Build 终端的计量数据。你提供的用量导出、API 计量和账单在本机按产品和模型汇总。"),
-  t("Skills：只有用户主动使用管理功能时，才读取或修改相应目录。"),
+  t("macOS 版读取 CPU、内存、网络、磁盘、电池、温度、风扇与进程信息。"),
+  t("两端都在本机读取支持的用量记录。Windows 版支持 Claude Code、Codex CLI、Gemini CLI 和 Antigravity。macOS 版还可汇总你提供的用量导出和账单。"),
+  t("macOS 版仅在你主动管理 Skills 时读取或修改相应目录。"),
 ];
 
 const getRankingData = (t: ReturnType<typeof useLanguage>["t"]) => [
-  t("Google 提供的账号标识、邮箱和昵称；邮箱不会公开显示。"),
-  t("昵称显示方式；默认打码，只保留最后一个字符。"),
+  t("登录时使用的账号信息、昵称和你选择的头像。旧版 Google 登录使用 Google 账号标识、邮箱和昵称。"),
+  t("你选择的个人资料显示方式，包括昵称打码设置。"),
   t("上海时区每日 Token 总量、API 等价费用汇总、价格表版本和 TokenMini 版本。"),
   t("加入时间、退出时间、最后同步时间和必要的安全审计记录。"),
 ];
@@ -32,9 +32,9 @@ export default function PrivacyPage() {
 
       <article className="policy-shell shell">
         <header className="policy-heading">
-          <p className="eyebrow">{t("隐私 · 2026-12-10")}</p>
+          <p className="eyebrow">{t("隐私 · 2026-12-17")}</p>
           <h1>{t("隐私说明")}</h1>
-          <p>{t("TokenMini 是本地优先的开源 macOS 应用。默认没有账号、产品分析、广告追踪或自动崩溃上报；只有主动使用 Google 登录后，才会加入社区排行榜并同步必要的每日汇总。")}</p>
+          <p>{t("TokenMini 是支持 macOS 与 Windows 的开源应用。本地监控无需账号，默认不发送产品统计、广告追踪数据或自动崩溃报告。")}</p>
         </header>
 
         <section>
@@ -44,10 +44,10 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2>{t("Google 登录与社区排行")}</h2>
-          <p>{t("不登录时，所有本地功能均可正常使用，也可以匿名浏览公开榜单。用户点击“使用 Google 登录并加入”后，会自动加入 Token 与 API 等价费用两个本周榜单，并保存：")}</p>
+          <h2>{t("登录与社区排行")}</h2>
+          <p>{t("无需登录即可浏览公开榜单。桌面端支持通过 ZOPC 手机验证码登录。加入排行后，服务会处理以下数据。")}</p>
           <ul>{getRankingData(t).map((item) => <li key={item}>{item}</li>)}</ul>
-          <p>{t("登录令牌只保存在 macOS Keychain。退出排行榜后会停止同步、删除每日排行汇总和服务端刷新会话，并清除本机排行榜凭证；本地监控不受影响。")}</p>
+          <p>{t("桌面端登录令牌保存在 macOS 钥匙串或 Windows 凭据管理器。退出排行会停止同步并清除本机排行登录凭据，不影响本地监控。")}</p>
         </section>
 
         <section>
@@ -60,17 +60,17 @@ export default function PrivacyPage() {
         <section>
           <h2>{t("其他网络请求")}</h2>
           <ul>
-            <li>{t("通过官方接口接入的账户凭证保存在本机钥匙串，仅用于向所选服务查询额度。腾讯云凭证用于在本机签名。选择原厂命令行工具时，由已登录的工具查询；选择额度文件时，TokenMini 在本机读取。账户名称、额度快照和上次更新时间保存在本机。")}</li>
-            <li>{t("主动开启 Claude 额度时，TokenMini 使用本机已有授权查询 Anthropic。主动开启 DeepSeek 官方余额和模型查询时，TokenMini 向 DeepSeek 查询。TRAE Work 用量需先授权再手动同步。")}</li>
-            <li>{t("检查更新时读取 tokenmini.cc 的签名更新清单，安装包通过 download.tokenmini.cc 下载。GitHub Releases 也提供同一份签名安装包。")}</li>
-            <li>{t("主动安装 Skill 时，从用户指定的 GitHub 仓库下载内容。")}</li>
+            <li>{t("在 macOS 上，通过官方接口接入的账户凭证保存在本机钥匙串，仅用于向所选服务查询额度。腾讯云凭证用于在本机签名。选择原厂命令行工具时，由已登录的工具查询；选择额度文件时，TokenMini 在本机读取。账户名称、额度快照和上次更新时间保存在本机。")}</li>
+            <li>{t("在 macOS 上，主动开启 Claude 额度时，TokenMini 使用本机已有授权查询 Anthropic。主动开启 DeepSeek 官方余额和模型查询时，TokenMini 向 DeepSeek 查询。TRAE Work 用量需先授权再手动同步。")}</li>
+            <li>{t("macOS 版从 tokenmini.cc 读取签名更新清单。两个平台的安装包都可从 download.tokenmini.cc 和 GitHub Releases 下载。")}</li>
+            <li>{t("在 macOS 上主动安装 Skill 时，应用从你指定的 GitHub 仓库下载内容。")}</li>
             <li>{t("打开社区排行榜时读取公开榜单；只有登录加入后才上传上述每日汇总。")}</li>
           </ul>
         </section>
 
         <section>
           <h2>{t("你的控制权")}</h2>
-          <p>{t("通知和在线额度查询默认关闭。你可以在「额度账户接入」移除连接，或关闭 Claude 或 DeepSeek 的单独查询开关。卸载 TokenMini 会保留原有工具的会话文件。")}</p>
+          <p>{t("在 macOS 上，通知和在线额度查询默认关闭。你可以在「额度账户接入」移除连接，或关闭 Claude 或 DeepSeek 的单独查询开关。卸载 TokenMini 会保留原有工具的会话文件。")}</p>
           <p>{t("隐私与安全问题可通过")} <a href="https://github.com/ai798-Lab/TokenMini/issues">GitHub Issues</a> {t("反馈；包含凭证或漏洞的信息请按")} <a href="https://github.com/ai798-Lab/TokenMini/blob/main/SECURITY.md">{t("安全政策")}</a> {t("私密提交。")}</p>
         </section>
       </article>

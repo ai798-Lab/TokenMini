@@ -13,6 +13,27 @@
   var root = document.querySelector(".kinetic-home");
   if (!root) return;
 
+  // Both destinations are usable without JS. Change preference independently of motion.
+  if (/\b(?:Windows|Win32|Win64)\b/i.test(navigator.userAgent)) {
+    root.querySelectorAll(".platform-links").forEach(function (group) {
+      var main = group.querySelector(".button");
+      var other = group.querySelector(".other-platform");
+      if (!main || !other) return;
+      var macUrl = main.href;
+      var macLabel = main.querySelector("span").textContent;
+      main.href = other.href;
+      main.querySelector("span").textContent = other.querySelector("span").textContent;
+      other.href = macUrl;
+      other.querySelector("span").textContent = macLabel;
+    });
+    var arrow = root.querySelector("[data-installer]");
+    var primary = root.querySelector(".hero-download");
+    if (arrow && primary) {
+      arrow.href = primary.href;
+      arrow.setAttribute("aria-label", primary.querySelector("span").textContent);
+    }
+  }
+
   var media = window.matchMedia("(prefers-reduced-motion: reduce)");
   var toggle = root.querySelector(".motion-toggle");
   var zh = document.documentElement.lang.indexOf("zh") === 0;

@@ -3,7 +3,7 @@
 .language-switch button{appearance:none;border:0;border-radius:0;background:transparent;color:inherit;font:600 12px/1.2 var(--font-geist-sans),sans-serif;min-width:42px;min-height:36px;padding:8px;cursor:pointer;white-space:nowrap}
 .language-switch button[aria-pressed="true"]{background:#b5ff39;color:#0b0d0c}
 .language-switch button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-.kinetic-home .nav{gap:22px}.kinetic-home .nav-links{margin-left:auto}.kinetic-home .nav>.nav-download{font-size:12px;padding-inline:16px}
+.kinetic-home .nav{gap:22px}.kinetic-home .nav-links{margin-left:auto}.kinetic-home .downloads-nav .nav-download{font-size:12px;padding-inline:16px}
 html[lang="en"] .hero-content h1{font-size:clamp(40px,5.3vw,102px);letter-spacing:-.065em}
 html[lang="en"] .hero-description{max-width:min(44%,440px);line-height:1.5}
 html[lang="en"] .limit-content h2{font-size:clamp(64px,8.4vw,144px)}
@@ -11,7 +11,7 @@ html[lang="en"] .privacy-title h2{font-size:clamp(48px,5vw,86px)}
 html[lang="en"] .install-intro h2{font-size:clamp(72px,9.5vw,160px)}
 .rank-page .nav,.policy-page .nav{gap:20px}
 .rank-page .nav-links,.policy-page .nav-links{margin-left:auto}
-@media(max-width:1100px){.kinetic-home .nav{gap:14px}.kinetic-home .nav-links{gap:16px}.kinetic-home .nav>.nav-download{display:none}.kinetic-home .language-switch{margin-left:auto}}
+@media(max-width:1100px){.kinetic-home .nav{gap:14px}.kinetic-home .nav-links{gap:16px}.kinetic-home .language-switch{margin-left:auto}}
 @media(max-width:760px){
  .language-switch button{min-width:40px;min-height:38px;font-size:11px}
  .kinetic-home .nav .brand-lockup{width:125px}
@@ -30,4 +30,40 @@ html[lang="en"] .install-intro h2{font-size:clamp(72px,9.5vw,160px)}
  .ranking-row>*{overflow-wrap:anywhere}
  .kinetic-home .mac-menubar{gap:8px;padding-inline:9px}
  .kinetic-home .menu-spacer{min-width:0}
+}
+
+.kinetic-home .downloads {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+.kinetic-home .download-alt, .kinetic-home .windows-notice a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 600;
+}
+.kinetic-home .download-alt {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+}
+.kinetic-home .downloads-hero .download-alt { color: var(--paper); }
+.kinetic-home .downloads-hero .download-alt:hover { color: var(--signal); }
+.kinetic-home .downloads-nav .download-alt:hover { color: #326b29; }
+.kinetic-home .install-bottom { flex-wrap: wrap; }
+.kinetic-home .windows-notice { color: var(--dark); font-size: 13px; line-height: 1.75; margin: 30px 0 0; }
+.kinetic-home .install-section a:focus-visible { outline-color: var(--dark); }
+@media (max-width: 990px) {
+  .kinetic-home .nav { height: auto; flex-wrap: wrap; padding-block: 12px; row-gap: 8px; }
+  .kinetic-home .downloads-nav { flex-basis: 100%; order: 3; justify-content: flex-end; }
+}
+@media (max-width: 760px) {
+  .kinetic-home .downloads { gap: 6px 14px; }
+  .kinetic-home .downloads-nav { justify-content: center; }
+  .kinetic-home .downloads .button { padding-inline: 16px; font-size: 12px; gap: 8px; }
+  .kinetic-home .brand-hero { height: auto; }
+  .kinetic-home .hero-content { min-height: 670px; padding-bottom: 310px; }
+  .kinetic-home .hero-scene { inset: auto 0 0; height: 300px; }
 }

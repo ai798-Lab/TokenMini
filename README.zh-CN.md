@@ -1,27 +1,28 @@
 <div align="center">
   <img src="website/public/icon.png" width="112" alt="TokenMini 应用图标">
   <h1>TokenMini</h1>
-  <p><strong>看懂你的 Mac，也看懂 AI 用量。</strong></p>
-  <p>在 Apple Silicon Mac 的菜单栏查看系统状态，打开监控台可按产品、模型和账户查看 AI 用量、费用与额度。</p>
+  <p><strong>在 macOS 和 Windows 上看懂 AI 用量。</strong></p>
+  <p>从 Mac 菜单栏或 Windows 系统托盘打开 TokenMini，按产品和模型查看 Token 消耗与预估费用。</p>
 
   <p><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
   <p>
-    <a href="https://github.com/ai798-Lab/TokenMini/releases"><img src="https://img.shields.io/github/v/release/ai798-Lab/TokenMini?include_prereleases&style=flat-square&label=release" alt="最新版本"></a>
+    <a href="https://github.com/ai798-Lab/TokenMini/releases"><img src="https://img.shields.io/github/v/release/ai798-Lab/TokenMini?style=flat-square&label=release" alt="最新版本"></a>
     <a href="https://github.com/ai798-Lab/TokenMini/actions/workflows/ci.yml"><img src="https://github.com/ai798-Lab/TokenMini/actions/workflows/ci.yml/badge.svg" alt="CI 状态"></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/ai798-Lab/TokenMini?style=flat-square" alt="MIT 许可证"></a>
-    <img src="https://img.shields.io/badge/status-public%20beta-F0A54A?style=flat-square" alt="公开测试版">
   </p>
   <p>
     <img src="https://img.shields.io/badge/macOS-14%2B-000000?style=flat-square&logo=apple" alt="macOS 14 或更高版本">
     <img src="https://img.shields.io/badge/Apple%20Silicon-arm64-222222?style=flat-square" alt="Apple Silicon arm64">
-    <img src="https://img.shields.io/badge/SwiftUI-Swift%205-F05138?style=flat-square&logo=swift&logoColor=white" alt="SwiftUI 与 Swift 5">
+    <img src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square" alt="Windows x64">
     <img src="https://img.shields.io/badge/privacy-local--first-2EA44F?style=flat-square" alt="本地优先隐私">
   </p>
 
   <p>
-    <a href="https://github.com/ai798-Lab/TokenMini/releases"><strong>下载最新签名 DMG</strong></a>
-    · <a href="https://tokenmini.cc">官网</a>
+    <a href="https://download.tokenmini.cc/releases/v0.18.1/TokenMini-0.18.1.dmg"><strong>下载 macOS 版</strong></a>
+    · <a href="https://download.tokenmini.cc/releases/v0.18.1/TokenMini_0.18.1_x64-setup.exe"><strong>下载 Windows 版</strong></a>
+    · <a href="#下载与要求">校验安装包</a>
+    · <a href="https://tokenmini.cc/zh/">官网</a>
     · <a href="#产品图集">产品图集</a>
     · <a href="PRIVACY.md">隐私说明</a>
   </p>
@@ -30,18 +31,18 @@
 ![TokenMini 品牌主视觉](website/public/brand/hero.png)
 
 > [!IMPORTANT]
-> **TokenMini 0.18.0（Build 33）** 新增 Token 消耗和预估消费排行榜，可切换日榜、周榜和月榜，也可以为个人资料开启隐私打码。本版还新增了「克莱因 · 极光玻璃」主题。[下载已公证安装包](https://download.tokenmini.cc/releases/v0.18.0/TokenMini-0.18.0.dmg)。
+> **[TokenMini 0.18.1（Build 34）](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.1)** 正式发布，新增 Windows x64 安装包。macOS 版修复了系统页在窄窗口下传感器读数和电池数值折行的问题。
 
 ## 为什么是 TokenMini
 
 | | 你能得到什么 |
 | --- | --- |
-| **系统脉搏** | 在菜单栏查看 CPU、内存、网络、磁盘、电池、温度、风扇和高占用进程。 |
-| **AI 用量** | 按产品或模型查看输入、输出、缓存和费用，点开可看其用量构成和历史。 |
-| **额度感知** | 连接支持的账户或打开额度文件，可查看共享额度、模型专属额度、余额与重置时间，保留来源使用的单位。 |
-| **本地优先工具** | 隐私模式、安全缓存清理、内存占用管理、进程结束和可恢复的 Skills 管理。 |
+| **AI 用量** | 两端均可查看输入、输出、缓存 Token、预估费用和用量趋势。 |
+| **消耗排行** | 两端均可浏览 Token 消耗和预估消费的日榜、周榜、月榜，登录即可参与。 |
+| **系统监控（macOS）** | 在菜单栏查看 CPU、内存、网络、磁盘、电池、温度、风扇和高占用进程。 |
+| **账户额度（macOS）** | 连接支持的账户或打开额度文件，查看共享额度、模型专属额度、余额与重置时间。 |
 
-TokenMini 面向高频使用 AI 编程工具、同时又希望看清电脑状态的人。默认“一眼看懂”模式先回答三个实际问题：额度还能撑多久、今天的速度会不会太贵、电脑现在是否吃力；需要时再切换分析模式查看 Token、模型和项目明细。
+Windows 版读取本机的 Claude Code、Codex、Antigravity 和 Gemini CLI 用量记录，可查看近 14 天趋势并切换人民币或美元。macOS 版可在「一眼看懂」模式下快速查看额度、费用与系统负载，切换到分析模式可查看模型和项目明细。
 
 ## 产品图集
 
@@ -63,7 +64,7 @@ TokenMini 面向高频使用 AI 编程工具、同时又希望看清电脑状态
 
 以上 App 截图均来自实际构建的 macOS 应用，并已开启隐私模式：真实项目名被替换成稳定别名。服务不可用、凭证、管理后台和私人路径等画面不会用于公开展示。
 
-## 功能
+## macOS 版功能
 
 <details open>
 <summary><strong>系统监控</strong></summary>
@@ -93,7 +94,7 @@ TokenMini 面向高频使用 AI 编程工具、同时又希望看清电脑状态
 <summary><strong>体验与可选工具</strong></summary>
 
 - 一眼看懂与分析模式两套信息密度。
-- 经典、HUD、LED 三套主题，覆盖弹窗、监控台和刘海界面。
+- 主题包括经典、HUD、LED 和「克莱因 · 极光玻璃」。
 - 本机 Skills 发现、安装、复制，以及移动到废纸篓的可恢复卸载。
 - 可选额度重置和久坐关怀提醒；均有节流并受总开关控制。
 - 可选社区排行；不登录不影响本地监控。
@@ -102,47 +103,49 @@ TokenMini 面向高频使用 AI 编程工具、同时又希望看清电脑状态
 
 ## 下载与要求
 
-| 要求 | 支持情况 |
-| --- | --- |
-| 硬件 | Apple Silicon（`arm64`） |
-| macOS | 14 或更高版本 |
-| 分发 | GitHub Releases、Developer ID 签名与 Apple 公证 |
-| App Store | 不提供；沙盒会阻止 SMC 和本机会话读取 |
+| 系统 | 安装包 | SHA-256 | 签名 |
+| --- | --- | --- | --- |
+| macOS 14 及以上 · Apple Silicon | [下载 DMG](https://download.tokenmini.cc/releases/v0.18.1/TokenMini-0.18.1.dmg) | [DMG 校验值](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.1/TokenMini-0.18.1.dmg.sha256) | Developer ID 签名，已通过 Apple 公证 |
+| Windows x64 | [下载 EXE](https://download.tokenmini.cc/releases/v0.18.1/TokenMini_0.18.1_x64-setup.exe) | [EXE 校验值](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.1/TokenMini_0.18.1_x64-setup.exe.sha256) | 未签名 |
 
-1. 从 [GitHub Releases](https://github.com/ai798-Lab/TokenMini/releases) 下载最新 `.dmg`。
-2. 将 `TokenMini.app` 拖入 `/Applications`。
-3. 打开应用，先阅读首次启动隐私说明，再决定是否开启可选功能。
+从上表或 [GitHub Releases](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.1) 下载安装包。在下载目录执行对应命令，将结果与表中的 SHA-256 校验值逐位核对（不区分大小写）。若不一致，请勿打开文件。
+
+- **macOS** · 在终端执行 `shasum -a 256 TokenMini-0.18.1.dmg`。校验通过后打开 DMG，将 `TokenMini.app` 拖入「应用程序」并启动。后续可通过 Sparkle 获取已签名更新。
+- **Windows** · 在 PowerShell 执行 `Get-FileHash .\TokenMini_0.18.1_x64-setup.exe -Algorithm SHA256`。校验通过后运行 EXE，选择简体中文或英文安装。后续更新需手动下载新版安装包。
 
 > [!NOTE]
-> 请从上方链接下载 TokenMini 的已签名安装包。
+> Windows 安装包尚未签名。如果 SmartScreen 弹出提示，请先确认文件来自官方渠道且 SHA-256 一致。仅在这两项都确认后，才可选择「更多信息」→「仍要运行」（如有此选项）。
 
 ## 隐私模型
 
-用量历史、导入的账单和额度快照保存在本机。会话正文、提示词与真实项目路径留在这台 Mac 上。产品统计需要用户同意并配置接收服务。广告追踪和自动崩溃上报默认关闭。
+两端都在本机处理用量记录。无需登录即可查看本机用量或浏览 ZOPC 公开榜单。查看榜单时会访问 `api.ai798lab.com`。
 
-联网功能包括签名模型价格与软件更新、可选的服务商额度查询、手动同步 TRAE Work，以及从指定仓库安装 Skill。用户为额度连接输入的凭证保存在本机钥匙串，仅用于对应服务商。腾讯云请求在本机签名。详细边界见 [隐私说明](PRIVACY.md) 与 [安全策略](SECURITY.md)。
+在 TokenMini 中登录 ZOPC 后会自动加入排行，默认公开昵称、头像和 ID。开启打码后仍会同步每日汇总，退出排行即可停止同步。汇总包含日期、Token 总量、预估费用、应用版本和价格表版本。macOS 版自动同步，Windows 版在登录或点击「立即同步」时发送当天汇总。会话正文、提示词和项目路径保留在本机。
+
+macOS 版联网获取签名模型价格表与应用更新，也可按需查询服务商额度、手动同步 TRAE Work 或安装 Skill。macOS 产品统计需配置接收服务并获得用户同意。Windows 版使用内置价格表。详见[隐私说明](PRIVACY.md)与[安全策略](SECURITY.md)。
 
 ## 从源码构建
 
-需要得到可运行 App 包时请使用项目脚本，不要把裸 `swift build` 当成分发结果：
+Windows 版的 Rust 测试、界面构建和打包步骤见 [Tauri 2 项目](desktop-tauri/)和 [Windows 构建流程](.github/workflows/windows-tauri.yml)。
+
+在 macOS 上运行以下脚本可构建本地测试用的应用包。
 
 ```bash
 ./scripts/test.sh
-./scripts/build.sh 0.11.0 5
+./scripts/build.sh 0.18.1 34
 open dist/TokenMini.app
 ```
 
 项目采用 Swift 5 语言模式、目标 macOS 14+，使用 Swift Package Manager。构建脚本会编译、组装 `dist/TokenMini.app`、按需生成图标，并为本地测试执行 ad-hoc 签名。
 
-公开发布产物必须经过 Developer ID 签名、Apple 公证，并通过已签名的 Sparkle appcast 分发。维护者凭证与内部发布手册刻意保留在公开仓库之外；`SKIP_NOTARIZE=1` 生成的产物不得公开分发。
+macOS 正式版需经过 Developer ID 签名和 Apple 公证，并通过 Sparkle 分发签名更新。`SKIP_NOTARIZE=1` 生成的产物不得公开分发。
 
-## 架构要点
+## macOS 架构要点
 
 - SwiftUI `MenuBarExtra(.window)` 与 Swift Charts；不依赖 Xcode 工程文件。
 - CPU/内存使用 Mach API，网络使用 `getifaddrs`，磁盘/电池使用 IOKit，温度/风扇使用 AppleSMC。
 - `@MainActor` 可观察状态背后使用各自串行采样队列。
 - Sparkle 2 提供签名应用更新。
-- 独立官网与轻量 worker 承载可选社区排行。
 
 ## 贡献与反馈
 
