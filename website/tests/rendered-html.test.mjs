@@ -1,27 +1,27 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { publicBuild, publicVersion, releaseUrl } from "../app/brand-config.ts";
+import { publicBuild, publicVersion, releaseUrl, windowsUrl, windowsChecksum } from "../app/brand-config.ts";
 
-async function render(pathname = "/", language) {
+async function render(pathname = "/", language, userAgent = "") {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
 
   return worker.fetch(
-    new Request(`http://localhost${pathname}`, { headers: { accept: "text/html", ...(language ? { cookie: `tokenmini-language=${language}` } : {}) } }),
+    new Request(`http://localhost${pathname}`, { headers: { accept: "text/html", "user-agent": userAgent, ...(language ? { cookie: `tokenmini-language=${language}` } : {}) } }),
     { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
     { waitUntil() {}, passThroughOnException() {} },
   );
 }
 
-test("server-renders the TokenMini public beta landing page", async () => {
+test("server-renders the TokenMini desktop downloads page", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
-  assert.match(html, /FREE AI USAGE MONITOR FOR MAC/);
+  assert.match(html, /FREE AI USAGE MONITOR FOR macOS AND WINDOWS/);
   assert.match(html, /TokenMini/);
   assert.match(html, /https:\/\/tokenmini\.cc/);
   assert.ok(html.includes(publicVersion));
@@ -39,6 +39,25 @@ test("server-renders the TokenMini public beta landing page", async () => {
   assert.doesNotMatch(html, /\/_vinext\/image/);
   assert.doesNotMatch(html, /google-analytics|googletagmanager|segment\.com|plausible\.io/i);
 });
+
+for (const [language, userAgent, primary, alternative] of [
+  ["en", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", windowsUrl, releaseUrl],
+  ["zh", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", releaseUrl, windowsUrl],
+  ["zh", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", windowsUrl, releaseUrl],
+  ["en", "Mozilla/5.0 (Linux; Android 15)", releaseUrl, windowsUrl],
+]) {
+  test(`offers both installers in ${language} for ${userAgent}`, async () => {
+    const html = await (await render("/", language, userAgent)).text();
+    const links = Array.from(html.matchAll(/<a [^>]*href="([^"]+)"/g), match => match[1]);
+    const downloads = links.filter(url => url === releaseUrl || url === windowsUrl);
+    // Header, hero, large install arrow, then footer.
+    assert.deepEqual(downloads, [primary, alternative, primary, alternative, primary, primary, alternative]);
+    assert.ok(links.includes(windowsChecksum));
+    assert.match(html, /SmartScreen/);
+    assert.match(html, /Windows x64/);
+    assert.doesNotMatch(html, /\bBeta\b|公测|公开测试/i);
+  });
+}
 
 test("publishes a signed feed consistent with the public download version", async () => {
     const appcast = await readFile(new URL("../public/appcast.xml", import.meta.url), "utf8");
@@ -62,13 +81,15 @@ test("server-renders the public leaderboard without a login wall", async () => {
   assert.doesNotMatch(html, /\/_vinext\/image/);
 });
 
-test("server-renders a dedicated privacy policy for Google OAuth", async () => {
+test("server-renders the desktop privacy policy and legacy account details", async () => {
   const response = await render("/privacy");
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /Privacy policy/);
   assert.match(html, /Google sign-in/);
-  assert.match(html, /no accounts/);
+  assert.match(html, /no account/);
+  assert.match(html, /ZOPC/);
+  assert.match(html, /Windows Credential Manager/);
   assert.match(html, /Conversation content/);
   assert.match(html, /src="\/icon\.png"/);
   assert.doesNotMatch(html, /\/_vinext\/image/);

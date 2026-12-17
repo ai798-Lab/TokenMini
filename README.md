@@ -1,26 +1,27 @@
 <div align="center">
   <img src="website/public/icon.png" width="112" alt="TokenMini app icon">
   <h1>TokenMini</h1>
-  <p><strong>Monitor your Mac. Understand your AI.</strong></p>
-  <p>See AI usage and costs by product or model, account quotas and Mac system health in a native Apple Silicon menu bar app.</p>
+  <p><strong>Track AI usage on macOS and Windows.</strong></p>
+  <p>See token usage and estimated costs by product and model from the Mac menu bar or Windows system tray.</p>
 
   <p><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
   <p>
-    <a href="https://github.com/ai798-Lab/TokenMini/releases"><img src="https://img.shields.io/github/v/release/ai798-Lab/TokenMini?include_prereleases&style=flat-square&label=release" alt="Latest release"></a>
+    <a href="https://github.com/ai798-Lab/TokenMini/releases"><img src="https://img.shields.io/github/v/release/ai798-Lab/TokenMini?style=flat-square&label=release" alt="Latest release"></a>
     <a href="https://github.com/ai798-Lab/TokenMini/actions/workflows/ci.yml"><img src="https://github.com/ai798-Lab/TokenMini/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/ai798-Lab/TokenMini?style=flat-square" alt="MIT license"></a>
-    <img src="https://img.shields.io/badge/status-public%20beta-F0A54A?style=flat-square" alt="Public beta">
   </p>
   <p>
     <img src="https://img.shields.io/badge/macOS-14%2B-000000?style=flat-square&logo=apple" alt="macOS 14 or later">
     <img src="https://img.shields.io/badge/Apple%20Silicon-arm64-222222?style=flat-square" alt="Apple Silicon arm64">
-    <img src="https://img.shields.io/badge/SwiftUI-Swift%205-F05138?style=flat-square&logo=swift&logoColor=white" alt="SwiftUI and Swift 5">
+    <img src="https://img.shields.io/badge/Windows-x64-0078D4?style=flat-square" alt="Windows x64">
     <img src="https://img.shields.io/badge/privacy-local--first-2EA44F?style=flat-square" alt="Local-first privacy">
   </p>
 
   <p>
-    <a href="https://github.com/ai798-Lab/TokenMini/releases"><strong>Download latest signed DMG</strong></a>
+    <a href="https://download.tokenmini.cc/releases/v0.18.1/TokenMini-0.18.1.dmg"><strong>Download for macOS</strong></a>
+    · <a href="https://download.tokenmini.cc/releases/v0.18.1/TokenMini_0.18.1_x64-setup.exe"><strong>Download for Windows</strong></a>
+    · <a href="#download-and-requirements">Verify downloads</a>
     · <a href="https://tokenmini.cc">Website</a>
     · <a href="#gallery">Gallery</a>
     · <a href="PRIVACY.md">Privacy</a>
@@ -30,18 +31,18 @@
 ![TokenMini brand](website/public/brand/hero.png)
 
 > [!IMPORTANT]
-> **TokenMini 0.18.0 (Build 33)** adds daily, weekly and monthly leaderboards for token usage and estimated spend. You can mask your profile on the leaderboard and try the new Klein Aurora Glass theme. [Download the notarized installer](https://download.tokenmini.cc/releases/v0.18.0/TokenMini-0.18.0.dmg).
+> **[TokenMini 0.18.1 (Build 34)](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.1)** is now available for macOS and Windows x64. The new Windows installer supports English and Simplified Chinese. On macOS, sensor and battery readings now stay on one line even when the System panel is narrow.
 
 ## Why TokenMini
 
 | | What it gives you |
 | --- | --- |
-| **System pulse** | CPU, memory, network, disk, battery, temperature, fans, and top processes in a menu bar app. |
-| **AI usage** | View inputs, outputs, cache tokens and costs by product or model. Select either to see its contributors and usage history. |
-| **Quota awareness** | Connect supported accounts or open a quota file. Shared allowances, model-specific limits, balances and reset times retain the units reported by the source. |
-| **Local-first tools** | Privacy mode, safe cache cleanup, memory usage management, process termination, and recoverable Skills management. |
+| **AI usage** | On both platforms, see input, output and cache tokens, estimated costs and usage trends. |
+| **Leaderboards** | On both platforms, browse daily, weekly and monthly rankings for tokens and estimated spend. Sign in to join. |
+| **System monitoring (macOS)** | See CPU, memory, network, disk, battery, temperature, fans and top processes in the menu bar. |
+| **Account quotas (macOS)** | Connect supported accounts or open a quota file to check shared allowances, model limits, balances and reset times. |
 
-TokenMini is designed for people who use AI coding tools heavily but still want a clear view of the Mac underneath them. The default simple mode answers three practical questions: how long the quota may last, whether today's pace is expensive, and whether the computer is under pressure. Analysis mode keeps the detailed token and model breakdown available when needed.
+On Windows, TokenMini reads local Claude Code, Codex, Antigravity and Gemini CLI records. Open the dashboard for a 14-day trend and switch between USD and CNY. On macOS, use simple mode for a quick look at quota, costs and system load, or analysis mode for model and project details.
 
 ## Gallery
 
@@ -63,7 +64,7 @@ The screenshots below illustrate the existing theme features before the 0.11.0 b
 
 All app screenshots above were captured from the built macOS app with privacy mode enabled. Project names are replaced with stable aliases. Screens showing unavailable services, credentials, admin tools, or private paths are intentionally excluded.
 
-## Features
+## macOS features
 
 <details open>
 <summary><strong>System monitoring</strong></summary>
@@ -94,7 +95,7 @@ All app screenshots above were captured from the built macOS app with privacy mo
 <summary><strong>Experience and optional tools</strong></summary>
 
 - Simple and professional information modes.
-- Classic, HUD, and LED themes across the popover, dashboard, and notch surfaces.
+- Themes include Classic, HUD, LED and Klein Aurora Glass.
 - Local Skills discovery, installation, copying, and recoverable uninstall-to-Trash behavior.
 - Optional quota-reset and wellbeing moments, each rate-limited and controlled by a master switch.
 - Optional community ranking; local monitoring works without signing in.
@@ -103,47 +104,49 @@ All app screenshots above were captured from the built macOS app with privacy mo
 
 ## Download and requirements
 
-| Requirement | Support |
-| --- | --- |
-| Hardware | Apple Silicon (`arm64`) |
-| macOS | 14 or later |
-| Distribution | GitHub Releases, Developer ID signed and Apple notarized |
-| App Store | Not available; sandboxing would block SMC and local session access |
+| Platform | Installer | SHA-256 | Signing |
+| --- | --- | --- | --- |
+| macOS 14+ · Apple Silicon | [Download DMG](https://download.tokenmini.cc/releases/v0.18.1/TokenMini-0.18.1.dmg) | [DMG checksum](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.1/TokenMini-0.18.1.dmg.sha256) | Developer ID signed and Apple notarized |
+| Windows x64 | [Download EXE](https://download.tokenmini.cc/releases/v0.18.1/TokenMini_0.18.1_x64-setup.exe) | [EXE checksum](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.1/TokenMini_0.18.1_x64-setup.exe.sha256) | Unsigned |
 
-1. Download the latest `.dmg` from [GitHub Releases](https://github.com/ai798-Lab/TokenMini/releases).
-2. Drag `TokenMini.app` to `/Applications`.
-3. Open the app and review the first-run privacy explanation before enabling optional features.
+Download from the links above or [GitHub Releases](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.1). In your downloads folder, run the command for your platform. Compare the SHA-256 value with the matching checksum above, ignoring letter case. If they differ, do not open the file.
+
+- **macOS** · Run `shasum -a 256 TokenMini-0.18.1.dmg` in Terminal. Open the verified DMG, drag `TokenMini.app` into `/Applications` and launch it. Sparkle checks for signed updates.
+- **Windows** · Run `Get-FileHash .\TokenMini_0.18.1_x64-setup.exe -Algorithm SHA256` in PowerShell. Run the verified EXE and choose English or Simplified Chinese for setup. Download new versions manually.
 
 > [!NOTE]
-> Install TokenMini from the signed release linked above.
+> The Windows installer is unsigned. If SmartScreen appears, choose **More info → Run anyway** only if the option is available, you downloaded from an official source and the SHA-256 matches.
 
 ## Privacy model
 
-Usage history, imported billing details and quota snapshots are stored on your Mac. Conversation text, prompts and private project paths stay local. Product analytics requires consent and a configured collection service. Advertising telemetry and automatic crash reporting are disabled.
+Both apps process local usage records on your device. You can monitor usage and browse the public ZOPC leaderboards without signing in. Viewing rankings contacts `api.ai798lab.com`.
 
-Network features include signed model prices and updates, optional provider quota queries, user-initiated TRAE Work sync and Skill installation. Credentials entered for quota connections stay in macOS Keychain and are used only for the selected provider. Tencent Cloud requests are signed locally. See the full [Privacy Notice](PRIVACY.md) and [Security Policy](SECURITY.md).
+When you sign in to ZOPC through TokenMini, you automatically join the leaderboards. Your nickname, avatar and ID are public by default. If you mask your profile, TokenMini still shares your daily totals. Leave the leaderboards to stop syncing. Each summary includes the date, token total, estimated cost, app version and pricing version. The macOS app syncs automatically. The Windows app sends today’s totals when you sign in or select “立即同步” (Sync now). Conversations, prompts and project paths stay local.
+
+The macOS app checks for signed price lists and software updates. Optional network features include provider quota queries, manual TRAE Work sync and Skill installation. Product analytics on macOS requires consent and a configured service. The Windows app uses a built-in price list. See the [Privacy Notice](PRIVACY.md) and [Security Policy](SECURITY.md).
 
 ## Build from source
 
-Use the project scripts rather than a bare `swift build` when you need a runnable app bundle:
+For Windows, see the [Tauri 2 project](desktop-tauri/) and [Windows build workflow](.github/workflows/windows-tauri.yml) for the Rust tests, UI build and packaging steps.
+
+On macOS, use the project scripts to build a runnable app bundle.
 
 ```bash
 ./scripts/test.sh
-./scripts/build.sh 0.11.0 5
+./scripts/build.sh 0.18.1 34
 open dist/TokenMini.app
 ```
 
 The package uses Swift 5 language mode, targets macOS 14+, and is built with Swift Package Manager. The build script compiles, assembles `dist/TokenMini.app`, generates the icon when needed, and applies an ad-hoc signature for local testing.
 
-Public release artifacts must be Developer ID-signed, notarized by Apple, and delivered through a signed Sparkle appcast. Maintainer credentials and operational runbooks are intentionally kept outside this public repository. Do not distribute artifacts produced with `SKIP_NOTARIZE=1`.
+Public macOS releases require Developer ID signing, Apple notarization and signed Sparkle updates. Do not distribute builds produced with `SKIP_NOTARIZE=1`.
 
-## Architecture highlights
+## macOS architecture highlights
 
 - SwiftUI `MenuBarExtra(.window)` and Swift Charts; no Xcode project is required.
 - Mach APIs for CPU and memory, `getifaddrs` for network, IOKit for disk/battery, and AppleSMC for temperature/fans.
 - Serial sampling queues behind `@MainActor` observable stores.
 - Sparkle 2 for signed application updates.
-- A separate website and lightweight worker for the optional public ranking.
 
 ## Contributing and support
 
