@@ -809,10 +809,8 @@ enum AppInfo {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
     }
 
-    /// 发布通道。公开测试期间为 "Beta"，转正式版时改成空字符串即可，
-    /// 不要去动 CFBundleShortVersionString——那里必须保持纯 X.Y.Z，
-    /// 否则 release.sh 的版本号校验和 Sparkle 的版本比较都会出问题。
-    static let channel = "Beta"
+    /// 正式版不加通道后缀，版本号保持 X.Y.Z，供 Sparkle 比较。
+    static let channel = ""
 
     static var displayVersion: String {
         channel.isEmpty ? "\(version) (\(build))" : "\(version) (\(build)) \(channel)"

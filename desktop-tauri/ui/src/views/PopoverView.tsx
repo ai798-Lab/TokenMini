@@ -51,14 +51,10 @@ export const PopoverView: React.FC<PopoverViewProps> = ({
 
   return (
     <div className="w-[360px] h-full min-h-[600px] max-h-[680px] bg-[#0B0D0C] text-[#F1F1E9] flex flex-col overflow-hidden">
-      {/* Warm-white #F1F1E9 TokenMini Beta Header */}
       <header className="bg-[#F1F1E9] text-[#18211C] px-4 py-2.5 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
           <TokenMiniMark size={18} barColor="#18211C" accentColor="#4E9A3F" />
           <span className="text-[14px] font-bold tracking-tight text-[#18211C]">TokenMini</span>
-          <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-[4px] border border-[#18211C]/70 text-[#18211C] leading-none">
-            Beta
-          </span>
         </div>
         <div className="flex items-center gap-1.5">
           <button

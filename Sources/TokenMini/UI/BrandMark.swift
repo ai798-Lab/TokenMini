@@ -27,29 +27,21 @@ enum BrandImages {
     }
 }
 
-/// Standard horizontal brand artwork, with a separate product status badge.
+/// Standard horizontal brand artwork.
 struct BrandLockup: View {
     var width: CGFloat = 180
 
     var body: some View {
-        HStack(spacing: 6) {
-            if let image = BrandImages.horizontal {
-                Image(nsImage: image)
-                    .resizable()
-                    .renderingMode(.template)
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: width, height: width * 265.0351 / 1028)
-            }
-            Text("Beta")
-                .font(.system(size: 9, weight: .semibold))
-                .padding(.horizontal, 5)
-                .padding(.vertical, 3)
-                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(lineWidth: 0.8))
+        if let image = BrandImages.horizontal {
+            Image(nsImage: image)
+                .resizable()
+                .renderingMode(.template)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: width, height: width * 265.0351 / 1028)
+                .fixedSize()
+                .environment(\.layoutDirection, .leftToRight)
+                .accessibilityLabel("TokenMini")
         }
-        .fixedSize()
-        .environment(\.layoutDirection, .leftToRight)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("TokenMini Beta")
     }
 }
 

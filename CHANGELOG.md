@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.18.1 (34)
+
+- End public testing and remove the preview badge from the macOS and Windows apps.
+- Keep sensor and battery values on one line across themes in the macOS System panel.
+- Add a Windows x64 installer with English and Simplified Chinese installation options.
+
+## 0.18.0 (33)
+
+- Add the in-app leaderboard, Klein Aurora Glass theme and initial Windows desktop source.
 
 - Price GPT-6.3 Astra at OpenAI's official standard rates: $8.00 input, $40.00 output, $0.40 cached input and $10.00 cache writes per million tokens, including the 272K long-context tier and 2x fast mode.
 - Map Antigravity Claude thinking-effort model aliases (`claude-opus-5-5`, `claude-sonnet-5-5`, and `claude-fable-5-2` with `-low`/`-medium`/`-high`/`-extra`/`-xhigh` suffixes) to their official Anthropic rates.

@@ -178,7 +178,7 @@ export function createMockUsageSnapshot(): UsageSnapshot {
       totalTokens: 28_460_000,
       estimatedCostMicroUsd: 24_650_000,
       pricingVersion: PRICING_SNAPSHOT_VERSION,
-      appVersion: '0.16.0',
+      appVersion: '0.18.1',
     },
   };
 }
