@@ -173,6 +173,21 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   const profile = me?.profile ?? null;
   const isPublic = profile?.publicProfile ?? true;
 
+  const reconcileEntry = (entry: RankingEntry): RankingEntry => {
+    if (!entry.isMe || !profile) return entry;
+    const freshName = profile.nickname?.trim();
+    return {
+      ...entry,
+      name: freshName && freshName.length > 0 ? freshName : entry.name,
+      avatarRef: profile.avatarRef ?? null,
+      avatarUrl: profile.avatarUrl ?? null,
+      isMasked: !profile.publicProfile,
+    };
+  };
+
+  const displayEntries = (ranking?.entries ?? []).map(reconcileEntry);
+  const displayMeEntry = ranking?.meEntry ? reconcileEntry(ranking.meEntry) : null;
+
   return (
     <div className="min-h-full bg-[#0B0D0C] text-[#F1F1E9] flex flex-col">
       {/* Header + Signature 96px Mint Divider */}
@@ -471,10 +486,10 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                 </div>
                 <p className="text-[11px] text-[#9AA88E]">本地监控不受影响</p>
               </div>
-            ) : ranking && ranking.entries.length > 0 ? (
+            ) : displayEntries.length > 0 ? (
               <>
                 <div className="divide-y divide-[#404B39]/35">
-                  {ranking.entries.map((entry) => (
+                  {displayEntries.map((entry) => (
                     <RankingRow
                       key={`${entry.rank}-${entry.userId ?? entry.name}`}
                       entry={entry}
@@ -485,12 +500,12 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                 </div>
 
                 {/* Sticky bottom 「我的当前位置」when `meEntry` present */}
-                {ranking.meEntry && (
+                {displayMeEntry && (
                   <div className="sticky bottom-0 z-10 border-t border-[#B5FF39]/50 bg-[#1F261E] shadow-[0_-6px_16px_rgba(11,13,12,0.75)]">
                     <div className="px-4 pt-2 text-[11px] font-medium text-[#B5FF39]">
                       我的当前位置
                     </div>
-                    <RankingRow entry={ranking.meEntry} metric={metric} currency={currency} />
+                    <RankingRow entry={displayMeEntry} metric={metric} currency={currency} />
                   </div>
                 )}
               </>

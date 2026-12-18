@@ -556,6 +556,19 @@ export const mockBackend = {
       avatarUrl,
     };
   },
+
+  async checkAppUpdate() {
+    await delay(120);
+    return {
+      currentVersion: '0.18.1',
+      latestVersion: '0.18.1',
+      updateAvailable: false,
+      downloadUrl: 'https://tokenmini.cc/zh/',
+      sha256: null,
+      releaseNotesUrl: 'https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.1',
+      checkedAtMs: Date.now(),
+    };
+  },
 };
 
 function delay(ms: number): Promise<void> {

@@ -107,9 +107,9 @@ final class LeaderboardStore: ObservableObject {
                 }
                 let (nextRanking, nextMe) = try await (publicResult, myResult)
                 guard metric == selectedMetric, period == selectedPeriod else { loading = false; return }
-                ranking = nextRanking
                 me = nextMe
                 profile = nextMe.profile
+                ranking = Self.reconcileOwnEntry(in: nextRanking, with: nextMe.profile)
             } else {
                 let nextRanking = try await api.rankings(metric: selectedMetric, period: selectedPeriod, accessToken: nil)
                 guard metric == selectedMetric, period == selectedPeriod else { loading = false; return }
@@ -182,6 +182,9 @@ final class LeaderboardStore: ObservableObject {
         if var next = me {
             next.profile.nickname = updated.nickname ?? trimmed
             me = next
+        }
+        if let current = ranking {
+            ranking = Self.reconcileOwnEntry(in: current, with: profile)
         }
         await load()
     }
@@ -267,6 +270,9 @@ final class LeaderboardStore: ObservableObject {
                 next.profile.displayMode = enabled ? "public" : "masked"
                 me = next
             }
+            if let current = ranking {
+                ranking = Self.reconcileOwnEntry(in: current, with: profile)
+            }
             await load()
         } catch {
             message = readable(error)
@@ -340,7 +346,7 @@ final class LeaderboardStore: ObservableObject {
                     profile = nextMe.profile
                 }
                 if let nextList {
-                    ranking = nextList
+                    ranking = Self.reconcileOwnEntry(in: nextList, with: profile)
                 }
             }
         } catch {
@@ -388,6 +394,48 @@ final class LeaderboardStore: ObservableObject {
             next.profile.avatarProfileVersion = result.profileVersion
             me = next
         }
+        if let current = ranking {
+            ranking = Self.reconcileOwnEntry(in: current, with: profile)
+        }
+    }
+
+    /// 用当前登录用户最新资料（昵称、头像、公开状态）覆盖榜单缓存快照中的 본인行，
+    /// 避免在 15 分钟共享快照尚未重建前出现上方名片与下方榜单行资料不一致。
+    static func reconcileOwnEntry(
+        in list: RankingListResponse,
+        with profile: RankingProfile?
+    ) -> RankingListResponse {
+        guard let profile else { return list }
+        func patch(_ entry: RankingEntry) -> RankingEntry {
+            guard entry.isMe else { return entry }
+            let nextName = profile.nickname.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? entry.name
+                : profile.nickname
+            return RankingEntry(
+                rank: entry.rank,
+                userId: entry.userId,
+                name: nextName,
+                displayId: entry.displayId,
+                memberCode: entry.memberCode,
+                isMember: entry.isMember,
+                avatarRef: profile.avatarRef,
+                avatarUrl: profile.avatarUrl,
+                isMasked: !profile.publicProfile,
+                isMe: true,
+                value: entry.value,
+                tokens: entry.tokens,
+                costMicroUsd: entry.costMicroUsd
+            )
+        }
+        return RankingListResponse(
+            metric: list.metric,
+            period: list.period,
+            periodStart: list.periodStart,
+            updatedAt: list.updatedAt,
+            refreshIntervalSeconds: list.refreshIntervalSeconds,
+            entries: list.entries.map(patch),
+            meEntry: list.meEntry.map(patch)
+        )
     }
 
     private func authorized<T>(_ operation: @escaping (String) async throws -> T) async throws -> T {

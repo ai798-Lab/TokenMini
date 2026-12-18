@@ -7,19 +7,27 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager, RunEvent, State};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
+use tauri_plugin_opener::OpenerExt;
 use tokenmini_core::scanner::{scan_all_default, RankingDailyAggregate, UsageSnapshot};
+use tokenmini_core::updater::{check_for_update, is_allowed_external_url, UpdateCheckResult};
 use tokenmini_core::zopc::{
     RankingListResponse, RankingMeResponse, RankingMetric, RankingPeriod, ZopcClient, ZopcError,
 };
 
 use crate::keyring_store::SessionManager;
-use crate::windows::{now_ms, open_window_by_label, DASHBOARD_LABEL, LEADERBOARD_LABEL};
+use crate::windows::{now_ms, open_window_by_label, DASHBOARD_LABEL, LEADERBOARD_LABEL, TRAY_ID};
 
 const MAX_AVATAR_BYTES: usize = 4 * 1024 * 1024;
 const DEFAULT_OTP_RETRY_SECONDS: u64 = 60;
 const AUTO_SYNC_INITIAL_DELAY_SECS: u64 = 8;
 const AUTO_SYNC_INTERVAL_SECS: u64 = 15 * 60;
+const UPDATE_CHECK_INITIAL_DELAY_SECS: u64 = 5;
+const UPDATE_CHECK_INTERVAL_SECS: u64 = 6 * 60 * 60;
+const UPDATE_CACHE_TTL_MS: i64 = 30 * 60 * 1000;
+
+pub const EVENT_UPDATE_AVAILABLE: &str = "tokenmini://update-available";
+pub const EVENT_UPDATE_CHECK_RESULT: &str = "tokenmini://update-check-result";
 
 pub struct AppState {
     pub zopc: Arc<ZopcClient>,
@@ -27,6 +35,7 @@ pub struct AppState {
     exiting: AtomicBool,
     pub(crate) last_popover_blur_ms: AtomicI64,
     uploaded_day_fingerprints: Mutex<HashMap<String, String>>,
+    update_cache: Mutex<Option<UpdateCheckResult>>,
 }
 
 impl AppState {
@@ -40,6 +49,7 @@ impl AppState {
             exiting: AtomicBool::new(false),
             last_popover_blur_ms: AtomicI64::new(0),
             uploaded_day_fingerprints: Mutex::new(HashMap::new()),
+            update_cache: Mutex::new(None),
         })
     }
 
@@ -605,6 +615,57 @@ async fn open_leaderboard_window(app: AppHandle) -> Result<(), String> {
     open_window_by_label(&app, LEADERBOARD_LABEL)
 }
 
+pub(crate) async fn run_update_check(
+    app: &AppHandle,
+    state: &AppState,
+    force: bool,
+) -> Result<UpdateCheckResult, String> {
+    if !force {
+        let now = now_ms();
+        if let Ok(guard) = state.update_cache.lock() {
+            if let Some(cached) = guard.as_ref() {
+                if now.saturating_sub(cached.checked_at_ms) < UPDATE_CACHE_TTL_MS {
+                    return Ok(cached.clone());
+                }
+            }
+        }
+    }
+
+    let result = check_for_update().await.map_err(|e| e.to_string())?;
+    if let Ok(mut guard) = state.update_cache.lock() {
+        *guard = Some(result.clone());
+    }
+    if result.update_available {
+        if let Some(tray) = app.tray_by_id(TRAY_ID) {
+            let _ = tray.set_tooltip(Some(format!(
+                "TokenMini · 有新版本 v{}",
+                result.latest_version
+            )));
+        }
+        let _ = app.emit(EVENT_UPDATE_AVAILABLE, &result);
+    }
+    Ok(result)
+}
+
+#[tauri::command]
+async fn check_app_update(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    force: Option<bool>,
+) -> Result<UpdateCheckResult, String> {
+    run_update_check(&app, &state, force.unwrap_or(false)).await
+}
+
+#[tauri::command]
+async fn open_external_url(app: AppHandle, url: String) -> Result<(), String> {
+    if !is_allowed_external_url(&url) {
+        return Err("仅允许打开 TokenMini 官方链接".to_string());
+    }
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| format!("无法打开浏览器链接: {e}"))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let state = AppState::new().expect("failed to initialize TokenMini application state");
@@ -631,6 +692,18 @@ pub fn run() {
                     tokio::time::sleep(Duration::from_secs(AUTO_SYNC_INTERVAL_SECS)).await;
                 }
             });
+            let update_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(Duration::from_secs(UPDATE_CHECK_INITIAL_DELAY_SECS)).await;
+                loop {
+                    let state = update_handle.state::<AppState>();
+                    if state.is_exiting() {
+                        break;
+                    }
+                    let _ = run_update_check(&update_handle, &state, true).await;
+                    tokio::time::sleep(Duration::from_secs(UPDATE_CHECK_INTERVAL_SECS)).await;
+                }
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -648,6 +721,8 @@ pub fn run() {
             zopc_upload_custom_avatar,
             open_dashboard_window,
             open_leaderboard_window,
+            check_app_update,
+            open_external_url,
         ])
         .build(tauri::generate_context!())
         .expect("error while building TokenMini Tauri application");

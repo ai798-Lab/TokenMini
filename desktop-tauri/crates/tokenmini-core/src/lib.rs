@@ -7,6 +7,7 @@
 
 pub mod pricing;
 pub mod scanner;
+pub mod updater;
 pub mod zopc;
 
 pub use pricing::{
@@ -16,6 +17,11 @@ pub use pricing::{
 pub use scanner::{
     scan_all_default, scan_from_roots, scan_from_roots_at, DailyPoint, ModelSummary,
     ProductSummary, RankingDailyAggregate, ScanRoots, UsageBucket, UsageSnapshot, APP_VERSION,
+};
+pub use updater::{
+    check_for_update, check_for_update_from_url, compare_versions, evaluate_manifest,
+    is_allowed_external_url, is_newer_version, PlatformReleaseAsset, ReleaseManifest,
+    TargetPlatform, UpdateCheckResult, UpdaterError, DEFAULT_RELEASE_FEED_URL,
 };
 pub use zopc::{
     AvatarMutationResult, AvatarReadInfo, NicknameUpdateResponse, OtpSendResponse,
@@ -809,5 +815,76 @@ mod tests {
         client.leave_ranking("acc-new").await.unwrap();
 
         server.await.unwrap();
+    }
+
+    // ========================================================================
+    // Release Feed Updater Tests
+    // ========================================================================
+
+    #[test]
+    fn updater_semver_comparison_and_url_allowlist() {
+        assert!(is_newer_version("0.18.1", "0.18.2"));
+        assert!(is_newer_version("0.18.9", "0.18.10"));
+        assert!(is_newer_version("0.18.2-beta.1", "0.18.2"));
+        assert!(!is_newer_version("0.18.2", "0.18.2"));
+        assert!(!is_newer_version("0.18.2", "0.18.1"));
+        assert!(!is_newer_version("0.18.2", "0.18.2-beta.1"));
+
+        assert!(is_allowed_external_url(
+            "https://download.tokenmini.cc/releases/v0.18.2/TokenMini_0.18.2_x64-setup.exe"
+        ));
+        assert!(is_allowed_external_url("https://tokenmini.cc/zh/"));
+        assert!(is_allowed_external_url(
+            "https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.2"
+        ));
+        assert!(!is_allowed_external_url("http://download.tokenmini.cc/a.exe"));
+        assert!(!is_allowed_external_url("https://evil.example.com/payload.exe"));
+        assert!(!is_allowed_external_url("https://tokenmini.cc.evil.com/a.exe"));
+    }
+
+    #[tokio::test]
+    async fn updater_fetches_release_json_and_picks_windows_installer() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.expect("accept");
+            let (req_line, _, _) = read_http_request(&mut stream).await;
+            assert!(req_line.starts_with("GET /release.json "));
+            write_http_response(
+                &mut stream,
+                "200 OK",
+                r#"{
+                    "version": "0.18.2",
+                    "build": 35,
+                    "channel": "stable",
+                    "download": "https://download.tokenmini.cc/releases/v0.18.2/TokenMini-0.18.2.dmg",
+                    "sha256": "mac-sha",
+                    "windows": {
+                        "download": "https://download.tokenmini.cc/releases/v0.18.2/TokenMini_0.18.2_x64-setup.exe",
+                        "sha256": "win-sha"
+                    }
+                }"#,
+            )
+            .await;
+        });
+
+        let feed_url = format!("http://{addr}/release.json");
+        let res = check_for_update_from_url(&feed_url, "0.18.1", TargetPlatform::Windows)
+            .await
+            .expect("check update");
+        assert!(res.update_available);
+        assert_eq!(res.current_version, "0.18.1");
+        assert_eq!(res.latest_version, "0.18.2");
+        assert_eq!(
+            res.download_url,
+            "https://download.tokenmini.cc/releases/v0.18.2/TokenMini_0.18.2_x64-setup.exe"
+        );
+        assert_eq!(res.sha256.as_deref(), Some("win-sha"));
+        assert_eq!(
+            res.release_notes_url,
+            "https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.2"
+        );
+
+        server.await.expect("server exit");
     }
 }

@@ -148,3 +148,13 @@ export interface UploadCustomAvatarResponse {
   avatarRef: string;
   avatarUrl: string | null;
 }
+
+export interface UpdateCheckResult {
+  currentVersion: string;
+  latestVersion: string;
+  updateAvailable: boolean;
+  downloadUrl: string;
+  sha256?: string | null;
+  releaseNotesUrl: string;
+  checkedAtMs: number;
+}

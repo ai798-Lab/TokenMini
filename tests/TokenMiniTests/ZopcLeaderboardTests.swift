@@ -257,4 +257,38 @@ final class ZopcLeaderboardTests: XCTestCase {
         XCTAssertEqual(crossResult.map(\.localDay), ["2026-12-29", "2027-01-01"])
         XCTAssertEqual(crossResult.map(\.totalTokens), [3000, 0])
     }
+
+    @MainActor
+    func testReconcileOwnEntryOverlaysFreshProfileFields() {
+        let staleList = RankingListResponse(
+            metric: .tokens,
+            period: "day",
+            periodStart: "2026-12-18",
+            entries: [
+                RankingEntry(rank: 1, userId: "u1", name: "Sin在仰泳", displayId: "ZOPC000", isMember: true, isMe: false, value: 900, tokens: 900, costMicroUsd: 100),
+                RankingEntry(rank: 2, userId: "u2", name: "走神的机器人", displayId: "ZOPC160", isMember: true, avatarRef: "sym-old", isMasked: false, isMe: true, value: 700, tokens: 700, costMicroUsd: 80),
+            ],
+            meEntry: RankingEntry(rank: 2, userId: "u2", name: "走神的机器人", displayId: "ZOPC160", isMember: true, avatarRef: "sym-old", isMasked: false, isMe: true, value: 700, tokens: 700, costMicroUsd: 80)
+        )
+        let freshProfile = RankingProfile(
+            id: "u2",
+            displayId: "ZOPC160",
+            memberCode: "ZOPC160",
+            isMember: true,
+            nickname: "亨了个特",
+            avatarRef: "sym-new",
+            avatarUrl: "https://example.com/a.webp",
+            avatarProfileVersion: "v2",
+            displayMode: "masked",
+            publicProfile: false,
+            joinedAt: "2026-12-18T00:00:00Z"
+        )
+        let patched = LeaderboardStore.reconcileOwnEntry(in: staleList, with: freshProfile)
+        XCTAssertEqual(patched.entries[0].name, "Sin在仰泳")
+        XCTAssertEqual(patched.entries[1].name, "亨了个特")
+        XCTAssertEqual(patched.entries[1].avatarRef, "sym-new")
+        XCTAssertEqual(patched.entries[1].avatarUrl, "https://example.com/a.webp")
+        XCTAssertTrue(patched.entries[1].isMasked)
+        XCTAssertEqual(patched.meEntry?.name, "亨了个特")
+    }
 }

@@ -4,17 +4,18 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{App, AppHandle, Manager, PhysicalPosition, Rect, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{App, AppHandle, Emitter, Manager, PhysicalPosition, Rect, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
-use crate::AppState;
+use crate::{run_update_check, AppState, EVENT_UPDATE_CHECK_RESULT};
 
 pub const DASHBOARD_LABEL: &str = "dashboard";
 pub const POPOVER_LABEL: &str = "popover";
 pub const LEADERBOARD_LABEL: &str = "leaderboard";
 
-const TRAY_ID: &str = "tokenmini-tray";
+pub const TRAY_ID: &str = "tokenmini-tray";
 const MENU_OPEN_DASHBOARD: &str = "open-dashboard";
 const MENU_OPEN_LEADERBOARD: &str = "open-leaderboard";
+const MENU_CHECK_UPDATE: &str = "check-update";
 const MENU_QUIT: &str = "quit";
 
 /// Debounce window (ms) preventing tray click from immediately reopening a popover
@@ -32,10 +33,14 @@ pub fn now_ms() -> i64 {
 pub fn setup_tray(app: &App) -> tauri::Result<()> {
     let open_dashboard = MenuItem::with_id(app, MENU_OPEN_DASHBOARD, "打开中控台", true, None::<&str>)?;
     let open_leaderboard = MenuItem::with_id(app, MENU_OPEN_LEADERBOARD, "消耗排行", true, None::<&str>)?;
+    let check_update = MenuItem::with_id(app, MENU_CHECK_UPDATE, "检查更新", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, "退出 TokenMini", true, None::<&str>)?;
 
-    let menu = Menu::with_items(app, &[&open_dashboard, &open_leaderboard, &separator, &quit])?;
+    let menu = Menu::with_items(
+        app,
+        &[&open_dashboard, &open_leaderboard, &check_update, &separator, &quit],
+    )?;
 
     let tray_icon = Image::from_bytes(include_bytes!("../icons/tray.png"))
         .or_else(|_| {
@@ -55,6 +60,16 @@ pub fn setup_tray(app: &App) -> tauri::Result<()> {
             }
             MENU_OPEN_LEADERBOARD => {
                 let _ = open_window_by_label(app, LEADERBOARD_LABEL);
+            }
+            MENU_CHECK_UPDATE => {
+                let _ = open_window_by_label(app, DASHBOARD_LABEL);
+                let handle = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    let state = handle.state::<AppState>();
+                    if let Ok(result) = run_update_check(&handle, &state, true).await {
+                        let _ = handle.emit(EVENT_UPDATE_CHECK_RESULT, &result);
+                    }
+                });
             }
             MENU_QUIT => {
                 let state = app.state::<AppState>();

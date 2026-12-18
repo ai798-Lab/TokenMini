@@ -9,6 +9,7 @@ import type {
   SendOtpResponse,
   SessionStatusResponse,
   SyncUsageResponse,
+  UpdateCheckResult,
   UpdateNicknameResponse,
   UploadCustomAvatarResponse,
   UsageSnapshot,
@@ -126,5 +127,17 @@ export const tauriApi = {
       return;
     }
     window.location.hash = '#leaderboard';
+  },
+
+  checkAppUpdate(force = false): Promise<UpdateCheckResult> {
+    return callCommand('check_app_update', { force }, () => mockBackend.checkAppUpdate());
+  },
+
+  async openExternalUrl(url: string): Promise<void> {
+    if (isTauriRuntime()) {
+      await invoke<void>('open_external_url', { url });
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
   },
 };

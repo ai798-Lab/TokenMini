@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { listen } from '@tauri-apps/api/event';
+import { UpdateBanner } from './components/UpdateBanner';
 import { setMockJoinedForPreview } from './lib/mockData';
 import { isTauriRuntime, tauriApi } from './lib/tauri';
 import type {
   CurrencyMode,
   RankingMeResponse,
   SurfaceView,
+  UpdateCheckResult,
   UsageSnapshot,
 } from './types/ipc';
 import { DashboardView } from './views/DashboardView';
@@ -49,6 +52,15 @@ export const App: React.FC = () => {
   const [scanning, setScanning] = useState(false);
   const [isJoined, setIsJoined] = useState(false);
   const [me, setMe] = useState<RankingMeResponse | null>(null);
+  const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
+  const [dismissedUpdateVersion, setDismissedUpdateVersion] = useState<string | null>(() => {
+    try {
+      return window.localStorage.getItem('tokenmini.dismissedUpdateVersion');
+    } catch {
+      return null;
+    }
+  });
+  const [upToDateNotice, setUpToDateNotice] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = VIEW_TITLES[surface];
@@ -77,7 +89,7 @@ export const App: React.FC = () => {
       const status = await tauriApi.getSessionStatus();
       setIsJoined(status.isJoined);
       if (status.isJoined) {
-        const res = await tauriApi.zopcGetRankings('tokens', 'week');
+        const res = await tauriApi.zopcGetRankings('tokens', 'day');
         setMe(res.me);
       } else {
         setMe(null);
@@ -91,6 +103,72 @@ export const App: React.FC = () => {
     void refreshUsage();
     void refreshSession();
   }, [refreshUsage, refreshSession]);
+
+  useEffect(() => {
+    let active = true;
+    void tauriApi
+      .checkAppUpdate(false)
+      .then((res) => {
+        if (active) setUpdateInfo(res);
+      })
+      .catch(() => {});
+
+    if (!inTauri) {
+      return () => {
+        active = false;
+      };
+    }
+
+    let unlistenAvailable: (() => void) | null = null;
+    let unlistenCheck: (() => void) | null = null;
+    let noticeTimer: number | null = null;
+
+    void listen<UpdateCheckResult>('tokenmini://update-available', (event) => {
+      if (!active) return;
+      setUpdateInfo(event.payload);
+    }).then((fn) => {
+      unlistenAvailable = fn;
+    });
+
+    void listen<UpdateCheckResult>('tokenmini://update-check-result', (event) => {
+      if (!active) return;
+      const result = event.payload;
+      setUpdateInfo(result);
+      if (result.updateAvailable) {
+        setDismissedUpdateVersion(null);
+        setUpToDateNotice(null);
+        try {
+          window.localStorage.removeItem('tokenmini.dismissedUpdateVersion');
+        } catch {
+          // ignore storage errors
+        }
+      } else {
+        setUpToDateNotice(`当前已是最新版本 v${result.currentVersion}`);
+        if (noticeTimer !== null) window.clearTimeout(noticeTimer);
+        noticeTimer = window.setTimeout(() => {
+          if (active) setUpToDateNotice(null);
+        }, 4000);
+      }
+    }).then((fn) => {
+      unlistenCheck = fn;
+    });
+
+    return () => {
+      active = false;
+      if (noticeTimer !== null) window.clearTimeout(noticeTimer);
+      unlistenAvailable?.();
+      unlistenCheck?.();
+    };
+  }, [inTauri]);
+
+  const handleDismissUpdate = useCallback((version: string) => {
+    setDismissedUpdateVersion(version);
+    try {
+      window.localStorage.setItem('tokenmini.dismissedUpdateVersion', version);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const handleToggleCurrency = useCallback(() => {
     setCurrency((prev) => {
@@ -178,6 +256,16 @@ export const App: React.FC = () => {
           </button>
         </nav>
       )}
+
+      {/* Update Notification Banner (shared across Popover / Dashboard / Leaderboard) */}
+      <UpdateBanner
+        updateInfo={updateInfo}
+        dismissedVersion={dismissedUpdateVersion}
+        upToDateNotice={upToDateNotice}
+        compact={surface === 'popover'}
+        onDismiss={handleDismissUpdate}
+        onDismissUpToDate={() => setUpToDateNotice(null)}
+      />
 
       {/* Active Surface */}
       <div
