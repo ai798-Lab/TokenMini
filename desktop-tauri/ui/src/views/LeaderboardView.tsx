@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ExternalLink, Loader2, RefreshCw, X } from 'lucide-react';
 import { PrismSwitch } from '../components/PrismSwitch';
 import { ZopcAvatar } from '../components/ZopcAvatars';
@@ -46,13 +46,15 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   onSessionStateChange,
 }) => {
   const [metric, setMetric] = useState<RankingMetric>('tokens');
-  const [period, setPeriod] = useState<RankingPeriod>('week');
+  const [period, setPeriod] = useState<RankingPeriod>('day');
   const [ranking, setRanking] = useState<RankingListResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [lastSyncAtMs, setLastSyncAtMs] = useState<number | null>(null);
   const [rankingError, setRankingError] = useState<string | null>(null);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
+  const didAutoSyncRef = useRef(false);
+  const loadRankingsRef = useRef<() => Promise<void>>(async () => {});
 
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -76,9 +78,37 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
     }
   }, [metric, period, isJoined, onSessionStateChange]);
 
+  loadRankingsRef.current = loadRankings;
+
   useEffect(() => {
     void loadRankings();
   }, [loadRankings]);
+
+  useEffect(() => {
+    if (!isJoined) {
+      didAutoSyncRef.current = false;
+      return;
+    }
+    if (didAutoSyncRef.current) return;
+    didAutoSyncRef.current = true;
+    let cancelled = false;
+    setSyncing(true);
+    void (async () => {
+      try {
+        const res = await tauriApi.zopcSyncUsage();
+        if (cancelled) return;
+        setLastSyncAtMs(res.syncedAtMs);
+        await loadRankingsRef.current();
+      } catch {
+        // Silent auto-sync failure does not block browsing leaderboard.
+      } finally {
+        if (!cancelled) setSyncing(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isJoined]);
 
   const handleSyncNow = async () => {
     if (!isJoined || syncing) return;

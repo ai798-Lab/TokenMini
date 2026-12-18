@@ -346,6 +346,85 @@ mod tests {
         assert_eq!(agg.get("localDay").and_then(|v| v.as_str()), Some("2026-12-14"));
         assert_eq!(agg.get("totalTokens").and_then(|v| v.as_i64()), Some(11_250));
         assert!(agg.get("estimatedCostMicroUsd").is_some());
+
+        // Ranking backfill aggregates cover current month + cross-month week (ascending, skipping zero past days)
+        assert_eq!(snap.ranking_backfill_aggregates.len(), 2);
+        assert_eq!(snap.ranking_backfill_aggregates[0].local_day, "2026-12-13");
+        assert_eq!(snap.ranking_backfill_aggregates[0].total_tokens, 1_000);
+        assert_eq!(snap.ranking_backfill_aggregates[1].local_day, "2026-12-14");
+        assert_eq!(snap.ranking_backfill_aggregates[1].total_tokens, 11_250);
+        let backfill_sum: i64 = snap
+            .ranking_backfill_aggregates
+            .iter()
+            .map(|a| a.total_tokens)
+            .sum();
+        assert_eq!(backfill_sum as u64, snap.month.tokens);
+        assert!(json.get("rankingBackfillAggregates").is_some());
+    }
+
+    #[test]
+    fn ranking_backfill_covers_current_month_and_cross_month_week() {
+        let dir = TempDir::new().expect("tempdir");
+        let root = dir.path();
+
+        let claude_proj = root.join(".claude/projects/cross-month");
+        fs::create_dir_all(&claude_proj).unwrap();
+        // Now = 2026-12-02 10:00 UTC+8 (Wednesday).
+        // Week starts Monday 2026-11-30; month starts 2026-12-01.
+        // Backfill must include 2026-11-30, 2026-12-01, and always 2026-12-02 (even with 0 usage),
+        // while excluding events older than window_start (2026-11-29).
+        let claude_lines = [
+            serde_json::json!({
+                "timestamp": "2026-11-29T08:00:00Z",
+                "requestId": "req-old",
+                "message": {
+                    "id": "msg-old",
+                    "model": "claude-sonnet-4-6",
+                    "usage": { "input_tokens": 999, "output_tokens": 1 }
+                }
+            })
+            .to_string(),
+            serde_json::json!({
+                "timestamp": "2026-11-30T04:00:00Z",
+                "requestId": "req-mon",
+                "message": {
+                    "id": "msg-mon",
+                    "model": "claude-sonnet-4-6",
+                    "usage": { "input_tokens": 2000, "output_tokens": 500 }
+                }
+            })
+            .to_string(),
+            serde_json::json!({
+                "timestamp": "2026-12-01T04:00:00Z",
+                "requestId": "req-dec1",
+                "message": {
+                    "id": "msg-dec1",
+                    "model": "claude-sonnet-4-6",
+                    "usage": { "input_tokens": 3000, "output_tokens": 1000, "cache_read_input_tokens": 5000 }
+                }
+            })
+            .to_string(),
+        ]
+        .join("\n");
+        fs::write(claude_proj.join("s.jsonl"), claude_lines).unwrap();
+
+        let roots = ScanRoots::from_home(root);
+        let now_utc = Utc.with_ymd_and_hms(2026, 12, 2, 2, 0, 0).unwrap();
+        let snap = scan_from_roots_at(&roots, now_utc);
+
+        let days: Vec<(&str, i64)> = snap
+            .ranking_backfill_aggregates
+            .iter()
+            .map(|a| (a.local_day.as_str(), a.total_tokens))
+            .collect();
+        assert_eq!(
+            days,
+            vec![
+                ("2026-11-30", 2_500),
+                ("2026-12-01", 9_000),
+                ("2026-12-02", 0),
+            ]
+        );
     }
 
     // ========================================================================

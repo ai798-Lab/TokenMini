@@ -203,6 +203,7 @@ pub struct UsageSnapshot {
     pub by_model: Vec<ModelSummary>,
     pub daily_series: Vec<DailyPoint>,
     pub ranking_aggregate: RankingDailyAggregate,
+    pub ranking_backfill_aggregates: Vec<RankingDailyAggregate>,
 }
 
 #[derive(Debug, Clone)]
@@ -335,6 +336,8 @@ fn aggregate_events(events: &[PricedUsageEvent], now_utc: DateTime<Utc>) -> Usag
     let week_start = today_date - Duration::days(days_from_monday);
     let month_start = NaiveDate::from_ymd_opt(today_date.year(), today_date.month(), 1)
         .unwrap_or(today_date);
+    let earliest_backfill = today_date - Duration::days(34);
+    let backfill_start = earliest_backfill.max(month_start.min(week_start));
     let series_start = today_date - Duration::days(DAILY_SERIES_DAYS - 1);
     let last24h_start = now_utc - Duration::hours(24);
 
@@ -350,6 +353,7 @@ fn aggregate_events(events: &[PricedUsageEvent], now_utc: DateTime<Utc>) -> Usag
         let day = series_start + Duration::days(offset);
         daily_map.insert(day, (0, 0.0));
     }
+    let mut backfill_map: BTreeMap<NaiveDate, (u64, f64)> = BTreeMap::new();
 
     for ev in events {
         let ev_sh = ev.timestamp.with_timezone(&shanghai);
@@ -407,6 +411,11 @@ fn aggregate_events(events: &[PricedUsageEvent], now_utc: DateTime<Utc>) -> Usag
             entry.0 = entry.0.saturating_add(ev.total_tokens());
             entry.1 += ev.cost_usd;
         }
+        if ev_date >= backfill_start && ev_date <= today_date {
+            let entry = backfill_map.entry(ev_date).or_insert((0, 0.0));
+            entry.0 = entry.0.saturating_add(ev.total_tokens());
+            entry.1 += ev.cost_usd.max(0.0);
+        }
     }
 
     let mut by_product: Vec<ProductSummary> = by_product_map.into_values().collect();
@@ -437,10 +446,28 @@ fn aggregate_events(events: &[PricedUsageEvent], now_utc: DateTime<Utc>) -> Usag
     let ranking_aggregate = RankingDailyAggregate {
         local_day: today_date.format("%Y-%m-%d").to_string(),
         total_tokens: i64::try_from(today.tokens).unwrap_or(i64::MAX),
-        estimated_cost_micro_usd: (today.cost_usd * 1_000_000.0).round() as i64,
+        estimated_cost_micro_usd: (today.cost_usd.max(0.0) * 1_000_000.0).round() as i64,
         pricing_version: PRICING_SNAPSHOT_VERSION.to_string(),
         app_version: APP_VERSION.to_string(),
     };
+
+    let mut ranking_backfill_aggregates = Vec::new();
+    let mut cursor = backfill_start;
+    while cursor <= today_date {
+        let (tokens_u64, cost_usd) = backfill_map.get(&cursor).copied().unwrap_or((0, 0.0));
+        let total_tokens = i64::try_from(tokens_u64).unwrap_or(i64::MAX);
+        let estimated_cost_micro_usd = (cost_usd.max(0.0) * 1_000_000.0).round() as i64;
+        if cursor == today_date || total_tokens > 0 || estimated_cost_micro_usd > 0 {
+            ranking_backfill_aggregates.push(RankingDailyAggregate {
+                local_day: cursor.format("%Y-%m-%d").to_string(),
+                total_tokens,
+                estimated_cost_micro_usd,
+                pricing_version: PRICING_SNAPSHOT_VERSION.to_string(),
+                app_version: APP_VERSION.to_string(),
+            });
+        }
+        cursor += Duration::days(1);
+    }
 
     UsageSnapshot {
         scanned_at_ms: now_utc.timestamp_millis(),
@@ -452,6 +479,7 @@ fn aggregate_events(events: &[PricedUsageEvent], now_utc: DateTime<Utc>) -> Usag
         by_model,
         daily_series,
         ranking_aggregate,
+        ranking_backfill_aggregates,
     }
 }
 

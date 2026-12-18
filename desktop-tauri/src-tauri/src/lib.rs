@@ -1,12 +1,14 @@
 mod keyring_store;
 mod windows;
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, RunEvent, State};
-use tokenmini_core::scanner::{scan_all_default, UsageSnapshot};
+use tokenmini_core::scanner::{scan_all_default, RankingDailyAggregate, UsageSnapshot};
 use tokenmini_core::zopc::{
     RankingListResponse, RankingMeResponse, RankingMetric, RankingPeriod, ZopcClient, ZopcError,
 };
@@ -16,12 +18,15 @@ use crate::windows::{now_ms, open_window_by_label, DASHBOARD_LABEL, LEADERBOARD_
 
 const MAX_AVATAR_BYTES: usize = 4 * 1024 * 1024;
 const DEFAULT_OTP_RETRY_SECONDS: u64 = 60;
+const AUTO_SYNC_INITIAL_DELAY_SECS: u64 = 8;
+const AUTO_SYNC_INTERVAL_SECS: u64 = 15 * 60;
 
 pub struct AppState {
     pub zopc: Arc<ZopcClient>,
     pub session: SessionManager,
     exiting: AtomicBool,
     pub(crate) last_popover_blur_ms: AtomicI64,
+    uploaded_day_fingerprints: Mutex<HashMap<String, String>>,
 }
 
 impl AppState {
@@ -34,6 +39,7 @@ impl AppState {
             session,
             exiting: AtomicBool::new(false),
             last_popover_blur_ms: AtomicI64::new(0),
+            uploaded_day_fingerprints: Mutex::new(HashMap::new()),
         })
     }
 
@@ -44,6 +50,70 @@ impl AppState {
     pub fn mark_exiting(&self) {
         self.exiting.store(true, Ordering::SeqCst);
     }
+
+    fn clear_uploaded_fingerprints(&self) {
+        if let Ok(mut guard) = self.uploaded_day_fingerprints.lock() {
+            guard.clear();
+        }
+    }
+}
+
+fn aggregate_fingerprint(agg: &RankingDailyAggregate) -> String {
+    format!("{}:{}", agg.total_tokens, agg.estimated_cost_micro_usd)
+}
+
+async fn sync_snapshot_aggregates(
+    state: &AppState,
+    snapshot: &UsageSnapshot,
+    force: bool,
+) -> Result<(), ZopcError> {
+    let aggregates: Vec<RankingDailyAggregate> = if snapshot.ranking_backfill_aggregates.is_empty()
+    {
+        vec![snapshot.ranking_aggregate.clone()]
+    } else {
+        snapshot.ranking_backfill_aggregates.clone()
+    };
+
+    let to_upload: Vec<RankingDailyAggregate> = if force {
+        aggregates
+    } else {
+        let guard = state
+            .uploaded_day_fingerprints
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        aggregates
+            .into_iter()
+            .filter(|agg| guard.get(&agg.local_day).map(String::as_str) != Some(aggregate_fingerprint(agg).as_str()))
+            .collect()
+    };
+
+    for agg in to_upload {
+        let fp = aggregate_fingerprint(&agg);
+        let day = agg.local_day.clone();
+        let agg = Arc::new(agg);
+        state
+            .session
+            .authorized(&state.zopc, |token| {
+                let zopc = Arc::clone(&state.zopc);
+                let payload = Arc::clone(&agg);
+                async move { zopc.upload_daily_usage(&payload, &token).await }
+            })
+            .await?;
+
+        if let Ok(mut guard) = state.uploaded_day_fingerprints.lock() {
+            guard.insert(day, fp);
+            if guard.len() > 45 {
+                let mut keys: Vec<String> = guard.keys().cloned().collect();
+                keys.sort();
+                let drop_count = keys.len().saturating_sub(45);
+                for old_key in keys.into_iter().take(drop_count) {
+                    guard.remove(&old_key);
+                }
+            }
+        }
+    }
+
+    Ok(())
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -213,24 +283,16 @@ async fn zopc_verify_otp(
         .map_err(format_zopc_error)?;
     state.session.save_tokens(auth.token, auth.refresh_token)?;
 
-    // Best-effort immediate daily usage sync upon joining.
+    // Best-effort immediate backfill sync covering current month & cross-month week upon joining.
     if let Ok(snapshot) = scan_usage_blocking().await {
-        let aggregate = Arc::new(snapshot.ranking_aggregate);
-        let _ = state
-            .session
-            .authorized(&state.zopc, |token| {
-                let zopc = Arc::clone(&state.zopc);
-                let agg = Arc::clone(&aggregate);
-                async move { zopc.upload_daily_usage(&agg, &token).await }
-            })
-            .await;
+        let _ = sync_snapshot_aggregates(&state, &snapshot, true).await;
     }
 
     let me = state
         .session
         .authorized(&state.zopc, |token| {
             let zopc = state.zopc.clone();
-            async move { zopc.get_my_ranking(RankingPeriod::Week, &token).await }
+            async move { zopc.get_my_ranking(RankingPeriod::Day, &token).await }
         })
         .await
         .map_err(format_zopc_error)?;
@@ -253,22 +315,14 @@ async fn zopc_special_login(
     state.session.save_tokens(auth.token, None)?;
 
     if let Ok(snapshot) = scan_usage_blocking().await {
-        let aggregate = Arc::new(snapshot.ranking_aggregate);
-        let _ = state
-            .session
-            .authorized(&state.zopc, |token| {
-                let zopc = Arc::clone(&state.zopc);
-                let agg = Arc::clone(&aggregate);
-                async move { zopc.upload_daily_usage(&agg, &token).await }
-            })
-            .await;
+        let _ = sync_snapshot_aggregates(&state, &snapshot, true).await;
     }
 
     let me = state
         .session
         .authorized(&state.zopc, |token| {
             let zopc = state.zopc.clone();
-            async move { zopc.get_my_ranking(RankingPeriod::Week, &token).await }
+            async move { zopc.get_my_ranking(RankingPeriod::Day, &token).await }
         })
         .await
         .map_err(format_zopc_error)?;
@@ -345,14 +399,7 @@ async fn zopc_sync_usage(state: State<'_, AppState>) -> Result<SyncUsageResponse
         });
     }
 
-    let aggregate = Arc::new(snapshot.ranking_aggregate);
-    state
-        .session
-        .authorized(&state.zopc, |token| {
-            let zopc = Arc::clone(&state.zopc);
-            let agg = Arc::clone(&aggregate);
-            async move { zopc.upload_daily_usage(&agg, &token).await }
-        })
+    sync_snapshot_aggregates(&state, &snapshot, true)
         .await
         .map_err(format_zopc_error)?;
 
@@ -360,7 +407,7 @@ async fn zopc_sync_usage(state: State<'_, AppState>) -> Result<SyncUsageResponse
         .session
         .authorized(&state.zopc, |token| {
             let zopc = state.zopc.clone();
-            async move { zopc.get_my_ranking(RankingPeriod::Week, &token).await }
+            async move { zopc.get_my_ranking(RankingPeriod::Day, &token).await }
         })
         .await
         .ok();
@@ -403,6 +450,7 @@ async fn zopc_leave_ranking(state: State<'_, AppState>) -> Result<OkResponse, St
         .await
         .map_err(format_zopc_error)?;
     state.session.clear_session();
+    state.clear_uploaded_fingerprints();
     Ok(OkResponse { ok: true })
 }
 
@@ -567,6 +615,22 @@ pub fn run() {
         .manage(state)
         .setup(|app| {
             windows::setup_tray(app)?;
+            let app_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(Duration::from_secs(AUTO_SYNC_INITIAL_DELAY_SECS)).await;
+                loop {
+                    let state = app_handle.state::<AppState>();
+                    if state.is_exiting() {
+                        break;
+                    }
+                    if state.session.is_joined() {
+                        if let Ok(snapshot) = scan_usage_blocking().await {
+                            let _ = sync_snapshot_aggregates(&state, &snapshot, false).await;
+                        }
+                    }
+                    tokio::time::sleep(Duration::from_secs(AUTO_SYNC_INTERVAL_SECS)).await;
+                }
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

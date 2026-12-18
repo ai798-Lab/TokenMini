@@ -58,6 +58,7 @@ export interface UsageSnapshot {
   byModel: ModelSummary[];
   dailySeries: DailyPoint[];
   rankingAggregate: RankingDailyAggregate;
+  rankingBackfillAggregates?: RankingDailyAggregate[];
 }
 
 export interface RankingProfile {
