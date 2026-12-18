@@ -45,6 +45,7 @@ const THRESHOLDS = {
   apiLatencyWarnMs: 1500,
   apiLatencyCritMs: 3000,
   slowConsecutiveRequired: 2,
+  networkErrorConsecutiveRequired: 2,
   recomputeWarnMs: 2000,
   recomputeCritMs: 5000,
   snapshotStaleMinutes: 30,
@@ -128,6 +129,12 @@ async function probeOnce(period, metric = 'tokens') {
 
 async function probeEndpoint(period, metric = 'tokens') {
   const first = await probeOnce(period, metric)
+  // 若首包出现本机网络/DNS 超时（HTTP 0），等待 2 秒复测一次，过滤本机唤醒/切网瞬断。
+  if (!first.ok && first.status === 0) {
+    await new Promise((r) => setTimeout(r, 2000))
+    const retry = await probeOnce(period, metric)
+    return { ...retry, coldLatencyMs: null }
+  }
   // 若首包命中 FC 按量冷启动或缓存过期重算导致延迟偏高，隔 250ms 复测一次热命中延迟，
   // 区分“空闲冷启动抖动”与“真实持续高延迟”，避免低流量时误报 P0。
   if (first.ok && first.latencyMs >= THRESHOLDS.apiLatencyWarnMs) {
@@ -220,11 +227,18 @@ function evaluateHealth(probes, tsData, state) {
   let anyWarmSlow = false
   const slowDetails = []
   let maxSlowSeverity = null
+  let anyNetworkError = false
+  const networkErrors = []
 
   for (const p of probes) {
     if (!p.ok) {
-      elevate('CRIT')
-      alerts.push(`[P0] /tokenmini/rankings (${p.period}) 异常：${p.error}（HTTP ${p.status}，${p.latencyMs}ms）`)
+      if (p.status === 0) {
+        anyNetworkError = true
+        networkErrors.push(`${p.period}：${p.error}（${p.latencyMs}ms）`)
+      } else {
+        elevate('CRIT')
+        alerts.push(`[P0] /tokenmini/rankings (${p.period}) 异常：${p.error}（HTTP ${p.status}，${p.latencyMs}ms）`)
+      }
       continue
     }
     if (p.latencyMs >= THRESHOLDS.apiLatencyCritMs) {
@@ -240,6 +254,12 @@ function evaluateHealth(probes, tsData, state) {
       elevate('WARN')
       alerts.push(`[P1] ${p.period} 榜快照滞后 ${p.ageMinutes} 分钟（阈值 ${THRESHOLDS.snapshotStaleMinutes} 分钟）`)
     }
+  }
+
+  const nextConsecutiveNetworkErrors = anyNetworkError ? (state.consecutiveNetworkErrors || 0) + 1 : 0
+  if (anyNetworkError && nextConsecutiveNetworkErrors >= THRESHOLDS.networkErrorConsecutiveRequired) {
+    elevate('CRIT')
+    alerts.push(`[P0] 连续 ${nextConsecutiveNetworkErrors} 次巡检无法连通接口（HTTP 0）：${networkErrors.join('；')}`)
   }
 
   const nextConsecutiveSlow = anyWarmSlow ? (state.consecutiveSlowRuns || 0) + 1 : 0
@@ -281,7 +301,14 @@ function evaluateHealth(probes, tsData, state) {
     }
   }
 
-  return { level, alerts, activeProfiles, newMilestones, consecutiveSlowRuns: nextConsecutiveSlow }
+  return {
+    level,
+    alerts,
+    activeProfiles,
+    newMilestones,
+    consecutiveSlowRuns: nextConsecutiveSlow,
+    consecutiveNetworkErrors: nextConsecutiveNetworkErrors,
+  }
 }
 
 function formatMarkdown(probes, tsData, evalResult, nowParts) {
@@ -418,12 +445,14 @@ async function main() {
     state.lastRunAt = nowMs
     state.lastLevel = evalResult.level
     state.consecutiveSlowRuns = evalResult.consecutiveSlowRuns
+    state.consecutiveNetworkErrors = evalResult.consecutiveNetworkErrors
     writeJson(STATE_FILE, state)
     console.log(JSON.stringify({ ...result, notified: true, messageId: sent?.data?.message_id ?? null }))
   } else {
     state.lastRunAt = nowMs
     state.lastLevel = evalResult.level
     state.consecutiveSlowRuns = evalResult.consecutiveSlowRuns
+    state.consecutiveNetworkErrors = evalResult.consecutiveNetworkErrors
     writeJson(STATE_FILE, state)
     console.log(JSON.stringify({ ...result, notified: false }))
   }
