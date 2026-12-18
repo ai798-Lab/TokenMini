@@ -75,27 +75,44 @@ struct ClassicPopoverView: View {
             case .ai: ClassicAIPanelView()
             case .skills: ClassicSkillsPanelView()
             }
+
+            ClassicRankingEntryCard()
+                .padding(.horizontal, 12)
+                .padding(.bottom, 10)
         }
     }
 
     private var footer: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Button {
                 NSWorkspace.shared.open(
                     URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
             } label: {
                 Label(L10n.text("活动监视器"), systemImage: "gauge")
                     .font(.caption)
+                    .lineLimit(1)
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
 
-            Spacer()
+            Button {
+                AppWindowRouter.open("leaderboard")
+            } label: {
+                Label(L10n.text("排行"), systemImage: "trophy")
+                    .font(.caption)
+                    .lineLimit(1)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.tint)
+
+            Spacer(minLength: 4)
 
             if let t = usage.lastScan {
-                Text(L10n.text("AI 数据 \(t.formatted(date: .omitted, time: .shortened))"))
+                Text(t.formatted(date: .omitted, time: .shortened))
                     .font(.caption2)
+                    .monospacedDigit()
                     .foregroundStyle(.tertiary)
+                    .lineLimit(1)
             }
 
             Button {
@@ -103,6 +120,7 @@ struct ClassicPopoverView: View {
             } label: {
                 Label(L10n.text("退出"), systemImage: "power")
                     .font(.caption)
+                    .lineLimit(1)
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)

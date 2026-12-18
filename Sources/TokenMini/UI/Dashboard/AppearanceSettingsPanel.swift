@@ -107,16 +107,46 @@ struct AppearanceSettingsPanel: View {
             }.frame(maxHeight: 470)
         }
         .frame(width: 350)
-        .foregroundStyle(settings.isKlein ? Klein.text : Prism.silver)
+        .foregroundStyle(panelPrimary)
         .background {
             if settings.isKlein {
                 KleinBackdrop()
+            } else if settings.isGameBoy {
+                GameBoyBackdrop()
+            } else if settings.isWalkman {
+                WalkmanBackdrop()
+            } else if settings.isPopArt {
+                PopArtBackdrop()
             } else {
                 Prism.panel
             }
         }
-        .tint(settings.isKlein ? Klein.ice : Prism.mint)
-        .preferredColorScheme(.dark)
+        .tint(panelTint)
+        .preferredColorScheme(settings.forcedColorScheme ?? .dark)
+    }
+
+    private var panelPrimary: Color {
+        if settings.isKlein { return Klein.text }
+        if settings.isGameBoy { return GameBoy.lcdInk }
+        if settings.isWalkman { return Walkman.chrome }
+        if settings.isPopArt { return PopArt.ink }
+        return Prism.silver
+    }
+
+    private var panelSecondary: Color {
+        if settings.isKlein { return Klein.secondary }
+        if settings.isGameBoy { return GameBoy.lcdDark }
+        if settings.isWalkman { return Walkman.secondary }
+        if settings.isPopArt { return PopArt.muted }
+        return Prism.secondary
+    }
+
+    private var panelTint: Color {
+        if settings.isKlein { return Klein.ice }
+        if settings.isGameBoy { return GameBoy.lcdInk }
+        if settings.isWalkman { return Walkman.orange }
+        if settings.isPopArt { return PopArt.magenta }
+        return Prism.mint
     }
 
     private func setting(_ title: String, _ value: Binding<Bool>) -> some View {
@@ -127,7 +157,7 @@ struct AppearanceSettingsPanel: View {
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.system(size: 10, weight: .bold))
-                .foregroundStyle(settings.isKlein ? Klein.secondary : Prism.secondary)
+                .foregroundStyle(panelSecondary)
             content()
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -135,9 +165,16 @@ struct AppearanceSettingsPanel: View {
 
 private struct KleinAdaptiveButtonStyle: ButtonStyle {
     let isKlein: Bool
+    @ObservedObject private var settings = DisplaySettings.shared
     func makeBody(configuration: Configuration) -> some View {
         if isKlein {
             KleinButtonStyle().makeBody(configuration: configuration)
+        } else if settings.isGameBoy {
+            GameBoyButtonStyle().makeBody(configuration: configuration)
+        } else if settings.isWalkman {
+            WalkmanButtonStyle().makeBody(configuration: configuration)
+        } else if settings.isPopArt {
+            PopArtButtonStyle(fill: PopArt.yellow, foreground: PopArt.ink).makeBody(configuration: configuration)
         } else {
             PrismButtonStyle().makeBody(configuration: configuration)
         }

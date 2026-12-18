@@ -10,6 +10,12 @@ struct ThemeRankingIcon: View {
         switch theme {
         case .klein:
             kleinEmblem
+        case .gameboy:
+            GameBoyRankingEmblem(size: size)
+        case .walkman:
+            WalkmanRankingEmblem(size: size)
+        case .popart:
+            PopArtRankingEmblem(size: size)
         case .prism:
             prismEmblem
         case .hud:

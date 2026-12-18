@@ -18,7 +18,7 @@ struct DashboardRoot: View {
             Divider()
             GeometryReader { viewport in
                 if settings.isDarkSkin {
-                    HUDScrollView(accent: settings.isKlein ? Klein.ice : (settings.isLED ? LED.amber : HUD.cyan)) {
+                    HUDScrollView(accent: settings.isKlein ? Klein.ice : (settings.isWalkman ? Walkman.orange : (settings.isLED ? LED.amber : HUD.cyan))) {
                         scrollContent(width: viewport.size.width)
                     }
                 } else {
@@ -28,9 +28,15 @@ struct DashboardRoot: View {
             .background(scrollBackground)
         }
         .frame(minWidth: 760, maxWidth: .infinity, minHeight: 560, maxHeight: .infinity)
-        .background(settings.isKlein ? Klein.bgTop : (settings.isLED ? LED.bg : (settings.isHUD ? HUD.bg : Color.clear)))
+        .background(
+            settings.isKlein ? Klein.bgTop
+            : settings.isGameBoy ? GameBoy.lcdLightest
+            : settings.isWalkman ? Walkman.bg
+            : settings.isPopArt ? PopArt.paper
+            : (settings.isLED ? LED.bg : (settings.isHUD ? HUD.bg : Color.clear))
+        )
         .tint(themeTint)
-        .preferredColorScheme(settings.isDarkSkin ? .dark : nil)
+        .preferredColorScheme(settings.forcedColorScheme)
         .transaction { if reduceMotion { $0.animation = nil; $0.disablesAnimations = true } }
         .onAppear { bringToFront() }
         .onDisappear {
@@ -42,6 +48,9 @@ struct DashboardRoot: View {
     /// 强调色:Klein 克莱因极光蓝 / LED 琥珀 / HUD 青 / 经典跟随系统
     private var themeTint: Color? {
         if settings.isKlein { return Klein.ice }
+        if settings.isGameBoy { return GameBoy.lcdDark }
+        if settings.isWalkman { return Walkman.orange }
+        if settings.isPopArt { return PopArt.magenta }
         if settings.isLED { return LED.amber }
         if settings.isHUD { return HUD.cyan }
         return nil
@@ -51,6 +60,9 @@ struct DashboardRoot: View {
     private var filterBarBackground: some View {
         if settings.isPrism { Rectangle().fill(Prism.bg) }
         else if settings.isKlein { Rectangle().fill(Color(red: 6/255, green: 14/255, blue: 34/255).opacity(0.92)) }
+        else if settings.isGameBoy { Rectangle().fill(GameBoy.shellGray) }
+        else if settings.isWalkman { Rectangle().fill(Walkman.shell) }
+        else if settings.isPopArt { Rectangle().fill(PopArt.paper) }
         else if settings.isLED { Rectangle().fill(LED.bg.opacity(0.96)) }
         else if settings.isHUD { Rectangle().fill(HUD.bg.opacity(0.96)) }
         else { Rectangle().fill(.bar) }
@@ -95,7 +107,15 @@ struct DashboardRoot: View {
                 TrendCard()
             }
             GlassCard {
-                TokenActivityView(history: usage.dashboard.activity, range: usage.dashboard.timeRange, accent: settings.isKlein ? Klein.ice : (settings.isLED ? LED.amber : (settings.isHUD ? HUD.cyan : .accentColor)))
+                TokenActivityView(
+                    history: usage.dashboard.activity,
+                    range: usage.dashboard.timeRange,
+                    accent: settings.isKlein ? Klein.ice
+                        : settings.isGameBoy ? GameBoy.lcdInk
+                        : settings.isWalkman ? Walkman.orange
+                        : settings.isPopArt ? PopArt.magenta
+                        : (settings.isLED ? LED.amber : (settings.isHUD ? HUD.cyan : .accentColor))
+                )
             }
             if settings.dashboardMode == .analysis {
                 HStack(alignment: .top, spacing: 16) {
@@ -124,6 +144,12 @@ struct DashboardRoot: View {
     private var scrollBackground: some View {
         if settings.isKlein {
             KleinBackdrop().ignoresSafeArea()
+        } else if settings.isGameBoy {
+            GameBoyBackdrop().ignoresSafeArea()
+        } else if settings.isWalkman {
+            WalkmanBackdrop().ignoresSafeArea()
+        } else if settings.isPopArt {
+            PopArtBackdrop().ignoresSafeArea()
         } else if settings.isLED {
             ZStack {
                 LED.bg
@@ -163,10 +189,10 @@ private struct FilterBar: View {
                 HStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L10n.text("消耗排行"))
-                            .font(.system(size: 16, weight: .bold))
+                            .font(rankingsHeaderFont)
                             .foregroundStyle(settings.historyInk)
                         Text(L10n.text("按上海时区每日汇总 · 仅统计总量"))
-                            .font(.system(size: 11))
+                            .font(rankingsSubFont)
                             .foregroundStyle(settings.historySecondary)
                     }
                     Spacer(minLength: 16)
@@ -209,6 +235,28 @@ private struct FilterBar: View {
                     HStack { ProgressView().controlSize(.mini); Text(L10n.text("正在按所选条件计算…")).font(.caption); Spacer() }
                 }
             }
+        }
+    }
+
+    private var rankingsHeaderFont: Font {
+        switch settings.theme {
+        case .gameboy: return GameBoy.pixelFont(15, .black)
+        case .walkman: return .system(size: 16, weight: .bold, design: .monospaced)
+        case .popart: return .system(size: 18, weight: .black, design: .serif)
+        case .led: return LED.display(16, .bold)
+        case .hud: return HUD.mono(15, .bold)
+        default: return .system(size: 16, weight: .bold)
+        }
+    }
+
+    private var rankingsSubFont: Font {
+        switch settings.theme {
+        case .gameboy: return GameBoy.pixelFont(9.5, .medium)
+        case .walkman: return .system(size: 10.5, design: .monospaced)
+        case .popart: return .system(size: 11, weight: .medium)
+        case .led: return LED.mono(9.5)
+        case .hud: return HUD.mono(9.5)
+        default: return .system(size: 11)
         }
     }
 

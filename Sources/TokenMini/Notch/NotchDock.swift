@@ -48,7 +48,7 @@ final class NotchDock {
     private var estimatedHeight: CGFloat {
         switch DisplaySettings.shared.theme {
         case .classic: return 300
-        case .klein: return 316
+        case .klein, .gameboy, .walkman, .popart: return 316
         case .hud, .prism: return 322
         case .led: return 306
         }

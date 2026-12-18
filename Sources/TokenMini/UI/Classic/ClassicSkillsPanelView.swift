@@ -4,6 +4,7 @@ import SwiftUI
 /// 支持 GitHub(owner/repo)与本地文件夹安装、卸载(进废纸篓)、跨工具复制。
 struct ClassicSkillsPanelView: View {
     @EnvironmentObject var store: SkillManagerStore
+    @ObservedObject private var settings = DisplaySettings.shared
     @State private var search = ""
     @State private var toolFilter: ToolFilter = .all
     @State private var expanded: String?          // 展开的 skill id
@@ -123,16 +124,30 @@ struct ClassicSkillsPanelView: View {
                 }
             } label: {
                 HStack(spacing: 7) {
-                    Circle().fill(s.tool == .claude ? Color.orange : .teal)
+                    let toolDot: Color = settings.isGameBoy
+                        ? (s.tool == .claude ? GameBoy.lcdInk : GameBoy.lcdDark)
+                        : settings.isWalkman
+                            ? (s.tool == .claude ? Walkman.orange : Walkman.tealLCD)
+                            : settings.isPopArt
+                                ? (s.tool == .claude ? PopArt.vermilion : PopArt.cobalt)
+                                : (s.tool == .claude ? Color.orange : .teal)
+                    let scopeColor: Color = settings.isGameBoy
+                        ? GameBoy.lcdInk
+                        : settings.isWalkman
+                            ? (s.scope.isGlobal ? Walkman.orange : Walkman.tealLCD)
+                            : settings.isPopArt
+                                ? (s.scope.isGlobal ? PopArt.cobalt : PopArt.vermilion)
+                                : (s.scope.isGlobal ? Color.blue : .purple)
+                    Circle().fill(toolDot)
                         .frame(width: 7, height: 7)
                     Text(s.name).font(.caption.weight(.medium)).lineLimit(1)
                     Spacer(minLength: 6)
                     Text(s.scope.label)
                         .font(.system(size: 9, weight: .semibold))
                         .padding(.horizontal, 5).padding(.vertical, 1.5)
-                        .background((s.scope.isGlobal ? Color.blue : .purple).opacity(0.14),
+                        .background(scopeColor.opacity(0.14),
                                     in: Capsule())
-                        .foregroundStyle(s.scope.isGlobal ? Color.blue : .purple)
+                        .foregroundStyle(scopeColor)
                         .lineLimit(1)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 8, weight: .bold))
@@ -157,16 +172,18 @@ struct ClassicSkillsPanelView: View {
                         Text(ByteFormat.memory(UInt64(max(0, s.sizeBytes))))
                             .font(.system(size: 10, design: AppLanguage.monospacedDesign)).foregroundStyle(.tertiary)
                         Spacer()
+                        let actionColor: Color = settings.isGameBoy ? GameBoy.lcdInk : (settings.isWalkman ? Walkman.orange : (settings.isPopArt ? PopArt.cobalt : .blue))
+                        let removeColor: Color = settings.isGameBoy ? GameBoy.lcdDark : (settings.isPopArt ? PopArt.vermilion : .red)
                         Button("Finder") { store.revealInFinder(s) }
-                            .font(.caption2).buttonStyle(.plain).foregroundStyle(.blue)
+                            .font(.caption2).buttonStyle(.plain).foregroundStyle(actionColor)
                         if s.scope.isGlobal {
                             Button(L10n.text("复制到 \(s.tool == .claude ? "Codex" : "Claude")")) {
                                 store.copyToOtherTool(s)
                             }
-                            .font(.caption2).buttonStyle(.plain).foregroundStyle(.blue)
+                            .font(.caption2).buttonStyle(.plain).foregroundStyle(actionColor)
                         }
                         Button(L10n.text("卸载")) { toUninstall = s }
-                            .font(.caption2).buttonStyle(.plain).foregroundStyle(.red)
+                            .font(.caption2).buttonStyle(.plain).foregroundStyle(removeColor)
                     }
                 }
                 .padding(.leading, 14)

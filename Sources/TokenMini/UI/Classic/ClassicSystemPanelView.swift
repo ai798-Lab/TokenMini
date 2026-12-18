@@ -7,6 +7,7 @@ struct ClassicSystemPanelView: View {
     @EnvironmentObject var system: SystemMonitor
     @EnvironmentObject var cleanup: CleanupStore
     @EnvironmentObject var actions: ProcessActionStore
+    @ObservedObject private var settings = DisplaySettings.shared
     @Environment(\.openWindow) private var openWindow
     @State private var procToKill: TopProcess?
 
@@ -57,16 +58,16 @@ struct ClassicSystemPanelView: View {
                 if let t = system.sensors.cpuTemp {
                     Text(String(format: "%.0f°C", t))
                         .font(.caption)
-                        .foregroundStyle(t > 85 ? .red : .secondary)
+                        .foregroundStyle(t > 85 ? dangerColor : .secondary)
                 }
                 Text(String(format: "%.1f%%", system.cpu.totalUsage * 100))
                     .font(.system(.body, design: AppLanguage.monospacedDesign).weight(.semibold))
             }
-            Sparkline(values: system.cpuHistory, color: .blue)
+            Sparkline(values: system.cpuHistory, color: primaryAccent)
                 .frame(height: 36)
             HStack(spacing: 12) {
-                legend(L10n.text("系统"), String(format: "%.1f%%", system.cpu.systemUsage * 100), .red)
-                legend(L10n.text("用户"), String(format: "%.1f%%", system.cpu.userUsage * 100), .blue)
+                legend(L10n.text("系统"), String(format: "%.1f%%", system.cpu.systemUsage * 100), dangerColor)
+                legend(L10n.text("用户"), String(format: "%.1f%%", system.cpu.userUsage * 100), primaryAccent)
                 Spacer()
             }
         }
@@ -92,8 +93,8 @@ struct ClassicSystemPanelView: View {
             }
             .frame(height: 6)
             HStack(spacing: 12) {
-                legend(L10n.text("系统保留"), ByteFormat.memory(system.memory.wired), .orange)
-                legend(L10n.text("已压缩"), ByteFormat.memory(system.memory.compressed), .purple)
+                legend(L10n.text("系统保留"), ByteFormat.memory(system.memory.wired), warnColor)
+                legend(L10n.text("已压缩"), ByteFormat.memory(system.memory.compressed), secondaryAccent)
                 Spacer()
                 Button(L10n.text("管理内存")) {
                     cleanup.page = .memory
@@ -104,9 +105,59 @@ struct ClassicSystemPanelView: View {
         }
     }
 
+    private var primaryAccent: Color {
+        switch settings.theme {
+        case .gameboy: return GameBoy.lcdInk
+        case .walkman: return Walkman.orange
+        case .popart: return PopArt.cobalt
+        case .klein: return Klein.ice
+        default: return .blue
+        }
+    }
+
+    private var secondaryAccent: Color {
+        switch settings.theme {
+        case .gameboy: return GameBoy.lcdDark
+        case .walkman: return Walkman.tealLCD
+        case .popart: return PopArt.ochre
+        case .klein: return Klein.periwinkle
+        default: return .purple
+        }
+    }
+
+    private var goodColor: Color {
+        switch settings.theme {
+        case .gameboy: return GameBoy.lcdInk
+        case .walkman: return Walkman.tealLCD
+        case .popart: return PopArt.cobalt
+        case .klein: return Klein.good
+        default: return .green
+        }
+    }
+
+    private var warnColor: Color {
+        switch settings.theme {
+        case .gameboy: return GameBoy.lcdDark
+        case .walkman: return Walkman.orangeSoft
+        case .popart: return PopArt.ochre
+        case .klein: return Klein.warn
+        default: return .orange
+        }
+    }
+
+    private var dangerColor: Color {
+        switch settings.theme {
+        case .gameboy: return GameBoy.lcdInk
+        case .walkman: return Walkman.orange
+        case .popart: return PopArt.vermilion
+        case .klein: return Klein.danger
+        default: return .red
+        }
+    }
+
     private var memColor: Color {
         let r = system.memory.usageRatio
-        return r > 0.9 ? .red : (r > 0.75 ? .orange : .green)
+        return r > 0.9 ? dangerColor : (r > 0.75 ? warnColor : goodColor)
     }
 
     // MARK: 网络 + 磁盘速率
@@ -149,7 +200,7 @@ struct ClassicSystemPanelView: View {
                 ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: 3).fill(.quaternary)
                     RoundedRectangle(cornerRadius: 3)
-                        .fill(system.diskSpace.usedRatio > 0.9 ? Color.red : .accentColor)
+                        .fill(system.diskSpace.usedRatio > 0.9 ? dangerColor : primaryAccent)
                         .frame(width: max(4, geo.size.width * system.diskSpace.usedRatio))
                 }
             }
@@ -164,10 +215,10 @@ struct ClassicSystemPanelView: View {
         if system.sensors.gpuTemp != nil || !system.sensors.fans.isEmpty {
             FlowLayout(spacing: 10, lineSpacing: 5) {
                 if let g = system.sensors.gpuTemp {
-                    legend("GPU", String(format: "%.0f°C", g), .teal)
+                    legend("GPU", String(format: "%.0f°C", g), secondaryAccent)
                 }
                 ForEach(system.sensors.fans) { fan in
-                    legend(L10n.text("风扇\(fan.index + 1)"), String(format: "%.0f rpm", fan.currentRPM), .gray)
+                    legend(L10n.text("风扇\(fan.index + 1)"), String(format: "%.0f rpm", fan.currentRPM), settings.isGameBoy ? GameBoy.lcdDark : .gray)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -193,7 +244,7 @@ struct ClassicSystemPanelView: View {
                 if system.battery.healthPercent != nil || system.battery.cycleCount != nil || system.battery.temperatureC != nil {
                     FlowLayout(spacing: 12, lineSpacing: 5) {
                         if let h = system.battery.healthPercent {
-                            legend(L10n.text("健康"), "\(h)%", h >= 80 ? .green : .orange)
+                            legend(L10n.text("健康"), "\(h)%", h >= 80 ? goodColor : warnColor)
                         }
                         if let c = system.battery.cycleCount {
                             legend(L10n.text("循环"), "\(c)", .secondary)
@@ -270,7 +321,7 @@ struct ClassicSystemPanelView: View {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: cleanup.selected.contains(result.category)
                               ? "checkmark.square.fill" : "square")
-                            .foregroundStyle(cleanup.selected.contains(result.category) ? Color.accentColor : .secondary)
+                            .foregroundStyle(cleanup.selected.contains(result.category) ? primaryAccent : .secondary)
                         VStack(alignment: .leading, spacing: 1) {
                             HStack {
                                 Text(result.category.title).font(.caption.weight(.medium))
@@ -292,7 +343,7 @@ struct ClassicSystemPanelView: View {
             HStack {
                 if let r = cleanup.lastReport {
                     Text(r.summary)
-                        .font(.caption2).foregroundStyle(.green)
+                        .font(.caption2).foregroundStyle(goodColor)
                 } else {
                     Text(cleanup.selectionSummary)
                         .font(.caption2).foregroundStyle(.secondary)

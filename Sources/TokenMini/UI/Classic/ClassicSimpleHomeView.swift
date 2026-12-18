@@ -57,6 +57,24 @@ struct ClassicSimpleHomeView: View {
     }
 
     private var rankingEntryCard: some View {
+        ClassicRankingEntryCard()
+    }
+
+    private func spendCell(_ title: String, _ value: String) -> some View {
+        VStack(spacing: 2) {
+            Text(title).font(.caption2).foregroundStyle(.secondary)
+            Text(value).font(.system(.title3, design: .rounded).weight(.semibold))
+                .contentTransition(.numericText())
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// 经典主题「消耗排行」入口卡（简单模式首页与专业模式底部共用）
+struct ClassicRankingEntryCard: View {
+    @EnvironmentObject var leaderboard: LeaderboardStore
+
+    var body: some View {
         Button {
             AppWindowRouter.open("leaderboard")
         } label: {
@@ -88,15 +106,6 @@ struct ClassicSimpleHomeView: View {
             .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
         }
         .buttonStyle(.plain)
-    }
-
-    private func spendCell(_ title: String, _ value: String) -> some View {
-        VStack(spacing: 2) {
-            Text(title).font(.caption2).foregroundStyle(.secondary)
-            Text(value).font(.system(.title3, design: .rounded).weight(.semibold))
-                .contentTransition(.numericText())
-        }
-        .frame(maxWidth: .infinity)
     }
 }
 

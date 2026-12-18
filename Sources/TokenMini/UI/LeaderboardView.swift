@@ -33,7 +33,7 @@ struct LeaderboardView: View {
                 }
                 .frame(minWidth: 600, minHeight: 640)
                 .background(baseBackground)
-                .preferredColorScheme(settings.isDarkSkin ? .dark : nil)
+                .preferredColorScheme(settings.forcedColorScheme)
                 .tint(accent)
                 .onAppear { bringToFront() }
                 .onDisappear { DisplaySettings.shared.applyDockVisibility() }
@@ -49,23 +49,38 @@ struct LeaderboardView: View {
             }
         }
         .sheet(isPresented: $showLoginSheet) {
-            ZopcLoginSheet(accent: accent, primary: primary, muted: muted, faint: faint, baseBackground: baseBackground)
-                .environmentObject(leaderboard)
+            ZopcLoginSheet(
+                accent: accent, primary: primary, muted: muted, faint: faint,
+                sheetBackground: sheetBackground, inputBackground: subCardFill,
+                lineColor: cardLineColor, controlRadius: controlRadius
+            )
+            .environmentObject(leaderboard)
+            .preferredColorScheme(settings.forcedColorScheme)
+            .tint(accent)
         }
         .sheet(isPresented: $showProfileEditor) {
-            ZopcProfileEditorSheet(accent: accent, primary: primary, muted: muted, faint: faint, baseBackground: baseBackground)
-                .environmentObject(leaderboard)
+            ZopcProfileEditorSheet(
+                accent: accent, memberAccent: memberAccent, primary: primary, muted: muted, faint: faint,
+                sheetBackground: sheetBackground, inputBackground: subCardFill,
+                lineColor: cardLineColor, controlRadius: controlRadius, cardRadius: subCardRadius
+            )
+            .environmentObject(leaderboard)
+            .preferredColorScheme(settings.forcedColorScheme)
+            .tint(accent)
         }
         .sheet(isPresented: $showPrivacySheet) {
             ZopcPrivacySheet(
-                accent: accent, primary: primary, muted: muted, faint: faint, danger: danger,
-                baseBackground: baseBackground,
+                accent: accent, memberAccent: memberAccent, primary: primary, muted: muted, faint: faint, danger: danger,
+                sheetBackground: sheetBackground, cardBackground: subCardFill,
+                lineColor: cardLineColor, controlRadius: controlRadius, cardRadius: subCardRadius,
                 onRequestLeave: {
                     showPrivacySheet = false
                     confirmLeave = true
                 }
             )
             .environmentObject(leaderboard)
+            .preferredColorScheme(settings.forcedColorScheme)
+            .tint(accent)
         }
         .alert(L10n.text("退出排行榜？"), isPresented: $confirmLeave) {
             Button(L10n.text("取消"), role: .cancel) {}
@@ -104,7 +119,6 @@ struct LeaderboardView: View {
                 Label(L10n.text("网页榜单"), systemImage: "arrow.up.right")
             }
             .modifier(PrismSecondaryAction())
-            .font(captionFont).foregroundStyle(accent)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
@@ -147,6 +161,18 @@ struct LeaderboardView: View {
             Button(L10n.text("登录并加入")) { showLoginSheet = true }
                 .buttonStyle(KleinButtonStyle(prominent: true, size: 12))
                 .disabled(leaderboard.signingIn)
+        } else if settings.isGameBoy {
+            Button(L10n.text("登录并加入")) { showLoginSheet = true }
+                .buttonStyle(GameBoyButtonStyle(prominent: true, size: 11.5))
+                .disabled(leaderboard.signingIn)
+        } else if settings.isWalkman {
+            Button(L10n.text("登录并加入")) { showLoginSheet = true }
+                .buttonStyle(WalkmanButtonStyle(prominent: true, size: 12))
+                .disabled(leaderboard.signingIn)
+        } else if settings.isPopArt {
+            Button(L10n.text("登录并加入")) { showLoginSheet = true }
+                .buttonStyle(PopArtButtonStyle(fill: PopArt.vermilion, foreground: PopArt.cardWhite, size: 12))
+                .disabled(leaderboard.signingIn)
         } else if settings.isHUD {
             Button(L10n.text("登录并加入")) { showLoginSheet = true }
                 .buttonStyle(HUDButtonStyle(size: 11))
@@ -173,29 +199,29 @@ struct LeaderboardView: View {
                     isMember: profile?.isMember ?? false,
                     masked: false,
                     size: 42,
-                    accent: accent,
-                    border: settings.isPrism ? Prism.line : accent.opacity(0.25)
+                    accent: memberAccent,
+                    border: cardLineColor
                 )
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(profile?.nickname ?? L10n.text("已登录"))
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(sectionFont)
                             .foregroundStyle(primary)
                             .lineLimit(1)
                         if let displayId = profile?.displayId, !displayId.isEmpty {
                             Text(profile?.isMember == true ? displayId : "ID \(displayId)")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.system(size: 10.5, weight: .semibold, design: settings.isGameBoy || settings.isWalkman ? .monospaced : .default))
                                 .monospacedDigit()
-                                .foregroundStyle(profile?.isMember == true ? accent : muted)
+                                .foregroundStyle(profile?.isMember == true ? memberAccent : muted)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .background(
-                                    RoundedRectangle(cornerRadius: 4)
-                                        .fill(profile?.isMember == true ? accent.opacity(0.10) : Color.clear)
+                                    RoundedRectangle(cornerRadius: badgeRadius)
+                                        .fill(profile?.isMember == true ? memberAccent.opacity(0.11) : Color.clear)
                                 )
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 4)
-                                        .strokeBorder(profile?.isMember == true ? accent.opacity(0.5) : (settings.isPrism ? Prism.line : accent.opacity(0.25)))
+                                    RoundedRectangle(cornerRadius: badgeRadius)
+                                        .strokeBorder(profile?.isMember == true ? memberAccent.opacity(settings.isGameBoy || settings.isPopArt ? 0.85 : 0.5) : cardLineColor, lineWidth: settings.isGameBoy ? 1.5 : 1)
                                 )
                         }
                     }
@@ -213,7 +239,6 @@ struct LeaderboardView: View {
                 Spacer()
                 Button(L10n.text("编辑资料")) { showProfileEditor = true }
                     .modifier(PrismSecondaryAction())
-                    .font(captionFont).foregroundStyle(primary)
             }
 
             HStack(spacing: 10) {
@@ -221,7 +246,7 @@ struct LeaderboardView: View {
                 standing(L10n.text("预估消费榜名次") + " · " + leaderboard.period.label, leaderboard.me?.cost, metric: .cost)
             }
 
-            Divider().opacity(settings.isDarkSkin ? 0.2 : 0.8)
+            Rectangle().fill(cardLineColor).frame(height: settings.isGameBoy ? 2 : 1)
 
             HStack(spacing: 12) {
                 Toggle(isOn: Binding(
@@ -236,11 +261,10 @@ struct LeaderboardView: View {
                             .font(captionFont).foregroundStyle(faint)
                     }
                 }
-                .toggleStyle(PrismSecondaryToggleStyle(isSwitch: true))
+                .toggleStyle(PrismSecondaryToggleStyle(isSwitch: true, expand: false))
                 Spacer(minLength: 8)
                 Button(L10n.text("隐私与退出")) { showPrivacySheet = true }
                     .modifier(PrismSecondaryAction())
-                    .font(captionFont).foregroundStyle(muted)
             }
         }
     }
@@ -250,26 +274,29 @@ struct LeaderboardView: View {
         _ value: RankingStanding?,
         metric: RankingMetric
     ) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        let standingAccent = metric == .cost && settings.isPopArt ? PopArt.cobalt : accent
+        return VStack(alignment: .leading, spacing: 5) {
             Text(title).font(captionFont).foregroundStyle(muted)
             HStack(alignment: .firstTextBaseline) {
                 Text(value?.rank.map { String(format: "#%02d", $0) } ?? L10n.text("暂未上榜"))
-                    .font(.system(size: 22, weight: .bold))
+                    .font(rankHeadlineFont)
                     .monospacedDigit()
-                    .foregroundStyle(value?.rank == nil ? muted : accent)
+                    .foregroundStyle(value?.rank == nil ? muted : standingAccent)
                 Spacer()
                 Text(format(value?.value ?? 0, metric: metric))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(valueHeadlineFont)
                     .monospacedDigit()
                     .foregroundStyle(primary)
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(settings.isPrism ? Prism.panelHi : accent.opacity(0.06))
-        .overlay(RoundedRectangle(cornerRadius: settings.isPrism ? Prism.radius : 8)
-            .stroke(settings.isPrism ? Prism.line : accent.opacity(0.18)))
-        .clipShape(RoundedRectangle(cornerRadius: settings.isPrism ? Prism.radius : 8))
+        .background(subCardFill)
+        .overlay(
+            RoundedRectangle(cornerRadius: subCardRadius)
+                .strokeBorder(subCardStroke, lineWidth: subCardStrokeWidth)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: subCardRadius))
     }
 
     private var rankingCard: some View {
@@ -287,17 +314,17 @@ struct LeaderboardView: View {
                             let active = leaderboard.period == p
                             Button(p.label) { leaderboard.period = p }
                                 .buttonStyle(.plain)
-                                .font(.system(size: 11, weight: active ? .semibold : .medium))
-                                .foregroundStyle(active ? accent : muted)
-                                .padding(.horizontal, 9)
+                                .font(periodFont(active: active))
+                                .foregroundStyle(periodForeground(active: active))
+                                .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
                                 .background(
-                                    RoundedRectangle(cornerRadius: Prism.controlRadius)
-                                        .fill(active ? (settings.isPrism ? Prism.panelHi : accent.opacity(0.12)) : Color.clear)
+                                    RoundedRectangle(cornerRadius: controlRadius)
+                                        .fill(periodFill(active: active))
                                 )
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: Prism.controlRadius)
-                                        .strokeBorder(active ? accent.opacity(0.55) : (settings.isPrism ? Prism.line : Color.clear), lineWidth: 1)
+                                    RoundedRectangle(cornerRadius: controlRadius)
+                                        .strokeBorder(periodStroke(active: active), lineWidth: settings.isGameBoy || settings.isPopArt ? 1.4 : 1)
                                 )
                         }
                     }
@@ -305,7 +332,7 @@ struct LeaderboardView: View {
                 .padding(.horizontal, 15)
                 .padding(.vertical, 12)
 
-                Divider().opacity(settings.isDarkSkin ? 0.2 : 1)
+                Rectangle().fill(cardLineColor).frame(height: settings.isGameBoy ? 2 : 1)
 
                 HStack {
                     HStack(spacing: 12) {
@@ -317,13 +344,13 @@ struct LeaderboardView: View {
                          ? L10n.text("Token 消耗（含估算费用）")
                          : L10n.text("预估消费（含 Token）"))
                 }
-                .font(.system(size: 11))
+                .font(captionFont)
                 .foregroundStyle(faint)
                 .padding(.horizontal, 15)
                 .padding(.vertical, 8)
-                .background(baseBackground.opacity(0.7))
+                .background(tableHeaderFill)
 
-                Divider().opacity(settings.isDarkSkin ? 0.16 : 0.8)
+                Rectangle().fill(cardLineColor.opacity(0.75)).frame(height: 1)
 
                 if leaderboard.loading {
                     stateView(L10n.text("正在读取榜单…"), progress: true)
@@ -334,7 +361,7 @@ struct LeaderboardView: View {
                         ForEach(entries) { entry in
                             rankingRow(entry)
                             if entry.id != entries.last?.id {
-                                Divider().opacity(settings.isDarkSkin ? 0.12 : 0.55)
+                                Rectangle().fill(cardLineColor.opacity(0.65)).frame(height: 1)
                             }
                         }
                     }
@@ -342,19 +369,19 @@ struct LeaderboardView: View {
                         VStack(alignment: .leading, spacing: 0) {
                             Rectangle().fill(accent.opacity(0.45)).frame(height: 1)
                             Text(L10n.text("我的当前位置"))
-                                .font(.system(size: 11, weight: .medium))
+                                .font(captionFont)
                                 .foregroundStyle(accent)
                                 .padding(.horizontal, 15)
                                 .padding(.top, 8)
                             rankingRow(meEntry)
                         }
-                        .background(settings.isPrism ? Prism.panelHi : accent.opacity(0.06))
+                        .background(rowHighlightFill(isMe: true, isTop3: false))
                     }
                 } else {
                     stateView(L10n.text("当前周期暂无上榜数据，登录即可成为第 1 位"), progress: false)
                 }
 
-                Divider().opacity(settings.isDarkSkin ? 0.16 : 0.8)
+                Rectangle().fill(cardLineColor).frame(height: settings.isGameBoy ? 2 : 1)
 
                 HStack {
                     if let updated = leaderboard.snapshotUpdatedAt {
@@ -369,11 +396,11 @@ struct LeaderboardView: View {
                     Text(L10n.text("价格表 ") + PricingTable.snapshotVersion)
                         .monospacedDigit()
                 }
-                .font(.system(size: 11))
+                .font(captionFont)
                 .foregroundStyle(faint)
                 .padding(.horizontal, 15)
                 .padding(.vertical, 10)
-                .background(baseBackground.opacity(0.7))
+                .background(tableHeaderFill)
             }
         }
     }
@@ -392,7 +419,7 @@ struct LeaderboardView: View {
 
         return HStack(spacing: 12) {
             Text(String(format: "%02d", entry.rank))
-                .font(.system(size: 13, weight: .bold))
+                .font(rowRankFont)
                 .monospacedDigit()
                 .foregroundStyle(entry.rank == 1 || entry.isMe ? accent : (isTop3 ? primary : faint))
                 .frame(width: 28, alignment: .leading)
@@ -404,41 +431,42 @@ struct LeaderboardView: View {
                 isMember: entry.isMember,
                 masked: hideToOthers,
                 size: 30,
-                accent: accent,
-                border: settings.isPrism ? Prism.line : accent.opacity(0.25)
+                accent: memberAccent,
+                border: cardLineColor
             )
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
                     Text(entry.name)
-                        .font(.system(size: 13, weight: isTop3 || entry.isMe ? .semibold : .medium))
+                        .font(.system(size: 13, weight: isTop3 || entry.isMe ? .semibold : .medium, design: settings.isGameBoy ? .monospaced : .default))
                         .foregroundStyle(primary)
                         .lineLimit(1)
                     if entry.isMe {
                         Text(L10n.text("你"))
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(settings.isPrism ? Prism.bg : .white)
+                            .font(.system(size: 10, weight: .bold, design: settings.isGameBoy || settings.isWalkman ? .monospaced : .default))
+                            .foregroundStyle(onAccentForeground)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
-                            .background(RoundedRectangle(cornerRadius: 3).fill(accent))
+                            .background(RoundedRectangle(cornerRadius: badgeRadius).fill(accent))
                     }
                     if entry.isMember {
                         Text("ZOPC")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(accent)
+                            .font(.system(size: 10, weight: .semibold, design: settings.isGameBoy || settings.isWalkman ? .monospaced : .default))
+                            .foregroundStyle(memberAccent)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
-                            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(accent.opacity(0.45)))
+                            .background(RoundedRectangle(cornerRadius: badgeRadius).fill(memberAccent.opacity(0.08)))
+                            .overlay(RoundedRectangle(cornerRadius: badgeRadius).strokeBorder(memberAccent.opacity(settings.isGameBoy || settings.isPopArt ? 0.8 : 0.45)))
                     }
                     if entry.isMe && entry.isMasked {
                         Text(L10n.text("（对外打码）"))
-                            .font(.system(size: 11))
+                            .font(captionFont)
                             .foregroundStyle(faint)
                     }
                 }
                 if let displayId = entry.displayId, !displayId.isEmpty {
                     Text(displayId)
-                        .font(.system(size: 11))
+                        .font(captionFont)
                         .monospacedDigit()
                         .foregroundStyle(faint)
                         .lineLimit(1)
@@ -449,12 +477,12 @@ struct LeaderboardView: View {
 
             VStack(alignment: .trailing, spacing: 2) {
                 Text(primaryVal)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(rowValueFont)
                     .monospacedDigit()
                     .foregroundStyle(entry.rank == 1 || entry.isMe ? accent : primary)
                 if !secondaryVal.isEmpty {
                     Text(secondaryVal)
-                        .font(.system(size: 11))
+                        .font(captionFont)
                         .monospacedDigit()
                         .foregroundStyle(faint)
                 }
@@ -462,14 +490,10 @@ struct LeaderboardView: View {
         }
         .padding(.horizontal, 15)
         .padding(.vertical, 10)
-        .background(
-            entry.isMe
-                ? accent.opacity(0.08)
-                : (isTop3 && settings.isPrism ? Prism.panelHi.opacity(0.45) : Color.clear)
-        )
+        .background(rowHighlightFill(isMe: entry.isMe, isTop3: isTop3))
         .overlay(alignment: .leading) {
             if entry.isMe {
-                Rectangle().fill(accent).frame(width: 2)
+                Rectangle().fill(accent).frame(width: settings.isGameBoy || settings.isPopArt ? 3 : 2)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -481,9 +505,7 @@ struct LeaderboardView: View {
             if progress {
                 ProgressView().controlSize(.small)
             } else {
-                Image(systemName: "trophy")
-                    .font(.system(size: 22, weight: .light))
-                    .foregroundStyle(faint)
+                ThemeRankingIcon(theme: settings.theme, size: 36)
             }
             Text(text).font(bodyFont).foregroundStyle(muted)
         }
@@ -498,7 +520,7 @@ struct LeaderboardView: View {
                 .foregroundStyle(faint)
             Text(text).font(bodyFont).foregroundStyle(muted)
             Button(L10n.text("重新加载")) { Task { await leaderboard.load() } }
-                .modifier(PrismSecondaryAction()).font(captionFont).foregroundStyle(accent)
+                .modifier(PrismSecondaryAction())
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 36)
@@ -514,8 +536,8 @@ struct LeaderboardView: View {
         }
         .padding(11)
         .background(warning.opacity(0.10))
-        .overlay(RoundedRectangle(cornerRadius: Prism.radius).stroke(warning.opacity(0.28)))
-        .clipShape(RoundedRectangle(cornerRadius: Prism.radius))
+        .overlay(RoundedRectangle(cornerRadius: subCardRadius).stroke(warning.opacity(0.35), lineWidth: subCardStrokeWidth))
+        .clipShape(RoundedRectangle(cornerRadius: subCardRadius))
     }
 
     private func format(_ value: Int64, metric: RankingMetric) -> String {
@@ -536,18 +558,356 @@ struct LeaderboardView: View {
         }
     }
 
-    private var accent: Color { settings.isPrism ? Prism.mint : settings.isKlein ? Klein.ice : settings.isLED ? LED.amber : (settings.isHUD ? HUD.cyan : .accentColor) }
-    private var success: Color { settings.isKlein ? Klein.good : settings.isLED ? LED.green : (settings.isHUD ? HUD.green : .green) }
-    private var danger: Color { settings.isKlein ? Klein.danger : settings.isLED ? LED.red : (settings.isHUD ? HUD.red : .red) }
-    private var warning: Color { settings.isKlein ? Klein.warn : settings.isLED ? LED.amber : (settings.isHUD ? HUD.amber : .orange) }
-    private var primary: Color { settings.isPrism ? Prism.silver : settings.isKlein ? Klein.text : settings.isLED ? LED.text : (settings.isHUD ? HUD.text : .primary) }
-    private var muted: Color { settings.isPrism ? Prism.secondary : settings.isKlein ? Klein.secondary : settings.isLED ? LED.dim : (settings.isHUD ? HUD.dim : .secondary) }
-    private var faint: Color { settings.isPrism ? Prism.faint : settings.isKlein ? Klein.muted : settings.isLED ? LED.faint : (settings.isHUD ? HUD.faint : .secondary.opacity(0.75)) }
-    private var baseBackground: Color { settings.isPrism ? Prism.bg : settings.isKlein ? Klein.bgTop : settings.isLED ? LED.bg : (settings.isHUD ? HUD.bg : Color(nsColor: .windowBackgroundColor)) }
-    private var titleFont: Font { settings.isPrism || settings.isKlein ? Prism.label(18, .bold) : settings.isLED ? LED.display(18, .bold) : (settings.isHUD ? HUD.mono(17, .bold) : .title2.bold()) }
-    private var sectionFont: Font { settings.isPrism || settings.isKlein ? Prism.label(13, .semibold) : settings.isLED ? LED.display(13, .bold) : (settings.isHUD ? HUD.mono(12, .bold) : .headline) }
-    private var bodyFont: Font { settings.isPrism || settings.isKlein ? Prism.label(12) : settings.isLED ? LED.display(11, .medium) : (settings.isHUD ? HUD.mono(10) : .body) }
-    private var captionFont: Font { settings.isPrism || settings.isKlein ? Prism.label(11) : settings.isLED ? LED.mono(9) : (settings.isHUD ? HUD.mono(8.5) : .caption) }
+    private var accent: Color {
+        switch settings.theme {
+        case .prism: return Prism.mint
+        case .klein: return Klein.ice
+        case .gameboy: return GameBoy.lcdInk
+        case .walkman: return Walkman.orange
+        case .popart: return PopArt.vermilion
+        case .led: return LED.amber
+        case .hud: return HUD.cyan
+        case .classic: return .accentColor
+        }
+    }
+
+    /// ZOPC 成员身份副强调色（波普用群青蓝与朱红双色印刷节奏，随身听用荧光青，8-bit 严格单色墨绿）
+    private var memberAccent: Color {
+        switch settings.theme {
+        case .popart: return PopArt.cobalt
+        case .walkman: return Walkman.tealLCD
+        default: return accent
+        }
+    }
+
+    private var onAccentForeground: Color {
+        switch settings.theme {
+        case .prism: return Prism.bg
+        case .gameboy: return GameBoy.lcdLightest
+        case .walkman, .led, .hud: return .black
+        case .popart: return PopArt.cardWhite
+        case .klein, .classic: return .white
+        }
+    }
+
+    private var badgeRadius: CGFloat {
+        settings.isGameBoy ? 0 : 4
+    }
+
+    private var controlRadius: CGFloat {
+        switch settings.theme {
+        case .gameboy: return 0
+        case .klein: return Klein.controlRadius
+        case .popart: return 7
+        case .walkman: return 7
+        default: return Prism.controlRadius
+        }
+    }
+
+    private var subCardRadius: CGFloat {
+        switch settings.theme {
+        case .gameboy: return 0
+        case .prism: return Prism.radius
+        case .klein: return 10
+        case .walkman: return 10
+        case .popart: return 8
+        default: return 8
+        }
+    }
+
+    private var subCardStrokeWidth: CGFloat {
+        switch settings.theme {
+        case .gameboy: return 1.8
+        case .popart: return 1.3
+        default: return 1
+        }
+    }
+
+    private var cardLineColor: Color {
+        switch settings.theme {
+        case .prism: return Prism.line
+        case .klein: return Klein.line
+        case .gameboy: return GameBoy.lcdInk.opacity(0.65)
+        case .walkman: return Color.white.opacity(0.16)
+        case .popart: return PopArt.ink.opacity(0.22)
+        case .hud: return HUD.cyan.opacity(0.25)
+        case .led: return LED.amber.opacity(0.25)
+        case .classic: return Color.primary.opacity(0.14)
+        }
+    }
+
+    private var subCardFill: Color {
+        switch settings.theme {
+        case .prism: return Prism.panelHi
+        case .klein: return Klein.glassFill
+        case .gameboy: return GameBoy.lcdLight.opacity(0.65)
+        case .walkman: return Color.black.opacity(0.28)
+        case .popart: return PopArt.paper
+        case .hud: return HUD.panel
+        case .led: return Color.white.opacity(0.04)
+        case .classic: return accent.opacity(0.06)
+        }
+    }
+
+    private var subCardStroke: Color {
+        switch settings.theme {
+        case .prism: return Prism.line
+        case .klein: return Klein.line
+        case .gameboy: return GameBoy.lcdInk
+        case .walkman: return Color.white.opacity(0.18)
+        case .popart: return PopArt.ink.opacity(0.75)
+        case .hud: return HUD.cyan.opacity(0.35)
+        case .led: return LED.amber.opacity(0.30)
+        case .classic: return accent.opacity(0.18)
+        }
+    }
+
+    private var tableHeaderFill: Color {
+        switch settings.theme {
+        case .gameboy: return GameBoy.lcdLight.opacity(0.75)
+        case .walkman: return Color.black.opacity(0.24)
+        case .popart: return PopArt.paper.opacity(0.85)
+        case .klein: return Color.black.opacity(0.18)
+        default: return baseBackground.opacity(0.7)
+        }
+    }
+
+    private func rowHighlightFill(isMe: Bool, isTop3: Bool) -> Color {
+        if isMe {
+            switch settings.theme {
+            case .gameboy: return GameBoy.lcdLight.opacity(0.85)
+            case .popart: return PopArt.vermilion.opacity(0.08)
+            case .walkman: return Walkman.orange.opacity(0.12)
+            case .klein: return Klein.klein.opacity(0.22)
+            default: return accent.opacity(0.08)
+            }
+        }
+        return isTop3 && settings.isPrism ? Prism.panelHi.opacity(0.45) : Color.clear
+    }
+
+    private func periodFont(active: Bool) -> Font {
+        switch settings.theme {
+        case .gameboy: return GameBoy.pixelFont(10.5, .bold)
+        case .walkman: return .system(size: 11, weight: active ? .bold : .medium, design: .monospaced)
+        case .popart: return .system(size: 11, weight: active ? .bold : .medium)
+        case .hud: return HUD.mono(10.5, active ? .bold : .medium)
+        case .led: return LED.display(10.5, active ? .bold : .medium)
+        default: return .system(size: 11, weight: active ? .semibold : .medium)
+        }
+    }
+
+    private func periodForeground(active: Bool) -> Color {
+        if !active { return muted }
+        switch settings.theme {
+        case .gameboy: return GameBoy.lcdLightest
+        case .walkman: return .black
+        case .popart: return PopArt.cardWhite
+        case .klein: return Klein.text
+        case .led: return LED.bg
+        default: return accent
+        }
+    }
+
+    private func periodFill(active: Bool) -> Color {
+        if !active {
+            return settings.isGameBoy ? GameBoy.lcdLightest : (settings.isPopArt ? PopArt.cardWhite : Color.clear)
+        }
+        switch settings.theme {
+        case .gameboy: return GameBoy.lcdInk
+        case .walkman: return Walkman.orange
+        case .popart: return PopArt.vermilion
+        case .klein: return Klein.kleinBright
+        case .led: return LED.amber
+        case .prism: return Prism.panelHi
+        default: return accent.opacity(0.12)
+        }
+    }
+
+    private func periodStroke(active: Bool) -> Color {
+        switch settings.theme {
+        case .gameboy: return GameBoy.lcdInk
+        case .popart: return active ? PopArt.ink : PopArt.ink.opacity(0.35)
+        case .walkman: return active ? Color.white.opacity(0.35) : Color.white.opacity(0.14)
+        case .klein: return active ? Klein.iceLight.opacity(0.55) : Color.clear
+        case .prism: return active ? accent.opacity(0.55) : Prism.line
+        default: return active ? accent.opacity(0.55) : Color.clear
+        }
+    }
+
+    private var rankHeadlineFont: Font {
+        switch settings.theme {
+        case .gameboy: return GameBoy.pixelFont(22, .black)
+        case .walkman: return .system(size: 22, weight: .bold, design: .monospaced)
+        case .popart: return .system(size: 24, weight: .black, design: .serif)
+        case .led: return LED.display(22, .bold)
+        case .hud: return HUD.mono(21, .bold)
+        default: return .system(size: 22, weight: .bold)
+        }
+    }
+
+    private var valueHeadlineFont: Font {
+        switch settings.theme {
+        case .gameboy: return GameBoy.pixelFont(13, .bold)
+        case .walkman: return .system(size: 13.5, weight: .bold, design: .monospaced)
+        case .popart: return .system(size: 15, weight: .black, design: .serif)
+        default: return .system(size: 13, weight: .semibold)
+        }
+    }
+
+    private var rowRankFont: Font {
+        switch settings.theme {
+        case .gameboy: return GameBoy.pixelFont(12.5, .black)
+        case .walkman: return .system(size: 13, weight: .bold, design: .monospaced)
+        case .popart: return .system(size: 14, weight: .black, design: .serif)
+        default: return .system(size: 13, weight: .bold)
+        }
+    }
+
+    private var rowValueFont: Font {
+        switch settings.theme {
+        case .gameboy: return GameBoy.pixelFont(12.5, .bold)
+        case .walkman: return .system(size: 13, weight: .bold, design: .monospaced)
+        case .popart: return .system(size: 14, weight: .black, design: .serif)
+        default: return .system(size: 13, weight: .bold)
+        }
+    }
+    private var success: Color {
+        switch settings.theme {
+        case .klein: return Klein.good
+        case .gameboy: return GameBoy.lcdInk
+        case .walkman: return Walkman.tealLCD
+        case .popart: return PopArt.turquoise
+        case .led: return LED.green
+        case .hud, .prism: return HUD.green
+        case .classic: return .green
+        }
+    }
+    private var danger: Color {
+        switch settings.theme {
+        case .klein: return Klein.danger
+        case .gameboy: return GameBoy.batteryRed
+        case .walkman: return Walkman.orange
+        case .popart: return PopArt.magenta
+        case .led: return LED.red
+        case .hud, .prism: return HUD.red
+        case .classic: return .red
+        }
+    }
+    private var warning: Color {
+        switch settings.theme {
+        case .klein: return Klein.warn
+        case .gameboy: return GameBoy.lcdDark
+        case .walkman: return Walkman.orangeSoft
+        case .popart: return PopArt.tangerine
+        case .led: return LED.amber
+        case .hud, .prism: return HUD.amber
+        case .classic: return .orange
+        }
+    }
+    private var primary: Color {
+        switch settings.theme {
+        case .prism: return Prism.silver
+        case .klein: return Klein.text
+        case .gameboy: return GameBoy.lcdInk
+        case .walkman: return Walkman.chrome
+        case .popart: return PopArt.ink
+        case .led: return LED.text
+        case .hud: return HUD.text
+        case .classic: return .primary
+        }
+    }
+    private var muted: Color {
+        switch settings.theme {
+        case .prism: return Prism.secondary
+        case .klein: return Klein.secondary
+        case .gameboy: return GameBoy.lcdDark
+        case .walkman: return Walkman.secondary
+        case .popart: return PopArt.muted
+        case .led: return LED.dim
+        case .hud: return HUD.dim
+        case .classic: return .secondary
+        }
+    }
+    private var faint: Color {
+        switch settings.theme {
+        case .prism: return Prism.faint
+        case .klein: return Klein.muted
+        case .gameboy: return GameBoy.lcdDark.opacity(0.75)
+        case .walkman: return Walkman.secondary.opacity(0.7)
+        case .popart: return PopArt.muted.opacity(0.75)
+        case .led: return LED.faint
+        case .hud: return HUD.faint
+        case .classic: return .secondary.opacity(0.75)
+        }
+    }
+    private var baseBackground: Color {
+        switch settings.theme {
+        case .prism: return Prism.bg
+        case .klein: return Klein.bgTop
+        case .gameboy: return GameBoy.lcdLightest
+        case .walkman: return Walkman.bg
+        case .popart: return PopArt.paper
+        case .led: return LED.bg
+        case .hud: return HUD.bg
+        case .classic: return Color(nsColor: .windowBackgroundColor)
+        }
+    }
+    private var sheetBackground: Color {
+        switch settings.theme {
+        case .prism: return Prism.panel
+        case .klein: return Klein.bgTop
+        case .gameboy: return GameBoy.lcdLightest
+        case .walkman: return Walkman.bg
+        case .popart: return PopArt.cardWhite
+        case .led: return LED.bg
+        case .hud: return HUD.bg
+        case .classic: return Color(nsColor: .windowBackgroundColor)
+        }
+    }
+    private var titleFont: Font {
+        switch settings.theme {
+        case .prism, .klein: return Prism.label(18, .bold)
+        case .gameboy: return GameBoy.pixelFont(16, .black)
+        case .walkman: return .system(size: 17, weight: .bold, design: .monospaced)
+        case .popart: return .system(size: 19, weight: .black, design: .serif)
+        case .led: return LED.display(18, .bold)
+        case .hud: return HUD.mono(17, .bold)
+        case .classic: return .title2.bold()
+        }
+    }
+    private var sectionFont: Font {
+        switch settings.theme {
+        case .prism, .klein: return Prism.label(13, .semibold)
+        case .gameboy: return GameBoy.pixelFont(13, .bold)
+        case .walkman: return .system(size: 13.5, weight: .bold, design: .monospaced)
+        case .popart: return .system(size: 14.5, weight: .bold)
+        case .led: return LED.display(13, .bold)
+        case .hud: return HUD.mono(12, .bold)
+        case .classic: return .headline
+        }
+    }
+    private var bodyFont: Font {
+        switch settings.theme {
+        case .prism, .klein: return Prism.label(12)
+        case .gameboy: return GameBoy.pixelFont(11, .bold)
+        case .walkman: return .system(size: 12, design: .monospaced)
+        case .popart: return .system(size: 12.5, weight: .medium)
+        case .led: return LED.display(11, .medium)
+        case .hud: return HUD.mono(10)
+        case .classic: return .body
+        }
+    }
+    private var captionFont: Font {
+        switch settings.theme {
+        case .prism, .klein: return Prism.label(11)
+        case .gameboy: return GameBoy.pixelFont(9.5, .medium)
+        case .walkman: return .system(size: 10.5, design: .monospaced)
+        case .popart: return .system(size: 11, weight: .medium)
+        case .led: return LED.mono(9)
+        case .hud: return HUD.mono(8.5)
+        case .classic: return .caption
+        }
+    }
 
     @ViewBuilder private var divider: some View {
         if settings.isDarkSkin {
@@ -562,6 +922,12 @@ struct LeaderboardView: View {
         if settings.isPrism { Prism.bg }
         else if settings.isKlein {
             KleinBackdrop()
+        } else if settings.isGameBoy {
+            GameBoyBackdrop()
+        } else if settings.isWalkman {
+            WalkmanBackdrop()
+        } else if settings.isPopArt {
+            PopArtBackdrop()
         } else if settings.isLED {
             ZStack { LED.bg; LEDDotMatrix(tint: LED.amber, pitch: 6, alpha: 0.04) }
         } else if settings.isHUD {
@@ -581,7 +947,10 @@ private struct ZopcLoginSheet: View {
     let primary: Color
     let muted: Color
     let faint: Color
-    let baseBackground: Color
+    let sheetBackground: Color
+    let inputBackground: Color
+    let lineColor: Color
+    let controlRadius: CGFloat
 
     @State private var useSpecialCode = false
     @State private var phone = ""
@@ -614,7 +983,7 @@ private struct ZopcLoginSheet: View {
                     .foregroundStyle(.red)
                     .padding(9)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.red.opacity(0.10), in: RoundedRectangle(cornerRadius: 4))
+                    .background(Color.red.opacity(0.10), in: RoundedRectangle(cornerRadius: controlRadius))
             }
 
             if !useSpecialCode {
@@ -631,8 +1000,8 @@ private struct ZopcLoginSheet: View {
                         }
                         .padding(.horizontal, 10)
                         .frame(height: 32)
-                        .background(baseBackground, in: RoundedRectangle(cornerRadius: Prism.controlRadius))
-                        .overlay(RoundedRectangle(cornerRadius: Prism.controlRadius).strokeBorder(Prism.line))
+                        .background(inputBackground, in: RoundedRectangle(cornerRadius: controlRadius))
+                        .overlay(RoundedRectangle(cornerRadius: controlRadius).strokeBorder(lineColor))
                     }
 
                     VStack(alignment: .leading, spacing: 5) {
@@ -645,13 +1014,13 @@ private struct ZopcLoginSheet: View {
                                 .foregroundStyle(primary)
                                 .padding(.horizontal, 10)
                                 .frame(height: 32)
-                                .background(baseBackground, in: RoundedRectangle(cornerRadius: Prism.controlRadius))
-                                .overlay(RoundedRectangle(cornerRadius: Prism.controlRadius).strokeBorder(Prism.line))
+                                .background(inputBackground, in: RoundedRectangle(cornerRadius: controlRadius))
+                                .overlay(RoundedRectangle(cornerRadius: controlRadius).strokeBorder(lineColor))
 
                             Button(countdown > 0 ? "\(countdown)s" : L10n.text("获取验证码")) {
                                 sendCode()
                             }
-                            .buttonStyle(PrismButtonStyle(prominent: false, accent: accent, size: 11))
+                            .modifier(PrismSecondaryAction())
                             .disabled(countdown > 0 || leaderboard.sendingOtp || phone.filter(\.isNumber).count < 11)
                         }
                     }
@@ -665,7 +1034,7 @@ private struct ZopcLoginSheet: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(PrismButtonStyle(prominent: true, accent: accent, size: 12))
+                    .modifier(PrismSecondaryAction(prominent: true))
                     .disabled(leaderboard.signingIn || phone.filter(\.isNumber).count < 11 || otpCode.trimmingCharacters(in: .whitespaces).count < 4)
 
                     VStack(alignment: .leading, spacing: 4) {
@@ -676,8 +1045,8 @@ private struct ZopcLoginSheet: View {
                     .foregroundStyle(faint)
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(baseBackground, in: RoundedRectangle(cornerRadius: Prism.controlRadius))
-                    .overlay(RoundedRectangle(cornerRadius: Prism.controlRadius).strokeBorder(Prism.line.opacity(0.6)))
+                    .background(inputBackground, in: RoundedRectangle(cornerRadius: controlRadius))
+                    .overlay(RoundedRectangle(cornerRadius: controlRadius).strokeBorder(lineColor.opacity(0.6)))
 
                     HStack {
                         Spacer()
@@ -701,8 +1070,8 @@ private struct ZopcLoginSheet: View {
                             .foregroundStyle(primary)
                             .padding(.horizontal, 10)
                             .frame(height: 32)
-                            .background(baseBackground, in: RoundedRectangle(cornerRadius: Prism.controlRadius))
-                            .overlay(RoundedRectangle(cornerRadius: Prism.controlRadius).strokeBorder(Prism.line))
+                            .background(inputBackground, in: RoundedRectangle(cornerRadius: controlRadius))
+                            .overlay(RoundedRectangle(cornerRadius: controlRadius).strokeBorder(lineColor))
                     }
 
                     Button {
@@ -714,7 +1083,7 @@ private struct ZopcLoginSheet: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(PrismButtonStyle(prominent: true, accent: accent, size: 12))
+                    .modifier(PrismSecondaryAction(prominent: true))
                     .disabled(leaderboard.signingIn || specialCode.trimmingCharacters(in: .whitespaces).isEmpty)
 
                     HStack {
@@ -733,7 +1102,7 @@ private struct ZopcLoginSheet: View {
         }
         .padding(20)
         .frame(width: 400)
-        .background(Prism.panel)
+        .background(sheetBackground)
         .onDisappear { timerTask?.cancel() }
     }
 
@@ -791,10 +1160,15 @@ private struct ZopcProfileEditorSheet: View {
     @EnvironmentObject private var leaderboard: LeaderboardStore
     @Environment(\.dismiss) private var dismiss
     let accent: Color
+    let memberAccent: Color
     let primary: Color
     let muted: Color
     let faint: Color
-    let baseBackground: Color
+    let sheetBackground: Color
+    let inputBackground: Color
+    let lineColor: Color
+    let controlRadius: CGFloat
+    let cardRadius: CGFloat
 
     @State private var nicknameDraft = ""
     @State private var statusMessage: String?
@@ -825,7 +1199,7 @@ private struct ZopcProfileEditorSheet: View {
                     .foregroundStyle(isError ? Color.red : accent)
                     .padding(9)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background((isError ? Color.red : accent).opacity(0.10), in: RoundedRectangle(cornerRadius: 4))
+                    .background((isError ? Color.red : accent).opacity(0.10), in: RoundedRectangle(cornerRadius: controlRadius))
             }
 
             // 当前预览 + 昵称编辑
@@ -837,7 +1211,8 @@ private struct ZopcProfileEditorSheet: View {
                     isMember: leaderboard.profile?.isMember ?? false,
                     masked: false,
                     size: 48,
-                    accent: accent
+                    accent: memberAccent,
+                    border: lineColor
                 )
                 VStack(alignment: .leading, spacing: 6) {
                     Text(L10n.text("昵称（1–24 字）"))
@@ -850,17 +1225,17 @@ private struct ZopcProfileEditorSheet: View {
                             .foregroundStyle(primary)
                             .padding(.horizontal, 10)
                             .frame(height: 30)
-                            .background(baseBackground, in: RoundedRectangle(cornerRadius: Prism.controlRadius))
-                            .overlay(RoundedRectangle(cornerRadius: Prism.controlRadius).strokeBorder(Prism.line))
+                            .background(inputBackground, in: RoundedRectangle(cornerRadius: controlRadius))
+                            .overlay(RoundedRectangle(cornerRadius: controlRadius).strokeBorder(lineColor))
 
                         Button(L10n.text("保存昵称")) { saveNickname() }
-                            .buttonStyle(PrismButtonStyle(prominent: true, accent: accent, size: 11))
+                            .modifier(PrismSecondaryAction(prominent: true))
                             .disabled(leaderboard.savingProfile || nicknameDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
             }
 
-            Divider().opacity(0.25)
+            Rectangle().fill(lineColor).frame(height: 1)
 
             // 16 款内置像素符号头像选择器
             VStack(alignment: .leading, spacing: 10) {
@@ -872,7 +1247,7 @@ private struct ZopcProfileEditorSheet: View {
                     Button { pickAndUploadImage() } label: {
                         Label(L10n.text("上传本地图片"), systemImage: "photo.badge.plus")
                     }
-                    .buttonStyle(PrismButtonStyle(prominent: false, accent: accent, size: 11))
+                    .modifier(PrismSecondaryAction())
                     .disabled(leaderboard.savingProfile)
                 }
 
@@ -888,7 +1263,7 @@ private struct ZopcProfileEditorSheet: View {
                                         .frame(width: 44, height: 44)
                                         .clipShape(Circle())
                                         .overlay(
-                                            Circle().strokeBorder(selected ? accent : Prism.line, lineWidth: selected ? 2 : 1)
+                                            Circle().strokeBorder(selected ? accent : lineColor, lineWidth: selected ? 2 : 1)
                                         )
                                     Text(spec.label)
                                         .font(.system(size: 11, weight: selected ? .semibold : .regular))
@@ -898,12 +1273,12 @@ private struct ZopcProfileEditorSheet: View {
                                 .padding(.vertical, 6)
                                 .frame(maxWidth: .infinity)
                                 .background(
-                                    RoundedRectangle(cornerRadius: Prism.radius)
-                                        .fill(selected ? accent.opacity(0.08) : baseBackground)
+                                    RoundedRectangle(cornerRadius: cardRadius)
+                                        .fill(selected ? accent.opacity(0.10) : inputBackground)
                                 )
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: Prism.radius)
-                                        .strokeBorder(selected ? accent.opacity(0.6) : Prism.line.opacity(0.6))
+                                    RoundedRectangle(cornerRadius: cardRadius)
+                                        .strokeBorder(selected ? accent.opacity(0.7) : lineColor.opacity(0.65))
                                 )
                             }
                             .buttonStyle(.plain)
@@ -923,12 +1298,12 @@ private struct ZopcProfileEditorSheet: View {
                 }
                 Spacer()
                 Button(L10n.text("完成")) { dismiss() }
-                    .buttonStyle(PrismButtonStyle(prominent: false, accent: accent, size: 11))
+                    .modifier(PrismSecondaryAction())
             }
         }
         .padding(20)
         .frame(width: 440)
-        .background(Prism.panel)
+        .background(sheetBackground)
         .onAppear {
             nicknameDraft = leaderboard.profile?.nickname ?? ""
         }
@@ -991,11 +1366,16 @@ private struct ZopcPrivacySheet: View {
     @EnvironmentObject private var leaderboard: LeaderboardStore
     @Environment(\.dismiss) private var dismiss
     let accent: Color
+    let memberAccent: Color
     let primary: Color
     let muted: Color
     let faint: Color
     let danger: Color
-    let baseBackground: Color
+    let sheetBackground: Color
+    let cardBackground: Color
+    let lineColor: Color
+    let controlRadius: CGFloat
+    let cardRadius: CGFloat
     let onRequestLeave: () -> Void
 
     var body: some View {
@@ -1025,8 +1405,8 @@ private struct ZopcPrivacySheet: View {
             }
             .toggleStyle(PrismSecondaryToggleStyle(isSwitch: true))
             .padding(12)
-            .background(Prism.panelHi, in: RoundedRectangle(cornerRadius: Prism.radius))
-            .overlay(RoundedRectangle(cornerRadius: Prism.radius).strokeBorder(Prism.line))
+            .background(cardBackground, in: RoundedRectangle(cornerRadius: cardRadius))
+            .overlay(RoundedRectangle(cornerRadius: cardRadius).strokeBorder(lineColor))
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(L10n.text("其他用户在榜单里看到的你："))
@@ -1040,7 +1420,8 @@ private struct ZopcPrivacySheet: View {
                         isMember: profile?.isMember ?? false,
                         masked: !isPublic,
                         size: 28,
-                        accent: accent
+                        accent: memberAccent,
+                        border: lineColor
                     )
                     VStack(alignment: .leading, spacing: 2) {
                         Text(isPublic ? (profile?.nickname ?? "") : RankingProfile.masked(profile?.nickname ?? ""))
@@ -1057,10 +1438,10 @@ private struct ZopcPrivacySheet: View {
                 }
             }
             .padding(12)
-            .background(baseBackground, in: RoundedRectangle(cornerRadius: Prism.controlRadius))
-            .overlay(RoundedRectangle(cornerRadius: Prism.controlRadius).strokeBorder(Prism.line))
+            .background(cardBackground, in: RoundedRectangle(cornerRadius: controlRadius))
+            .overlay(RoundedRectangle(cornerRadius: controlRadius).strokeBorder(lineColor))
 
-            Divider().opacity(0.25)
+            Rectangle().fill(lineColor).frame(height: 1)
 
             HStack {
                 Button(L10n.text("退出并删除榜单数据"), role: .destructive) {
@@ -1071,11 +1452,11 @@ private struct ZopcPrivacySheet: View {
                 .foregroundStyle(danger)
                 Spacer()
                 Button(L10n.text("完成")) { dismiss() }
-                    .buttonStyle(PrismButtonStyle(prominent: true, accent: accent, size: 11))
+                    .modifier(PrismSecondaryAction(prominent: true))
             }
         }
         .padding(20)
         .frame(width: 400)
-        .background(Prism.panel)
+        .background(sheetBackground)
     }
 }

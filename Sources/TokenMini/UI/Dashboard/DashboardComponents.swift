@@ -19,6 +19,9 @@ struct GlassCard<Content: View>: View {
     var body: some View {
         if settings.isPrism { inner.modifier(PrismSurface()) }
         else if settings.isKlein { inner.modifier(KleinGlassSurface()) }
+        else if settings.isGameBoy { inner.modifier(GameBoyPixelSurface(fill: GameBoy.lcdLightest.opacity(0.92))) }
+        else if settings.isWalkman { inner.modifier(WalkmanShellSurface()) }
+        else if settings.isPopArt { inner.modifier(PopArtPosterSurface(fill: PopArt.cardWhite)) }
         else if settings.isLED { ledBody }
         else if settings.isHUD { hudBody }
         else { classicBody }
@@ -319,6 +322,9 @@ enum SeriesColor {
         case .hud: return hudPalette
         case .prism: return Prism.series
         case .klein: return Klein.series
+        case .gameboy: return GameBoy.series
+        case .walkman: return Walkman.series
+        case .popart: return PopArt.series
         case .classic: return classicPalette
         }
     }

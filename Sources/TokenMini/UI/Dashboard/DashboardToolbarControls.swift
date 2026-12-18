@@ -16,11 +16,31 @@ struct DashboardToolbarLabel: View {
                 .accessibilityHidden(true)
             Text(title).font(.system(size: 12, weight: .medium))
         }
-        .foregroundStyle(selected ? (settings.isKlein ? Klein.text : (settings.isDarkSkin ? Color.black : Color.white))
-                         : (settings.isPrism ? Prism.silver : (settings.isKlein ? Klein.text : (settings.isDarkSkin ? Color.white : Color.primary))))
+        .foregroundStyle(labelForeground)
         .lineLimit(1)
         .fixedSize()
         .contentShape(Rectangle())
+    }
+
+    private var labelForeground: Color {
+        if selected {
+            switch settings.theme {
+            case .klein: return Klein.text
+            case .gameboy: return GameBoy.lcdLightest
+            case .popart: return PopArt.cardWhite
+            case .prism, .walkman, .hud, .led: return .black
+            case .classic: return .white
+            }
+        }
+        switch settings.theme {
+        case .prism: return Prism.silver
+        case .klein: return Klein.text
+        case .gameboy: return GameBoy.lcdInk
+        case .walkman: return Walkman.chrome
+        case .popart: return PopArt.ink
+        case .hud, .led: return .white
+        case .classic: return .primary
+        }
     }
 }
 
@@ -38,19 +58,32 @@ struct DashboardToolbarChrome: ViewModifier {
         if selected { return settings.isKlein ? Klein.kleinBright : themeAccent() }
         if settings.isPrism { return hovering ? Prism.panelHi : Prism.panel }
         if settings.isKlein { return hovering ? Klein.glassFillHi : Klein.glassFill }
+        if settings.isGameBoy { return hovering ? GameBoy.lcdLight : GameBoy.lcdLightest }
+        if settings.isWalkman { return hovering ? Walkman.panel : Walkman.shell }
+        if settings.isPopArt { return hovering ? PopArt.yellow : PopArt.cardWhite }
         return Color.primary.opacity(hovering ? 0.10 : 0.04)
     }
 
     func body(content: Content) -> some View {
-        let radius: CGFloat = settings.isKlein ? Klein.controlRadius : 5
+        let radius: CGFloat = settings.isGameBoy ? 0 : (settings.isKlein ? Klein.controlRadius : (settings.isPopArt ? 7 : 5))
+        let strokeColor: Color = {
+            if settings.isGameBoy { return GameBoy.lcdInk }
+            if settings.isPopArt { return PopArt.ink }
+            if selected { return settings.isKlein ? Klein.iceLight.opacity(0.6) : themeAccent() }
+            if settings.isPrism { return Prism.line }
+            if settings.isKlein { return Klein.line }
+            if settings.isWalkman { return Walkman.line }
+            return Color.primary.opacity(0.2)
+        }()
+        let lineW: CGFloat = (settings.isGameBoy || settings.isPopArt) ? 1.8 : 1
         content
-            .font(.system(size: 12, weight: .medium))
+            .font(.system(size: 12, weight: settings.isPopArt ? .heavy : .medium))
             .padding(.horizontal, 12)
             .frame(height: 30)
             .contentShape(Rectangle())
             .background(fill, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(selected ? (settings.isKlein ? Klein.iceLight.opacity(0.6) : themeAccent()) : (settings.isPrism ? Prism.line : (settings.isKlein ? Klein.line : Color.primary.opacity(0.2))), lineWidth: 1))
+                .strokeBorder(strokeColor, lineWidth: lineW))
             .overlay {
                 if settings.isDarkSkin {
                     SweepBorder(shape: RoundedRectangle(cornerRadius: 5),

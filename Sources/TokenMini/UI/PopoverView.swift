@@ -17,6 +17,9 @@ struct PopoverView: View {
                 switch settings.theme {
                 case .prism: PrismPopoverView()
                 case .klein: KleinPopoverView()
+                case .gameboy: GameBoyPopoverView()
+                case .walkman: WalkmanPopoverView()
+                case .popart: PopArtPopoverView()
                 case .hud: HUDPopoverView()
                 case .led: LEDPopoverView()
                 case .classic: ClassicPopoverView()
@@ -30,7 +33,7 @@ struct PopoverView: View {
                 }
             }
         }
-        .environment(\.colorScheme, settings.isDarkSkin ? .dark : systemScheme)
+        .environment(\.colorScheme, settings.forcedColorScheme ?? systemScheme)
         .background(HUDWindowShaper(active: settings.theme == .hud))
         .transaction { if reduceMotion { $0.animation = nil; $0.disablesAnimations = true } }
     }
@@ -167,6 +170,10 @@ struct HUDPopoverView: View {
             }
             .id(tab)
             .transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : 5)))
+
+            hudRankingEntryCard
+                .padding(.horizontal, 12)
+                .padding(.bottom, 10)
         }
     }
 
@@ -208,26 +215,38 @@ struct HUDPopoverView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Button {
                 NSWorkspace.shared.open(
                     URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "gauge").font(.system(size: 9))
-                    Text(L10n.text("活动监视器")).font(HUD.mono(9))
+                    Text(L10n.text("活动监视器")).font(HUD.mono(9)).lineLimit(1)
                 }
                 .foregroundStyle(HUD.dim)
             }
             .buttonStyle(.plain)
 
-            Spacer()
+            Button {
+                AppWindowRouter.open("leaderboard")
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "trophy").font(.system(size: 9))
+                    Text(L10n.text("排行")).font(HUD.mono(9, .semibold)).lineLimit(1)
+                }
+                .foregroundStyle(HUD.cyan)
+            }
+            .buttonStyle(.plain)
+
+            Spacer(minLength: 4)
 
             if let t = usage.lastScan {
-                Text(L10n.text("更新于 \(t.formatted(date: .omitted, time: .shortened))"))
+                Text(t.formatted(date: .omitted, time: .shortened))
                     .font(HUD.mono(8))
                     .kerning(0.6)
                     .foregroundStyle(HUD.faint)
+                    .lineLimit(1)
             }
 
             Button {
@@ -235,7 +254,7 @@ struct HUDPopoverView: View {
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "power").font(.system(size: 9))
-                    Text(L10n.text("退出")).font(HUD.mono(9))
+                    Text(L10n.text("退出")).font(HUD.mono(9)).lineLimit(1)
                 }
                 .foregroundStyle(HUD.dim)
             }

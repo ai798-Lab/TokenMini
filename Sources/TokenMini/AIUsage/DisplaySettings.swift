@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Combine
+import SwiftUI
 
 /// Token 计量单位模式
 enum TokenUnitMode: String, CaseIterable, Identifiable {
@@ -30,6 +31,9 @@ enum CurrencyMode: String, CaseIterable, Identifiable {
 enum AppTheme: String, CaseIterable, Identifiable {
     case prism
     case klein
+    case gameboy
+    case walkman
+    case popart
     case classic
     case hud
     case led
@@ -38,6 +42,9 @@ enum AppTheme: String, CaseIterable, Identifiable {
         switch self {
         case .prism: return L10n.text("Prism 光核 · 官网同款")
         case .klein: return L10n.text("克莱因 · 极光玻璃")
+        case .gameboy: return L10n.text("掌机点阵 · Game Boy")
+        case .walkman: return L10n.text("透明随身听 · Walkman")
+        case .popart: return L10n.text("波普嬉皮 · Pop Art")
         case .classic: return L10n.text("经典")
         case .hud: return L10n.text("HUD 科幻")
         case .led: return L10n.text("LED 仪表")
@@ -87,11 +94,20 @@ final class DisplaySettings: ObservableObject {
     /// 便捷判断(视图分支用)
     var isPrism: Bool { theme == .prism }
     var isKlein: Bool { theme == .klein }
+    var isGameBoy: Bool { theme == .gameboy }
+    var isWalkman: Bool { theme == .walkman }
+    var isPopArt: Bool { theme == .popart }
     /// Prism 复用 HUD 数据视图，材质和排版由独立皮肤组件提供。
     var isHUD: Bool { theme == .hud || theme == .prism }
     var isLED: Bool { theme == .led }
-    /// 深色系主题(Prism/Klein/HUD/LED):需要强制暗色 + 自绘滚动条
-    var isDarkSkin: Bool { theme != .classic }
+    /// 深色系主题(Prism/Klein/Walkman/HUD/LED):需要强制暗色 + 自绘滚动条
+    var isDarkSkin: Bool { theme != .classic && theme != .gameboy && theme != .popart }
+    /// 强制外观模式:深色主题锁 .dark，浅色特化主题(Game Boy / Pop Art)锁 .light，经典跟随系统
+    var forcedColorScheme: ColorScheme? {
+        if isDarkSkin { return .dark }
+        if isGameBoy || isPopArt { return .light }
+        return nil
+    }
 
     private let d = UserDefaults.standard
     private let kUnit = "macpulse.tokenUnit"

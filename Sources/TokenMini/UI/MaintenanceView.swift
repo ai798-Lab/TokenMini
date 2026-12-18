@@ -29,10 +29,13 @@ struct MaintenanceView: View {
         .background {
             if settings.isPrism { Prism.bg }
             else if settings.isKlein { KleinBackdrop() }
+            else if settings.isGameBoy { GameBoyBackdrop() }
+            else if settings.isWalkman { WalkmanBackdrop() }
+            else if settings.isPopArt { PopArtBackdrop() }
             else { Color(nsColor: .windowBackgroundColor) }
         }
-        .preferredColorScheme(settings.isDarkSkin ? .dark : nil)
-        .tint(settings.isPrism ? Prism.mint : (settings.isKlein ? Klein.ice : .accentColor))
+        .preferredColorScheme(settings.forcedColorScheme)
+        .tint(themeAccent())
         .frame(minWidth: 600, minHeight: 500)
         .onAppear { if !cleanup.hasScanned { cleanup.scan() }; system.refresh() }
         .alert(L10n.text("永久删除所选文件？"), isPresented: Binding(

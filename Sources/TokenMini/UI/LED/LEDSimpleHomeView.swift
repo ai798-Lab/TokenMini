@@ -57,6 +57,24 @@ struct LEDSimpleHomeView: View {
     }
 
     private var rankingEntryCard: some View {
+        LEDRankingEntryCard()
+    }
+
+    private func spendCell(_ title: String, _ value: String) -> some View {
+        VStack(spacing: 4) {
+            Text(title).font(LED.display(9, .medium)).foregroundStyle(LED.dim)
+            SevenSegmentText(text: value, height: 22, color: LED.amber)
+                .frame(height: 22)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// LED 主题「消耗排行」入口卡（简单模式首页与专业模式底部共用）
+struct LEDRankingEntryCard: View {
+    @EnvironmentObject var leaderboard: LeaderboardStore
+
+    var body: some View {
         Button {
             AppWindowRouter.open("leaderboard")
         } label: {
@@ -86,15 +104,6 @@ struct LEDSimpleHomeView: View {
             }
         }
         .buttonStyle(PressableButtonStyle())
-    }
-
-    private func spendCell(_ title: String, _ value: String) -> some View {
-        VStack(spacing: 4) {
-            Text(title).font(LED.display(9, .medium)).foregroundStyle(LED.dim)
-            SevenSegmentText(text: value, height: 22, color: LED.amber)
-                .frame(height: 22)
-        }
-        .frame(maxWidth: .infinity)
     }
 }
 

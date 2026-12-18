@@ -99,7 +99,20 @@ struct ClassicAIPanelView: View {
     }
 
     private var trendChart: some View {
-        CompactUsageHistoryView(accent: .blue)
+        CompactUsageHistoryView(accent: chartAccent)
+    }
+
+    private var chartAccent: Color {
+        switch settings.theme {
+        case .gameboy: return GameBoy.lcdInk
+        case .walkman: return Walkman.orange
+        case .popart: return PopArt.vermilion
+        case .klein: return Klein.ice
+        case .prism: return Prism.mint
+        case .hud: return HUD.cyan
+        case .led: return LED.amber
+        case .classic: return .blue
+        }
     }
 
     // MARK: 按模型

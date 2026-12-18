@@ -108,6 +108,15 @@ struct TokenActivityView: View {
     }
 
     private func tint(_ level: Int) -> Color {
+        if settings.isGameBoy {
+            switch level {
+            case 0: return GameBoy.lcdLight.opacity(0.65)
+            case 1: return GameBoy.lcdMid.opacity(0.55)
+            case 2: return GameBoy.lcdMid
+            case 3: return GameBoy.lcdDark
+            default: return GameBoy.lcdInk
+            }
+        }
         if level == 0 { return settings.historySecondary.opacity(0.18) }
         return accent.opacity([0, 0.34, 0.53, 0.75, 1][level])
     }
@@ -119,7 +128,7 @@ struct TokenActivityView: View {
                     guard let cell = entry else { continue }
                     let rect = CGRect(x: CGFloat(i / grid.rows) * pitch, y: CGFloat(i % grid.rows) * pitch,
                                       width: pitch - gap, height: pitch - gap)
-                    let path = Path(roundedRect: rect.insetBy(dx: 0.4, dy: 0.4), cornerRadius: min(2.4, pitch / 5))
+                    let path = Path(roundedRect: rect.insetBy(dx: 0.4, dy: 0.4), cornerRadius: settings.isGameBoy ? 0 : min(2.4, pitch / 5))
                     if cell.future {
                         context.stroke(path, with: .color(settings.historySecondary.opacity(0.40)), lineWidth: 0.7)
                     } else {

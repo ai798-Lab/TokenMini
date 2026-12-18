@@ -7,6 +7,9 @@ extension DisplaySettings {
         switch theme {
         case .prism: Prism.silver
         case .klein: Klein.text
+        case .gameboy: GameBoy.lcdInk
+        case .walkman: Walkman.chrome
+        case .popart: PopArt.ink
         case .hud: HUD.text
         case .led: LED.text
         case .classic: .primary
@@ -17,6 +20,9 @@ extension DisplaySettings {
         switch theme {
         case .prism: Prism.secondary
         case .klein: Klein.secondary
+        case .gameboy: GameBoy.lcdDark
+        case .walkman: Walkman.secondary
+        case .popart: PopArt.muted
         case .hud: HUD.dim
         case .led: LED.dim
         case .classic: .secondary
@@ -240,15 +246,10 @@ struct UsagePlotOverlay: View {
                         }
                         .monospacedDigit().foregroundStyle(settings.historyInk)
                         .padding(.horizontal, 7).padding(.vertical, 4)
-                        .background(
-                            settings.isKlein
-                                ? AnyShapeStyle(Color(red: 9/255, green: 24/255, blue: 76/255).opacity(0.92))
-                                : (settings.isDarkSkin ? AnyShapeStyle(Color(white: 0.13)) : AnyShapeStyle(.regularMaterial)),
-                            in: RoundedRectangle(cornerRadius: settings.isKlein ? 8 : 5)
-                        )
+                        .background(tooltipFill, in: RoundedRectangle(cornerRadius: tooltipRadius))
                         .overlay {
-                            RoundedRectangle(cornerRadius: settings.isKlein ? 8 : 5)
-                                .strokeBorder(settings.isKlein ? Color.white.opacity(0.26) : accent.opacity(0.55))
+                            RoundedRectangle(cornerRadius: tooltipRadius)
+                                .strokeBorder(tooltipStroke, lineWidth: settings.isGameBoy || settings.isPopArt ? 1.5 : 1)
                         }
                         .frame(width: max(1, (x > frame.width / 2 ? x : frame.width - x) - 7),
                                alignment: x > frame.width / 2 ? .trailing : .leading)
@@ -258,6 +259,34 @@ struct UsagePlotOverlay: View {
                 .frame(width: frame.width, height: frame.height)
                 .position(x: frame.midX, y: frame.midY)
             }
+        }
+    }
+
+    private var tooltipRadius: CGFloat {
+        switch settings.theme {
+        case .gameboy: return 0
+        case .klein: return 8
+        default: return 5
+        }
+    }
+
+    private var tooltipFill: AnyShapeStyle {
+        switch settings.theme {
+        case .klein: return AnyShapeStyle(Color(red: 9/255, green: 24/255, blue: 76/255).opacity(0.92))
+        case .gameboy: return AnyShapeStyle(GameBoy.lcdLightest)
+        case .walkman: return AnyShapeStyle(Walkman.shell.opacity(0.96))
+        case .popart: return AnyShapeStyle(PopArt.yellow)
+        case .prism, .hud, .led: return AnyShapeStyle(Color(white: 0.13))
+        case .classic: return AnyShapeStyle(.regularMaterial)
+        }
+    }
+
+    private var tooltipStroke: Color {
+        switch settings.theme {
+        case .gameboy: return GameBoy.lcdInk
+        case .popart: return PopArt.ink
+        case .klein: return Color.white.opacity(0.26)
+        default: return accent.opacity(0.55)
         }
     }
 }
@@ -325,8 +354,12 @@ struct DailyCostPlot: View {
         let ticks = stride(from: 0, to: domain.count, by: step).map { domain[$0] }
         Chart(points) { point in
             BarMark(x: .value(L10n.text("日期"), point.label), y: .value(L10n.text("等价成本"), point.costUSD), width: .ratio(0.62))
-                .foregroundStyle(LinearGradient(colors: [accent, accent.opacity(0.3)], startPoint: .top, endPoint: .bottom))
-                .cornerRadius(2)
+                .foregroundStyle(
+                    settings.isGameBoy
+                        ? LinearGradient(colors: [GameBoy.lcdInk, GameBoy.lcdDark], startPoint: .top, endPoint: .bottom)
+                        : LinearGradient(colors: [accent, accent.opacity(0.3)], startPoint: .top, endPoint: .bottom)
+                )
+                .cornerRadius(settings.isGameBoy ? 0 : 2)
                 .accessibilityLabel(HistoryText.title(point))
                 .accessibilityValue(HistoryText.exactTokens(point.totals) + " · " + HistoryText.cost(point.totals, settings))
             if point.costUSD == 0 && point.totals.records > 0 {

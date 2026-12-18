@@ -10,6 +10,9 @@ func themeAccent() -> Color {
     let s = DisplaySettings.shared
     if s.isPrism { return Prism.mint }
     if s.isKlein { return Klein.ice }
+    if s.isGameBoy { return GameBoy.lcdInk }
+    if s.isWalkman { return Walkman.orange }
+    if s.isPopArt { return PopArt.magenta }
     if s.isLED { return LED.amber }
     if s.isHUD { return HUD.cyan }
     return .accentColor
@@ -37,7 +40,89 @@ struct ThemedSegmented<T: Hashable>: View {
     private var tint: Color { accent ?? themeAccent() }
 
     var body: some View {
-        if settings.isPrism { prism } else if settings.isKlein { kleinStyle } else if settings.isDarkSkin { skinned } else { native }
+        if settings.isPrism { prism }
+        else if settings.isKlein { kleinStyle }
+        else if settings.isGameBoy { gameBoyStyle }
+        else if settings.isWalkman { walkmanStyle }
+        else if settings.isPopArt { popArtStyle }
+        else if settings.isDarkSkin { skinned }
+        else { native }
+    }
+
+    private var gameBoyStyle: some View {
+        HStack(spacing: 3) {
+            ForEach(items, id: \.value) { item in
+                let selected = selection == item.value
+                Button { selection = item.value } label: {
+                    Text(L10n.lookup(item.label))
+                        .font(GameBoy.pixelFont(max(size, 10), .bold))
+                        .foregroundStyle(selected ? GameBoy.lcdLightest : GameBoy.lcdInk)
+                        .lineLimit(1)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .frame(maxWidth: fillsWidth ? .infinity : nil)
+                        .background(selected ? GameBoy.lcdInk : GameBoy.lcdLightest)
+                        .overlay(Rectangle().strokeBorder(GameBoy.lcdInk, lineWidth: 1.5))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .fixedSize(horizontal: !fillsWidth, vertical: true)
+    }
+
+    private var walkmanStyle: some View {
+        HStack(spacing: 3) {
+            ForEach(items, id: \.value) { item in
+                let selected = selection == item.value
+                Button { selection = item.value } label: {
+                    Text(L10n.lookup(item.label))
+                        .font(.system(size: max(size, 10), weight: selected ? .bold : .medium, design: .monospaced))
+                        .foregroundStyle(selected ? .black : Walkman.secondary)
+                        .lineLimit(1)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .frame(maxWidth: fillsWidth ? .infinity : nil)
+                        .background(
+                            selected
+                                ? AnyShapeStyle(LinearGradient(colors: [Walkman.orangeSoft, Walkman.orange], startPoint: .top, endPoint: .bottom))
+                                : AnyShapeStyle(Color.clear),
+                            in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Walkman.line, lineWidth: 1))
+        .fixedSize(horizontal: !fillsWidth, vertical: true)
+    }
+
+    private var popArtStyle: some View {
+        HStack(spacing: 4) {
+            ForEach(items, id: \.value) { item in
+                let selected = selection == item.value
+                Button { selection = item.value } label: {
+                    Text(L10n.lookup(item.label))
+                        .font(.system(size: max(size, 10.5), weight: .heavy, design: .rounded))
+                        .foregroundStyle(selected ? PopArt.cardWhite : PopArt.ink)
+                        .lineLimit(1)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .frame(maxWidth: fillsWidth ? .infinity : nil)
+                        .background(selected ? PopArt.magenta : PopArt.cardWhite, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(PopArt.ink, lineWidth: 1.6))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .fixedSize(horizontal: !fillsWidth, vertical: true)
     }
 
     private var kleinStyle: some View {
