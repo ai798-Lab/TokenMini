@@ -19,8 +19,8 @@
   </p>
 
   <p>
-    <a href="https://download.tokenmini.cc/releases/v0.18.1/TokenMini-0.18.1.dmg"><strong>Download for macOS</strong></a>
-    · <a href="https://download.tokenmini.cc/releases/v0.18.1/TokenMini_0.18.1_x64-setup.exe"><strong>Download for Windows</strong></a>
+    <a href="https://download.tokenmini.cc/releases/v0.18.2/TokenMini-0.18.2.dmg"><strong>Download for macOS</strong></a>
+    · <a href="https://download.tokenmini.cc/releases/v0.18.2/TokenMini_0.18.2_x64-setup.exe"><strong>Download for Windows</strong></a>
     · <a href="#download-and-requirements">Verify downloads</a>
     · <a href="https://tokenmini.cc">Website</a>
     · <a href="#gallery">Gallery</a>
@@ -31,7 +31,11 @@
 ![TokenMini brand](website/public/brand/hero.png)
 
 > [!IMPORTANT]
-> **[TokenMini 0.18.1 (Build 34)](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.1)** is now available for macOS and Windows x64. The new Windows installer supports English and Simplified Chinese. On macOS, sensor and battery readings now stay on one line even when the System panel is narrow.
+> **[TokenMini 0.18.2 (Build 35)](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.2)** adds three macOS themes and brings update reminders to Windows.
+>
+> - **macOS** · Game Boy, Walkman and Pop Art join the theme picker. Leaderboards, switches and dialogs now match all eight themes. Classic, HUD and LED also offer a leaderboard shortcut in professional mode.
+> - **Windows** · Rankings open on the daily view. TokenMini now syncs earlier days in the current month and week, including weeks that span two months, so weekly and monthly totals include those days.
+> - **Both platforms** · Your leaderboard entry now reflects changes to your nickname or avatar immediately.
 
 ## Why TokenMini
 
@@ -95,7 +99,7 @@ All app screenshots above were captured from the built macOS app with privacy mo
 <summary><strong>Experience and optional tools</strong></summary>
 
 - Simple and professional information modes.
-- Themes include Classic, HUD, LED and Klein Aurora Glass.
+- Choose from eight macOS themes including Game Boy · 8-Bit LCD, Walkman · Clear Deck and Pop Art · Hippie Print.
 - Local Skills discovery, installation, copying, and recoverable uninstall-to-Trash behavior.
 - Optional quota-reset and wellbeing moments, each rate-limited and controlled by a master switch.
 - Optional community ranking; local monitoring works without signing in.
@@ -106,13 +110,15 @@ All app screenshots above were captured from the built macOS app with privacy mo
 
 | Platform | Installer | SHA-256 | Signing |
 | --- | --- | --- | --- |
-| macOS 14+ · Apple Silicon | [Download DMG](https://download.tokenmini.cc/releases/v0.18.1/TokenMini-0.18.1.dmg) | [DMG checksum](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.1/TokenMini-0.18.1.dmg.sha256) | Developer ID signed and Apple notarized |
-| Windows x64 | [Download EXE](https://download.tokenmini.cc/releases/v0.18.1/TokenMini_0.18.1_x64-setup.exe) | [EXE checksum](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.1/TokenMini_0.18.1_x64-setup.exe.sha256) | Unsigned |
+| macOS 14+ · Apple Silicon | [Download DMG](https://download.tokenmini.cc/releases/v0.18.2/TokenMini-0.18.2.dmg) | [DMG checksum](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.2/TokenMini-0.18.2.dmg.sha256) | Developer ID signed and Apple notarized |
+| Windows x64 | [Download EXE](https://download.tokenmini.cc/releases/v0.18.2/TokenMini_0.18.2_x64-setup.exe) | [EXE checksum](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.2/TokenMini_0.18.2_x64-setup.exe.sha256) | Unsigned |
 
-Download from the links above or [GitHub Releases](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.1). In your downloads folder, run the command for your platform. Compare the SHA-256 value with the matching checksum above, ignoring letter case. If they differ, do not open the file.
+Download from the links above or [GitHub Releases](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.2). In your downloads folder, run the command for your platform. Compare the SHA-256 value with the matching checksum above, ignoring letter case. If they differ, do not open the file.
 
-- **macOS** · Run `shasum -a 256 TokenMini-0.18.1.dmg` in Terminal. Open the verified DMG, drag `TokenMini.app` into `/Applications` and launch it. Sparkle checks for signed updates.
-- **Windows** · Run `Get-FileHash .\TokenMini_0.18.1_x64-setup.exe -Algorithm SHA256` in PowerShell. Run the verified EXE and choose English or Simplified Chinese for setup. Download new versions manually.
+- **macOS** · Run `shasum -a 256 TokenMini-0.18.2.dmg` in Terminal. Open the verified DMG, drag `TokenMini.app` into `/Applications` and launch it. Sparkle checks for signed updates.
+- **Windows** · Run `Get-FileHash .\TokenMini_0.18.2_x64-setup.exe -Algorithm SHA256` in PowerShell. Run the verified EXE and choose English or Simplified Chinese for setup. If you use TokenMini 0.18.1 on Windows, download and run the 0.18.2 installer to upgrade.
+
+Starting with 0.18.2, TokenMini for Windows checks for updates at startup and every six hours. You can also right-click the tray icon and select “检查更新” (Check for updates). When a new version is available, choose “立即更新” (Update now) in the popover, dashboard or leaderboard to open the download in your browser. Verify and run the installer to finish upgrading.
 
 > [!NOTE]
 > The Windows installer is unsigned. If SmartScreen appears, choose **More info → Run anyway** only if the option is available, you downloaded from an official source and the SHA-256 matches.
@@ -121,9 +127,9 @@ Download from the links above or [GitHub Releases](https://github.com/ai798-Lab/
 
 Both apps process local usage records on your device. You can monitor usage and browse the public ZOPC leaderboards without signing in. Viewing rankings contacts `api.ai798lab.com`.
 
-When you sign in to ZOPC through TokenMini, you automatically join the leaderboards. Your nickname, avatar and ID are public by default. If you mask your profile, TokenMini still shares your daily totals. Leave the leaderboards to stop syncing. Each summary includes the date, token total, estimated cost, app version and pricing version. The macOS app syncs automatically. The Windows app sends today’s totals when you sign in or select “立即同步” (Sync now). Conversations, prompts and project paths stay local.
+When you sign in to ZOPC through TokenMini, you automatically join the leaderboards. Your nickname, avatar and ID are public by default. If you mask your profile, TokenMini still shares your daily totals. Leave the leaderboards to stop syncing. Each summary includes the date, token total, estimated cost, app version and pricing version. Both apps sync daily totals for the current month and week, including weeks that span two months. While you participate in the rankings, the Windows app checks for new or changed totals every 15 minutes. Conversations, prompts and project paths stay local.
 
-The macOS app checks for signed price lists and software updates. Optional network features include provider quota queries, manual TRAE Work sync and Skill installation. Product analytics on macOS requires consent and a configured service. The Windows app uses a built-in price list. See the [Privacy Notice](PRIVACY.md) and [Security Policy](SECURITY.md).
+The macOS app checks for signed price lists and software updates. Optional network features include provider quota queries, manual TRAE Work sync and Skill installation. Product analytics on macOS requires consent and a configured service. The Windows app uses a built-in price list and reads the release manifest from `tokenmini.cc/release.json` to check for updates. See the [Privacy Notice](PRIVACY.md) and [Security Policy](SECURITY.md).
 
 ## Build from source
 
@@ -133,7 +139,7 @@ On macOS, use the project scripts to build a runnable app bundle.
 
 ```bash
 ./scripts/test.sh
-./scripts/build.sh 0.18.1 34
+./scripts/build.sh 0.18.2 35
 open dist/TokenMini.app
 ```
 

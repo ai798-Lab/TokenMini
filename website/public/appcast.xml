@@ -4,33 +4,41 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>TokenMini</title>
         <item>
-            <title>0.18.1</title>
-            <pubDate>Thu, 17 Dec 2026 16:55:39 +0800</pubDate>
+            <title>0.18.2</title>
+            <pubDate>Sat, 19 Dec 2026 11:53:30 +0800</pubDate>
             <link>https://tokenmini.cc</link>
-            <sparkle:version>34</sparkle:version>
-            <sparkle:shortVersionString>0.18.1</sparkle:shortVersionString>
+            <sparkle:version>35</sparkle:version>
+            <sparkle:shortVersionString>0.18.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[# TokenMini 0.18.1
+            <description sparkle:format="markdown"><![CDATA[# TokenMini 0.18.2
 
-- TokenMini 正式结束公开测试。macOS 和 Windows 客户端的顶栏均已移除测试标识。
-- 修复 macOS 系统页在窄窗口下把传感器读数和电池数值拆成两行的问题。切换主题后，数字也能保持完整。
-- 新增 Windows x64 安装包。下载 .exe 后运行安装程序，可选择简体中文或英文。Windows 版为首次公开发行，功能与 macOS 版有所不同。
+macOS 14 及以上（Apple Silicon）· Build 35 · Windows x64
 
-macOS 14 及以上 · Apple Silicon · Build 34 · Windows x64 · 0.18.1
+- **三套新皮肤**。macOS 新增掌机点阵（Game Boy 风格的 8 位橄榄绿液晶屏）、透明随身听（Walkman 透壳电路与磁带机）和波普嬉皮（1968 年丝网版画风格）。
+- **八套主题全面适配**。macOS 排行榜、开关，以及登录、编辑资料和隐私弹窗都会跟随主题变化。经典、HUD 和 LED 的专业模式也能直接打开排行榜。
+- **Windows 周榜和月榜更准确**。加入排行后，应用会补传当月 1 日以来的每日用量汇总。若本周跨月，也会补齐上月属于本周的日期。应用运行时每 15 分钟在后台同步一次，排行榜默认打开日榜。
+- **Windows 新增更新提醒**。启动时及此后每 6 小时检查一次新版，也可右键托盘图标选择「检查更新」。发现新版时，浮窗、中控台和排行榜顶部都会显示提醒。点击即可下载安装包，运行后覆盖升级。
+- **修改资料后立即刷新**。macOS 与 Windows 上更改昵称或头像后，排行榜中自己的那一行会立即显示新资料。
+
+Windows 0.18.1 用户请先手动下载并运行本次的 .exe 安装包。更新提醒从 0.18.2 开始提供。
 
 ## English
 
-- TokenMini is now a stable release. Public testing has ended, and both apps display the product name without a badge.
-- Sensor and battery readings now stay on one line in the macOS System panel, even at narrow widths and across themes.
-- Added a Windows x64 installer. Run the .exe and choose English or Simplified Chinese. This first Windows release has a smaller feature set than the macOS app.
+macOS 14 or later (Apple Silicon) · Build 35 · Windows x64
 
-macOS 14 or later · Apple Silicon · Build 34 · Windows x64 · 0.18.1
+- **Three new macOS themes.** Game Boy brings an olive-green 8-bit LCD, Walkman reveals the circuitry and cassette deck through a transparent shell, and Pop Art draws on 1968 screen prints.
+- **All eight macOS themes now cover the leaderboard.** Switches and dialogs for signing in, editing your profile and managing privacy also follow your theme. Open the leaderboard directly from Pro mode in Classic, HUD and LED.
+- **More accurate weekly and monthly rankings on Windows.** After you join, TokenMini backfills daily totals from the first of the month and includes any days of the current week that fall in the previous month. It syncs every 15 minutes while running and opens the daily rankings by default.
+- **Windows update notifications.** TokenMini checks at startup and every six hours. You can also right-click the tray icon and select Check for Updates. When a release is available, download the installer from the top of the popover, dashboard or leaderboard, then run it to upgrade in place.
+- **Immediate profile updates.** Your own leaderboard row now reflects nickname and avatar changes immediately on both macOS and Windows.
+
+Windows 0.18.1 users need to download and run this release’s .exe manually. Update notifications start with 0.18.2.
 ]]></description>
-            <enclosure url="https://download.tokenmini.cc/releases/v0.18.1/TokenMini-0.18.1.dmg" length="8301275" type="application/octet-stream" sparkle:edSignature="YjgisF8vL3k6LNSK1Ab4Q/hRuUWmGWcKk3o3ICcRwim2GVpStjFCmARCGnCR/VmO4dFQUdtbIBcpF3MUelPBDQ=="></enclosure>
+            <enclosure url="https://download.tokenmini.cc/releases/v0.18.2/TokenMini-0.18.2.dmg" length="9272377" type="application/octet-stream" sparkle:edSignature="xP11b2pPCyMiYlM3kIQNvPKWZouLLjTpOwuoOpY3VwElmN7IbloJOLqBmrcGjjVP1bSCo77HyME5aoHPCKynAg=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: Dvz+1gUZZ+8cLBipYbS39yQzqnFOEO4M0FOf1KdeG+8TuPWXk834LoUIhaZdxmlbv1PMnbDB+Mwv4E/UrbaIBA==
-length: 2231
+edSignature: fQrRPzsaJblMs9Tb6wxLoC7vA8DgqSL6dtKNtIQl0eDwkKfhf4JPX9T6y5hUyGrX6yqVvlIuYjIf/sYbjrW3Cg==
+length: 3839
 -->

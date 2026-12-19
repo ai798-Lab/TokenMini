@@ -70,7 +70,7 @@ export default function Home({ initialPlatform }: { initialPlatform: Platform })
     </section>
 
     <div className="signal-ribbon" aria-label={t("每一枚 Token，都看得见")}><div className="signal-track" aria-hidden="true">{Array.from({length: 4}, (_, i) => <span key={i}>EVERY TOKEN. IN VIEW. <ArrowUpRight /> KNOW YOUR LIMITS. <ArrowUpRight /></span>)}</div></div>
-    <div className="compatibility shell"><p>macOS 14+ (Apple Silicon) <span>·</span> Windows x64 <span>·</span> {t("MIT 开源")}</p><p>{t("用量明细保存在本机。")}</p></div>
+    <div className="compatibility shell"><p>macOS 14+ (Apple Silicon) <span>·</span> Windows x64 <span>·</span> {t("MIT 开源")}</p><a className="release-jump" href="#updates">{publicVersion} · {t("本版更新")} <span aria-hidden="true">↓</span></a><p>{t("用量明细保存在本机。")}</p></div>
 
     <section className="first-look shell" id="features" aria-label={t("功能总览")}>
       <div className="section-heading" data-reveal><p className="eyebrow">{t("01 / 一眼看清")}</p><h2>{t("大模型的消耗，")}<br /><span>{t("不再是黑箱。")}</span></h2><p>{t("一眼看清，放手去做。")}<br />{t("在 macOS 菜单栏或 Windows 系统托盘打开 TokenMini。")}</p></div>
@@ -102,6 +102,35 @@ export default function Home({ initialPlatform }: { initialPlatform: Platform })
     <section className="privacy-editorial shell">
       <div className="privacy-title" data-reveal><p className="eyebrow">{t("03 / 默认本地处理")}</p><h2>{t("能力放开。")}<br /><span>{t("隐私守住。")}</span></h2><ShieldCheck size={58} strokeWidth={1.2} aria-hidden="true" /></div>
       <div className="privacy-explanation" data-reveal><p className="privacy-lead">{t("你的会话，")}<br />{t("留在本机。")}</p><p>{t("本地监控无需登录。TokenMini 在本机汇总用量，不上传提示词或对话正文。")}</p><p>{t("加入排行榜后，TokenMini 会同步每日用量和预估费用汇总。昵称和头像按你的隐私设置展示。")}</p><Link className="text-link" data-analytics-entry="privacy_details" href="/privacy">{t("阅读完整隐私说明")} <ArrowRight size={19} aria-hidden="true" /></Link></div>
+    </section>
+
+    <section className="release-notes shell" id="updates" aria-labelledby="updates-title">
+      <p className="eyebrow">04 / TokenMini {publicVersion} · Build {publicBuild}</p>
+      <div className="release-heading">
+        <h2 id="updates-title">{t("本版更新")}</h2>
+        <a href={`${sourceUrl}/releases/tag/v${publicVersion}`}>{t("在 GitHub 查看发布说明")} <span aria-hidden="true">↗</span></a>
+      </div>
+      <div className="release-platforms">
+        <article>
+          <h3>macOS</h3>
+          <h4>{t("新增 3 套桌面皮肤")}</h4>
+          <p>{t("「掌机点阵」还原 Game Boy 的 8 位橄榄绿液晶屏。「透明随身听」让你透过 Walkman 外壳看见电路和磁带仓。「波普嬉皮」则取材于 1968 年的丝网版画。")}</p>
+          <h4>{t("排行榜适配全部 8 套主题")}</h4>
+          <p>{t("排行榜、开关、登录窗口、资料编辑和隐私弹窗都会跟随当前主题。经典、HUD 和 LED 主题的专业模式也能直接打开排行榜。")}</p>
+        </article>
+        <article>
+          <h3>Windows</h3>
+          <h4>{t("补齐周榜和月榜用量")}</h4>
+          <p>{t("排行榜默认显示日榜。加入排行后，应用每 15 分钟在后台同步一次，自动补传本月 1 日以来的每日汇总。本周若跨月，也会补齐上个月属于本周的记录。")}</p>
+          <h4>{t("新版提醒和一键下载")}</h4>
+          <p>{t("旧版用户请先手动安装本版。此后，应用会在启动时和每隔 6 小时检查官网更新。也可右键点击托盘图标，选择「检查更新」。发现新版时，点击浮窗、中控台或排行榜顶部的「立即更新」下载安装包，运行后即可覆盖升级。")}</p>
+        </article>
+        <article>
+          <h3>macOS + Windows</h3>
+          <h4>{t("昵称和头像即时更新")}</h4>
+          <p>{t("更换昵称或头像后，排行榜上你这一行会立即更新，无需等待下次同步。")}</p>
+        </article>
+      </div>
     </section>
 
     <section className="install-section" id="download">

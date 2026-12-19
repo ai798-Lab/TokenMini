@@ -1,11 +1,11 @@
 {
-  "version": "0.18.1",
-  "build": 34,
+  "version": "0.18.2",
+  "build": 35,
   "channel": "stable",
-  "download": "https://download.tokenmini.cc/releases/v0.18.1/TokenMini-0.18.1.dmg",
-  "sha256": "c7859fee81a230243842b694feb8f974ebece352cb5aaadb23a7655f5e4e760c",
+  "download": "https://download.tokenmini.cc/releases/v0.18.2/TokenMini-0.18.2.dmg",
+  "sha256": "d97fa2b5bdd7dcaf84aefc010d4295420dc371c968e964f1dd6a52c4a7dec33f",
   "windows": {
-    "download": "https://download.tokenmini.cc/releases/v0.18.1/TokenMini_0.18.1_x64-setup.exe",
-    "sha256": "34672511dcd97f957b9b6a4d8f783ba1d233771af57cff5f949edeb32a89db56"
+    "download": "https://download.tokenmini.cc/releases/v0.18.2/TokenMini_0.18.2_x64-setup.exe",
+    "sha256": "05a3dbe1a3505bb3e8a93ceb0582c62db97d9d04d0d1c022a8b4cdfff5da1be6"
   }
 }
