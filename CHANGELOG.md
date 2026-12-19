@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.2 (35)
+
+- Add three macOS themes inspired by the Game Boy LCD, a transparent Walkman and 1968 pop art.
+- Match leaderboards, switches and sign-in, profile and privacy dialogs to all eight macOS themes. Add leaderboard shortcuts to Classic, HUD and LED in Pro mode.
+- Fix Windows weekly and monthly totals by backfilling daily aggregates for the current month and the full current week across month boundaries. Sync every 15 minutes in the background and show daily rankings by default.
+- Check for Windows updates on startup, every six hours and from the tray. Offer a direct installer download in the popover, dashboard and leaderboard.
+- Refresh your own leaderboard entry immediately after nickname or avatar changes on macOS and Windows.
+
 ## 0.18.1 (34)
 
 - End public testing and remove the preview badge from the macOS and Windows apps.

@@ -23,8 +23,8 @@ if [[ "${TOKENMINI_WORKBENCH_PREVIEW:-0}" == "1" ]]; then
 fi
 BUILD_DIR=".build/release"
 APP_DIR="dist/${APP_NAME}.app"
-VERSION="${1:-0.18.1}"
-BUILD_NUMBER="${2:-34}"
+VERSION="${1:-0.18.2}"
+BUILD_NUMBER="${2:-35}"
 SITE_URL="${TOKENMINI_SITE_URL:-${MACPULSE_SITE_URL:-https://tokenmini.cc}}"
 UPDATE_FEED_URL="${TOKENMINI_UPDATE_FEED_URL:-${MACPULSE_UPDATE_FEED_URL:-${SITE_URL}/appcast.xml}}"
 SOURCE_URL="${TOKENMINI_SOURCE_URL:-${MACPULSE_SOURCE_URL:-https://github.com/ai798-Lab/TokenMini}}"
