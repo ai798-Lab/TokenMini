@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { publicBuild, publicVersion, releaseUrl, windowsUrl } from "../app/brand-config.ts";
+import { publicBuild, publicVersion, releaseUrl, sourceUrl, windowsUrl } from "../app/brand-config.ts";
 
 const read = path => readFile(new URL("../../site/" + path, import.meta.url), "utf8");
 const release = JSON.parse(await read("release.json"));
@@ -27,6 +27,9 @@ for (const locale of ["", "zh/"]) {
       assert.ok(links.includes(`https://github.com/ai798-Lab/TokenMini/releases/download/v${release.version}/${url.split("/").pop()}.sha256`));
     }
     assert.ok(html.includes(`TokenMini ${release.version} · Build ${release.build}`));
+    assert.ok(links.includes("#updates"));
+    assert.ok(html.includes('id="updates"'));
+    assert.ok(links.includes(`${sourceUrl}/releases/tag/v${release.version}`));
     assert.match(html, /SmartScreen/);
     assert.doesNotMatch(html + await read(locale + "privacy/index.html"), /\bbeta\b/i);
   });
