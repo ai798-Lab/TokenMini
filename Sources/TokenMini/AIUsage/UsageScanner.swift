@@ -10,7 +10,7 @@ final class UsageScanner: @unchecked Sendable {
     // MARK: - 内部类型
 
     /// 组合的 messageId/requestId 只在解析时哈希一次，在热扫描和跨来源核对时复用。
-    private struct ParsedLine {
+    private struct ParsedLine: Codable {
         let timestamp: Date
         let model: String
         let inputTokens: Int
@@ -25,7 +25,7 @@ final class UsageScanner: @unchecked Sendable {
         let project: String?
     }
 
-    private struct FileCache {
+    private struct FileCache: Codable {
         let size: Int64
         let mtime: Date
         let lines: [ParsedLine]
@@ -77,17 +77,40 @@ final class UsageScanner: @unchecked Sendable {
     }
 
     private var cache: [String: FileCache] = [:]
+    private var loadedLedger = false
+    private let ledgerURL: URL?
     private let decoder = JSONDecoder()
     private static let usageMarkers = ["\"usage\"", "\"input_tokens\"", "\"output_tokens\""]
         .map { Data($0.utf8) }
     private static let maxJSONLineBytes = 32 * 1024 * 1024
 
+    init(ledgerURL: URL? = nil) {
+        if let ledgerURL {
+            self.ledgerURL = ledgerURL
+        } else if ProcessInfo.processInfo.environment["CLAUDE_CONFIG_DIR"] == nil {
+            self.ledgerURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+                .appendingPathComponent(WorkbenchPreview.supportDirectoryName)
+                .appendingPathComponent("metering/claude-v1.plist")
+        } else {
+            self.ledgerURL = nil
+        }
+    }
+
     // MARK: - 扫描入口
 
     func scanAll() -> [UsageEvent] {
+        if !loadedLedger {
+            loadedLedger = true
+            if let ledgerURL, FileManager.default.fileExists(atPath: ledgerURL.path),
+               let data = try? Data(contentsOf: ledgerURL),
+               let decoded = try? PropertyListDecoder().decode([String: FileCache].self, from: data) {
+                cache = decoded
+            }
+        }
         let cutoff = UsageAggregator.timeBounds(.lastYear, now: Date(), cal: .current).0
         var newCache: [String: FileCache] = [:]
         newCache.reserveCapacity(cache.count)
+        var dirty = false
 
         for url in discoverFiles() {
             let path = url.path
@@ -97,18 +120,25 @@ final class UsageScanner: @unchecked Sendable {
                   rv.isRegularFile == true else { continue }
             let size = Int64(rv.fileSize ?? 0)
             let mtime = rv.contentModificationDate ?? .distantPast
+            // 早于 1 年窗口的旧文件直接跳过，不占内存与解析耗时
+            if mtime < cutoff { continue }
 
             if let hit = cache[path], hit.size == size, hit.mtime == mtime {
                 newCache[path] = hit                 // 热路径:size/mtime 都没变,零解析
                 continue
             }
+            dirty = true
             let (lines, minTs) = parseFile(at: url, cutoff: cutoff)
             newCache[path] = FileCache(size: size, mtime: mtime, lines: lines,
                                        minTimestamp: minTs,
                                        project: lines.compactMap(\.project).first ?? projectName(fromPath: path),
                                        session: url.deletingPathExtension().lastPathComponent)
         }
+        if newCache.count != cache.count { dirty = true }
         cache = newCache                             // 已删除的文件随整体替换自动出缓存
+        if dirty, let ledgerURL {
+            persistLedger(cache, to: ledgerURL)
+        }
 
         // 文件按"文件内最早 timestamp"升序处理,保证同一消息出现在多个 JSONL
         // (session 被 resume/复制)时保留时间最早那份;无时间戳的文件排最后。
@@ -158,6 +188,17 @@ final class UsageScanner: @unchecked Sendable {
             }
         }
         return events
+    }
+
+    private func persistLedger(_ snapshot: [String: FileCache], to url: URL) {
+        let fm = FileManager.default
+        try? fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
+                                attributes: [.posixPermissions: 0o700])
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        guard let data = try? encoder.encode(snapshot) else { return }
+        try? data.write(to: url, options: .atomic)
+        try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
 
     // MARK: - 路径与文件发现

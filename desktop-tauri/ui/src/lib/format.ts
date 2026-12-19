@@ -1,7 +1,7 @@
 import type { CurrencyMode, RankingMetric, RankingPeriod, TimeScope } from '../types/ipc';
 
 export const USD_TO_CNY_RATE = 7.25;
-export const PRICING_SNAPSHOT_VERSION = '2026-12-13';
+export const PRICING_SNAPSHOT_VERSION = '2026-12-19';
 
 export const PRISM_SERIES_COLORS = [
   '#B5FF39', // Brand Mint

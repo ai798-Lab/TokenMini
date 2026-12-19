@@ -50,7 +50,7 @@ mod tests {
 
     #[test]
     fn pricing_gpt_6_3_astra_standard_tiered_and_fast() {
-        assert_eq!(PRICING_SNAPSHOT_VERSION, "2026-12-13");
+        assert_eq!(PRICING_SNAPSHOT_VERSION, "2026-12-19");
         assert_eq!(
             normalize_model("openai/GPT-6.3-Astra-2026-12-13"),
             "gpt-6.3-astra"
@@ -574,7 +574,7 @@ mod tests {
                 assert_eq!(val["local_day"], "2026-12-14");
                 assert_eq!(val["total_tokens"], 12345);
                 assert_eq!(val["estimated_cost_micro_usd"], 67890);
-                assert_eq!(val["pricing_version"], "2026-12-13");
+                assert_eq!(val["pricing_version"], PRICING_SNAPSHOT_VERSION);
                 assert_eq!(val["app_version"], APP_VERSION);
                 write_http_response(&mut s, "200 OK", r#"{"ok":true}"#).await;
             }
@@ -886,5 +886,29 @@ mod tests {
         );
 
         server.await.expect("server exit");
+    }
+
+    #[test]
+    fn pricing_december_2026_helium_deepseek_1214_minimax_m31_and_auto_review() {
+        let helium = lookup_pricing("gemini-helium-xhigh").expect("gemini-helium-xhigh");
+        assert!(approx_eq(helium.input_per_mtok, 1.5));
+        assert!(approx_eq(helium.output_per_mtok, 7.5));
+        assert!(approx_eq(helium.cache_read_per_mtok, 0.075));
+        assert_eq!(lookup_pricing("gemini-4-helium-high"), Some(helium));
+
+        let ds = lookup_pricing("deepseek-v4.1-flash-1214").expect("deepseek-v4.1-flash-1214");
+        assert!(approx_eq(ds.input_per_mtok, 0.3));
+        assert!(approx_eq(ds.output_per_mtok, 1.2));
+        assert!(approx_eq(ds.cache_read_per_mtok, 0.006));
+
+        let m31 = lookup_pricing("minimax/MiniMax-M3.1-Flash").expect("minimax-m3.1-flash");
+        assert!(approx_eq(m31.input_per_mtok, 0.15));
+        assert!(approx_eq(m31.output_per_mtok, 0.6));
+        assert!(approx_eq(m31.cache_read_per_mtok, 0.015));
+
+        let ar = lookup_pricing("codex-auto-review").expect("codex-auto-review");
+        assert!(approx_eq(ar.input_per_mtok, 0.2));
+        assert!(approx_eq(ar.output_per_mtok, 1.2));
+        assert!(approx_eq(ar.cache_read_per_mtok, 0.02));
     }
 }

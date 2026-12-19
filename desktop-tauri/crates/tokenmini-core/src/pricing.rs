@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 /// Pricing snapshot version uploaded with daily leaderboard aggregates.
-pub const PRICING_SNAPSHOT_VERSION: &str = "2026-12-13";
+pub const PRICING_SNAPSHOT_VERSION: &str = "2026-12-19";
 
 /// Tier threshold for per-token above-200K pricing (Claude Sonnet 4/4.5, Gemini Pro).
 pub const ABOVE_200K_THRESHOLD: u64 = 200_000;
@@ -358,6 +358,7 @@ fn aliases() -> &'static HashMap<&'static str, &'static str> {
         m.insert("deepseek-v4-flash 正式版", "deepseek-v4-flash");
         m.insert("deepseek-v4-pro 正式版", "deepseek-v4-pro");
         m.insert("deepseek-v4.1-flash-1017", "deepseek-flash");
+        m.insert("deepseek-v4.1-flash-1214", "deepseek-flash");
         m.insert("deepseek-v4-flash-vision-exp", "deepseek-flash");
         m.insert("deepseek-v4-pro-0813", "deepseek-v4-pro");
 
@@ -377,8 +378,20 @@ fn aliases() -> &'static HashMap<&'static str, &'static str> {
             }
         }
 
-        // Gemini 4 explicit effort aliases
+        // Gemini 4 & Helium explicit effort aliases
         for (alias, target) in [
+            ("gemini-helium-minimal", "gemini-helium"),
+            ("gemini-helium-low", "gemini-helium"),
+            ("gemini-helium-medium", "gemini-helium"),
+            ("gemini-helium-high", "gemini-helium"),
+            ("gemini-helium-extra", "gemini-helium"),
+            ("gemini-helium-xhigh", "gemini-helium"),
+            ("gemini-4-helium-minimal", "gemini-4-helium"),
+            ("gemini-4-helium-low", "gemini-4-helium"),
+            ("gemini-4-helium-medium", "gemini-4-helium"),
+            ("gemini-4-helium-high", "gemini-4-helium"),
+            ("gemini-4-helium-extra", "gemini-4-helium"),
+            ("gemini-4-helium-xhigh", "gemini-4-helium"),
             ("gemini-4-neon-low", "gemini-4-neon"),
             ("gemini-4-neon-medium", "gemini-4-neon"),
             ("gemini-4-neon-high", "gemini-4-neon"),
@@ -604,6 +617,18 @@ fn pricing_table() -> &'static HashMap<&'static str, ModelPricing> {
             ModelPricing::standard(1.5, 7.5, 0.0, 0.075),
         );
         t.insert(
+            "gemini-helium",
+            ModelPricing::standard(1.5, 7.5, 0.0, 0.075),
+        );
+        t.insert(
+            "gemini-4-helium",
+            ModelPricing::standard(1.5, 7.5, 0.0, 0.075),
+        );
+        t.insert(
+            "codex-auto-review",
+            ModelPricing::standard(0.2, 1.2, 0.0, 0.02),
+        );
+        t.insert(
             "gemini-3.8-flash",
             ModelPricing::standard(0.75, 3.75, 0.0, 0.075),
         );
@@ -686,6 +711,10 @@ fn pricing_table() -> &'static HashMap<&'static str, ModelPricing> {
 
         // ---- MiniMax ----
         t.insert("minimax-m4", ModelPricing::standard(0.8, 3.1, 0.0, 0.05));
+        t.insert(
+            "minimax-m3.1-flash",
+            ModelPricing::standard(0.15, 0.6, 0.0, 0.015),
+        );
         t.insert(
             "minimax-m3",
             ModelPricing::standard(0.3, 1.2, 0.0, 0.06).with_full_request_tier(512_000, 2.0, 2.0),

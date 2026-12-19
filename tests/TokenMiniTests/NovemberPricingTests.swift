@@ -20,6 +20,6 @@ final class NovemberPricingTests: XCTestCase {
         }
     }
     func testUnknownInternalModelKeepsTokensWithoutInventingPrice() {
-        XCTAssertNil(PricingTable.pricing(for: "codex-auto-review"))
+        XCTAssertNil(PricingTable.pricing(for: "codex-internal-unpriced-probe"))
     }
 }

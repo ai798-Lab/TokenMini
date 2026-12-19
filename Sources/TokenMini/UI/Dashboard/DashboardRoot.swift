@@ -548,7 +548,7 @@ struct OverviewCards: View {
     var body: some View {
         let o = usage.dashboard.overview
         let amount = usage.dashboard.workbench.total
-        let ready = usage.dashboard.interval != nil && !usage.isReaggregating
+        let ready = usage.dashboard.interval != nil
         HStack(alignment: .top, spacing: 16) {
             GlassCard {
                 MetricTile(title: L10n.text("Token 用量"), value: ready && amount.tokenRecords > 0 ? settings.tokens(amount.tokens) : "—",

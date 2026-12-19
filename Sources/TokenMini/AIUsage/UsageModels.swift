@@ -185,7 +185,7 @@ struct PricedEvent: Sendable {
 
 // MARK: - 筛选条件
 
-struct UsageFilter: Equatable, Sendable {
+struct UsageFilter: Equatable, Hashable, Sendable {
     enum TimeRange: Equatable, Sendable, Hashable {
         case last24h, today, last7Days, last30Days, last90Days, lastHalfYear, lastYear
         case custom(Date, Date)

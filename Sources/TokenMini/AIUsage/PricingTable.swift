@@ -6,7 +6,7 @@ import Foundation
 enum PricingTable {
 
     /// 随排行榜日汇总一起上报，便于后台识别不同版本价格表造成的估值差异。
-    static let snapshotVersion = "2026-12-13"
+    static let snapshotVersion = "2026-12-19"
 
     // 计价热路径:每次 pricing(for:) 都做 normalize(多个正则)+ 前缀匹配,
     // 而 distinct 模型只有几十个。memo 把十几万次调用降到几十次实算。
@@ -98,9 +98,16 @@ enum PricingTable {
             "claude-fable-5.1": "claude-fable-5-1", "claude-mythos-5.1": "claude-mythos-5-1",
             "k3": "kimi-k3", "k3.1-pro": "kimi-k3.1-pro", "k3.1-pro-highspeed": "kimi-k3.1-pro-highspeed",
             "deepseek-v4-flash 正式版": "deepseek-v4-flash", "deepseek-v4-pro 正式版": "deepseek-v4-pro",
-            "deepseek-v4.1-flash-1017": "deepseek-flash", "deepseek-v4-flash-vision-exp": "deepseek-flash",
+            "deepseek-v4.1-flash-1017": "deepseek-flash", "deepseek-v4.1-flash-1214": "deepseek-flash",
+            "deepseek-v4-flash-vision-exp": "deepseek-flash",
             "deepseek-v4-pro-0813": "deepseek-v4-pro",
             // Antigravity / Gemini CLI 显式思考强度与档位别名（严格显式映射，绝不做泛化后缀剥离）
+            "gemini-helium-minimal": "gemini-helium", "gemini-helium-low": "gemini-helium",
+            "gemini-helium-medium": "gemini-helium", "gemini-helium-high": "gemini-helium",
+            "gemini-helium-extra": "gemini-helium", "gemini-helium-xhigh": "gemini-helium",
+            "gemini-4-helium-minimal": "gemini-4-helium", "gemini-4-helium-low": "gemini-4-helium",
+            "gemini-4-helium-medium": "gemini-4-helium", "gemini-4-helium-high": "gemini-4-helium",
+            "gemini-4-helium-extra": "gemini-4-helium", "gemini-4-helium-xhigh": "gemini-4-helium",
             "gemini-4-neon-low": "gemini-4-neon", "gemini-4-neon-medium": "gemini-4-neon",
             "gemini-4-neon-high": "gemini-4-neon", "gemini-4-neon-extra": "gemini-4-neon",
             "gemini-4-neon-xhigh": "gemini-4-neon",
@@ -207,6 +214,8 @@ enum PricingTable {
         "minimax-m2.7": ModelPricing(inputPerMTok: 0.3, outputPerMTok: 1.2, cacheWritePerMTok: 0.375, cacheReadPerMTok: 0.06),
         "minimax-m2.7-highspeed": ModelPricing(inputPerMTok: 0.6, outputPerMTok: 2.4, cacheWritePerMTok: 0.375, cacheReadPerMTok: 0.06),
         "minimax-m3": ModelPricing(inputPerMTok: 0.3, outputPerMTok: 1.2, cacheWritePerMTok: 0, cacheReadPerMTok: 0.06, fullRequestThreshold: 512000, fullRequestInputMultiplier: 2, fullRequestOutputMultiplier: 2),
+        // Verified 2026-12-19, official MiniMax-M3.1-Flash standard USD / MTok (https://platform.minimax.io).
+        "minimax-m3.1-flash": ModelPricing(inputPerMTok: 0.15, outputPerMTok: 0.6, cacheWritePerMTok: 0, cacheReadPerMTok: 0.015),
         // Verified 2026-12-05, official standard USD / MTok. 官方只公布缓存读取价,没有缓存写入价。
         // https://platform.minimax.io/docs/pricing/overview
         "minimax-m4": ModelPricing(inputPerMTok: 0.8, outputPerMTok: 3.1, cacheWritePerMTok: 0, cacheReadPerMTok: 0.05),
@@ -310,6 +319,10 @@ enum PricingTable {
         "gpt-5-codex": ModelPricing(
             inputPerMTok: 1.25, outputPerMTok: 10.00,
             cacheWritePerMTok: 0, cacheReadPerMTok: 0.125),
+        // OpenAI Codex Auto Review（自动化代码审查模型标准 API 估价）
+        "codex-auto-review": ModelPricing(
+            inputPerMTok: 0.20, outputPerMTok: 1.20,
+            cacheWritePerMTok: 0, cacheReadPerMTok: 0.02),
         "gpt-5.2": ModelPricing(
             inputPerMTok: 1.75, outputPerMTok: 14.00,
             cacheWritePerMTok: 0, cacheReadPerMTok: 0.175),
@@ -353,6 +366,13 @@ enum PricingTable {
             inputPerMTok: 3.00, outputPerMTok: 15.00,
             cacheWritePerMTok: 0, cacheReadPerMTok: 0.15),
         "gemini-4-hydrogen": ModelPricing(
+            inputPerMTok: 1.50, outputPerMTok: 7.50,
+            cacheWritePerMTok: 0, cacheReadPerMTok: 0.075),
+        // Gemini Helium（2026-12-18 发布，继任 Gemini 4 Hydrogen；官方 Global 标准付费价，隐式缓存 95% 折扣）
+        "gemini-helium": ModelPricing(
+            inputPerMTok: 1.50, outputPerMTok: 7.50,
+            cacheWritePerMTok: 0, cacheReadPerMTok: 0.075),
+        "gemini-4-helium": ModelPricing(
             inputPerMTok: 1.50, outputPerMTok: 7.50,
             cacheWritePerMTok: 0, cacheReadPerMTok: 0.075),
         // Gemini 3.x / 2.5 上一代主力模型（Gemini CLI / Antigravity 通用）

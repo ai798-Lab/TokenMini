@@ -14,7 +14,7 @@ struct ToolSourceStatus: Identifiable, Sendable {
 // Like the existing scanners, all mutable cache access is confined to UsageStore.scanQueue.
 final class AdditionalUsageScanner: @unchecked Sendable {
     struct Result { var events: [UsageEvent]; var statuses: [ToolSourceStatus] }
-    private struct Cached {
+    private struct Cached: Codable {
         var size: Int, modified: Date, project: String? = nil, records: [UsageRecord], failures: Int = 0
     }
     private static let agInputMarker = Data("input_tokens".utf8)
@@ -30,19 +30,32 @@ final class AdditionalUsageScanner: @unchecked Sendable {
     private let minimaxScanner: MiniMaxCodeScanner
     private let productScanner: ProductSessionScanner
     private var cache: [String: Cached] = [:]
+    private var loadedCache = false
+    private let cacheURL: URL
     private var ledgerCache: [URL: Cached] = [:]
     init(home: URL = FileManager.default.homeDirectoryForCurrentUser) {
         self.home = home
+        self.cacheURL = home
+            .appendingPathComponent("Library/Application Support/\(WorkbenchPreview.supportDirectoryName)/metering/additional-v2.plist")
         harnessScanner = DeepSeekHarnessScanner(home: home)
         minimaxScanner = MiniMaxCodeScanner(home: home)
         productScanner = ProductSessionScanner(home: home)
     }
 
     func scanAll() -> Result {
+        if !loadedCache {
+            loadedCache = true
+            if FileManager.default.fileExists(atPath: cacheURL.path),
+               let data = try? Data(contentsOf: cacheURL),
+               let decoded = try? PropertyListDecoder().decode([String: Cached].self, from: data) {
+                cache = decoded
+            }
+        }
         let cutoff = UsageAggregator.timeBounds(.lastYear, now: Date(), cal: .current).0
         var records: [UsageRecord] = []
         var seen = Set<String>(), visited = Set<String>()
         var errors: [ToolKind: Int] = [:]
+        var cacheDirty = false
         do { errors[.deepseekAPI] = try apiScanner.scan(home: home) }
         catch { errors[.deepseekAPI, default: 0] += 1 }
         do { errors.merge(try apiScanner.scanProducts(home: home), uniquingKeysWith: +) }
@@ -82,16 +95,22 @@ final class AdditionalUsageScanner: @unchecked Sendable {
                             rows = parseGemini(data, file: file, cutoff: cutoff)
                         }
                         cache[file.path] = Cached(size: size, modified: modified, records: rows)
+                        cacheDirty = true
                     }
                     for row in rows where row.timestamp >= cutoff && seen.insert(row.id).inserted { records.append(row) }
                 } catch { errors[tool, default: 0] += 1 }
             }
         }
-        for row in scanAntigravity(cutoff: cutoff, visited: &visited, errors: &errors)
+        for row in scanAntigravity(cutoff: cutoff, visited: &visited, errors: &errors, cacheDirty: &cacheDirty)
             where row.timestamp >= cutoff && seen.insert(row.id).inserted {
             records.append(row)
         }
+        let beforePruneCount = cache.count
         cache = cache.filter { visited.contains($0.key) }
+        if cache.count != beforePruneCount { cacheDirty = true }
+        if cacheDirty {
+            persistCache(cache, to: cacheURL)
+        }
         do { records += try scanOpenCode(cutoff: cutoff) } catch { errors[.opencode, default: 0] += 1 }
         // DeepSeek Harness 与 MiniMax Code 各自只读本机会话/账本,不读凭证,不外发内容。
         let harness = harnessScanner.scanAll(cutoff: cutoff)
@@ -319,7 +338,7 @@ final class AdditionalUsageScanner: @unchecked Sendable {
         }
     }
 
-    private func scanAntigravity(cutoff: Date, visited: inout Set<String>, errors: inout [ToolKind: Int]) -> [UsageRecord] {
+    private func scanAntigravity(cutoff: Date, visited: inout Set<String>, errors: inout [ToolKind: Int], cacheDirty: inout Bool) -> [UsageRecord] {
         let brainRoot = home.appendingPathComponent(".gemini/antigravity/brain")
         guard FileManager.default.fileExists(atPath: brainRoot.path) else { return [] }
         guard let conversations = try? FileManager.default.contentsOfDirectory(
@@ -347,6 +366,7 @@ final class AdditionalUsageScanner: @unchecked Sendable {
                 } else {
                     rows = try parseAntigravity(file: file, conversationID: convID, project: project, cutoff: cutoff)
                     cache[file.path] = Cached(size: size, modified: modified, project: project, records: rows)
+                    cacheDirty = true
                 }
                 records.append(contentsOf: rows)
             } catch {
@@ -404,6 +424,9 @@ final class AdditionalUsageScanner: @unchecked Sendable {
         }
         var order: [String] = []
         var entries: [String: StepEntry] = [:]
+        var lastKnownModel: String?
+        var firstKnownModel: String?
+        var inheritedKeys: [String] = []
         try UsageLogReader.forEachLine(at: file) { line in
             // Only parse metering lines; skip USER_INPUT / GENERIC tool outputs without touching prompts.
             guard line.range(of: Self.agInputMarker) != nil
@@ -419,8 +442,21 @@ final class AdditionalUsageScanner: @unchecked Sendable {
                 let cacheWrite = Self.token(d, "cache_creation_tokens")
                 guard input + output + cacheRead + cacheWrite > 0 else { return }
                 let rawModel = (d["model"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-                // Missing model (e.g. internal CHECKPOINT compaction) retains "unknown" instead of guessing a paid tier.
-                let model = (rawModel?.isEmpty == false) ? rawModel! : "unknown"
+                let isPlaceholder = rawModel?.hasPrefix("MODEL_PLACEHOLDER_") == true
+                let model: String
+                let needsBackfill: Bool
+                if let rawModel, !rawModel.isEmpty, !isPlaceholder {
+                    model = rawModel
+                    if firstKnownModel == nil { firstKnownModel = rawModel }
+                    lastKnownModel = rawModel
+                    needsBackfill = false
+                } else if let known = lastKnownModel {
+                    model = known
+                    needsBackfill = false
+                } else {
+                    model = "unknown"
+                    needsBackfill = true
+                }
                 let stepKey: String
                 let recordID: String
                 if let stepNum = d["step_index"] as? NSNumber, CFGetTypeID(stepNum) != CFBooleanGetTypeID() {
@@ -433,10 +469,16 @@ final class AdditionalUsageScanner: @unchecked Sendable {
                     recordID = "antigravity:\(conversationID):\(digest)"
                 }
                 if entries[stepKey] == nil { order.append(stepKey) }
+                if needsBackfill { inheritedKeys.append(stepKey) }
                 entries[stepKey] = StepEntry(
                     id: recordID, timestamp: timestamp, model: model,
                     input: input, output: output, cacheWrite: cacheWrite, cacheRead: cacheRead,
                     measuredCache: UsageRecord.hasMeasuredCount(d["cache_read_tokens"]))
+            }
+        }
+        if let fallback = firstKnownModel {
+            for key in inheritedKeys where entries[key]?.model == "unknown" {
+                entries[key]?.model = fallback
             }
         }
         return order.compactMap { key in
@@ -453,6 +495,17 @@ final class AdditionalUsageScanner: @unchecked Sendable {
                 project: project,
                 session: "antigravity:" + conversationID, hasCacheBreakdown: entry.measuredCache)
         }
+    }
+
+    private func persistCache(_ snapshot: [String: Cached], to url: URL) {
+        let fm = FileManager.default
+        try? fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
+                                attributes: [.posixPermissions: 0o700])
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        guard let data = try? encoder.encode(snapshot) else { return }
+        try? data.write(to: url, options: .atomic)
+        try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
 
     private func scanOpenCode(cutoff: Date) throws -> [UsageRecord] {

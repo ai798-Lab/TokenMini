@@ -905,6 +905,9 @@ fn scan_antigravity(brain_root: &Path, cutoff: DateTime<Utc>) -> Vec<RawUsageEve
 
         let mut order: Vec<String> = Vec::new();
         let mut step_entries: HashMap<String, RawUsageEvent> = HashMap::new();
+        let mut last_known_model: Option<String> = None;
+        let mut first_known_model: Option<String> = None;
+        let mut inherited_keys: Vec<String> = Vec::new();
 
         for file in jsonl_files {
             let _ = for_each_line(&file, |raw_line| {
@@ -938,13 +941,28 @@ fn scan_antigravity(brain_root: &Path, cutoff: DateTime<Utc>) -> Vec<RawUsageEve
                     return;
                 }
 
-                let model = obj
+                let raw_model = obj
                     .get("model")
                     .and_then(|v| v.as_str())
                     .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                    .unwrap_or("unknown")
-                    .to_string();
+                    .filter(|s| !s.is_empty());
+                let is_placeholder = raw_model
+                    .map(|m| m.starts_with("MODEL_PLACEHOLDER_"))
+                    .unwrap_or(false);
+                let (model, needs_backfill) = match raw_model {
+                    Some(m) if !is_placeholder => {
+                        let owned = m.to_string();
+                        if first_known_model.is_none() {
+                            first_known_model = Some(owned.clone());
+                        }
+                        last_known_model = Some(owned.clone());
+                        (owned, false)
+                    }
+                    _ => match &last_known_model {
+                        Some(known) => (known.clone(), false),
+                        None => ("unknown".to_string(), true),
+                    },
+                };
 
                 let step_key = if let Some(idx) = obj.get("step_index").and_then(|v| v.as_i64()) {
                     format!("step:{conv_id}:{idx}")
@@ -963,6 +981,9 @@ fn scan_antigravity(brain_root: &Path, cutoff: DateTime<Utc>) -> Vec<RawUsageEve
                 if !step_entries.contains_key(&step_key) {
                     order.push(step_key.clone());
                 }
+                if needs_backfill {
+                    inherited_keys.push(step_key.clone());
+                }
                 step_entries.insert(
                     step_key,
                     RawUsageEvent {
@@ -979,6 +1000,16 @@ fn scan_antigravity(brain_root: &Path, cutoff: DateTime<Utc>) -> Vec<RawUsageEve
                     },
                 );
             });
+        }
+
+        if let Some(ref fallback) = first_known_model {
+            for key in inherited_keys {
+                if let Some(ev) = step_entries.get_mut(&key) {
+                    if ev.model == "unknown" {
+                        ev.model = fallback.clone();
+                    }
+                }
+            }
         }
 
         for key in order {

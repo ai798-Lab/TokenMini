@@ -9,7 +9,7 @@ final class MultiToolTests: XCTestCase {
         XCTAssertEqual(PricingTable.pricing(for: "gpt-5.6-luna")?.inputPerMTok, 0.2)
         XCTAssertEqual(PricingTable.pricing(for: "claude-fable-5-1")?.cacheReadPerMTok, 0.25)
         XCTAssertEqual(PricingTable.pricing(for: "DeepSeek-V4-Pro 正式版")?.inputPerMTok, 1.32)
-        XCTAssertNil(PricingTable.pricing(for: "codex-auto-review"))
+        XCTAssertEqual(PricingTable.pricing(for: "codex-auto-review")?.inputPerMTok, 0.2)
         XCTAssertNil(PricingTable.pricing(for: "gpt-6-astra-invented"))
     }
     func testToolIdentityDoesNotFallBackToClaude() {
@@ -224,19 +224,52 @@ extension MultiToolTests {
         XCTAssertEqual(conv1Events.first?.inputTokens, 1000)
         XCTAssertEqual(conv1Events.first?.cacheReadTokens, 500)
         XCTAssertEqual(conv1Events.first?.outputTokens, 200)
-        // CHECKPOINT without a model field keeps "unknown" so tokens are counted without guessing a paid tier.
-        XCTAssertEqual(conv1Events.last?.model, "unknown")
+        // CHECKPOINT without a model field inherits the conversation's active model instead of inflating "unknown".
+        XCTAssertEqual(conv1Events.last?.model, "gemini-4-neon-high")
         XCTAssertEqual(conv1Events.last?.inputTokens, 50000)
         XCTAssertEqual(conv1Events.last?.outputTokens, 800)
+
+        // Append a placeholder model step and verify it also inherits the conversation model.
+        let placeholderLine = "{\"step_index\":3,\"type\":\"PLANNER_RESPONSE\",\"status\":\"DONE\",\"created_at\":\"\(now)\",\"model\":\"MODEL_PLACEHOLDER_M535\",\"input_tokens\":500,\"cache_read_tokens\":100,\"output_tokens\":60}\n"
+        try (log1 + placeholderLine).write(to: conv1Log, atomically: true, encoding: .utf8)
+        let afterPlaceholder = scanner.scanAll().events.filter { $0.sessionID == "antigravity:conv-1" }
+        XCTAssertEqual(afterPlaceholder.count, 3)
+        XCTAssertTrue(afterPlaceholder.allSatisfy { $0.model == "gemini-4-neon-high" })
 
         let conv2Event = try XCTUnwrap(agEvents.first { $0.sessionID == "antigravity:conv-2" })
         XCTAssertEqual(conv2Event.project, "Antigravity")
         XCTAssertEqual(conv2Event.cacheReadTokens, 4000)
 
         // Append another step and confirm incremental cache invalidates cleanly.
-        let extra = "{\"step_index\":3,\"type\":\"PLANNER_RESPONSE\",\"status\":\"DONE\",\"created_at\":\"\(now)\",\"model\":\"gemini-4-neon-high\",\"input_tokens\":300,\"cache_read_tokens\":100,\"output_tokens\":40}\n"
-        try (log1 + extra).write(to: conv1Log, atomically: true, encoding: .utf8)
-        XCTAssertEqual(scanner.scanAll().events.filter { $0.sourceApp == "antigravity" }.count, 4)
+        let extra = "{\"step_index\":4,\"type\":\"PLANNER_RESPONSE\",\"status\":\"DONE\",\"created_at\":\"\(now)\",\"model\":\"gemini-4-neon-high\",\"input_tokens\":300,\"cache_read_tokens\":100,\"output_tokens\":40}\n"
+        try (log1 + placeholderLine + extra).write(to: conv1Log, atomically: true, encoding: .utf8)
+        XCTAssertEqual(scanner.scanAll().events.filter { $0.sourceApp == "antigravity" }.count, 5)
+    }
+
+    func testDecember2026NewModelPricingCoverage() throws {
+        let helium = try XCTUnwrap(PricingTable.pricing(for: "gemini-helium-xhigh"))
+        XCTAssertEqual(helium.inputPerMTok, 1.50, accuracy: 1e-9)
+        XCTAssertEqual(helium.outputPerMTok, 7.50, accuracy: 1e-9)
+        XCTAssertEqual(helium.cacheReadPerMTok, 0.075, accuracy: 1e-9)
+        let helium4 = try XCTUnwrap(PricingTable.pricing(for: "gemini-4-helium-high"))
+        XCTAssertEqual(helium4.inputPerMTok, helium.inputPerMTok, accuracy: 1e-9)
+        XCTAssertEqual(helium4.outputPerMTok, helium.outputPerMTok, accuracy: 1e-9)
+        XCTAssertEqual(helium4.cacheReadPerMTok, helium.cacheReadPerMTok, accuracy: 1e-9)
+
+        let ds1214 = try XCTUnwrap(PricingTable.pricing(for: "deepseek-v4.1-flash-1214"))
+        XCTAssertEqual(ds1214.inputPerMTok, 0.30, accuracy: 1e-9)
+        XCTAssertEqual(ds1214.outputPerMTok, 1.20, accuracy: 1e-9)
+        XCTAssertEqual(ds1214.cacheReadPerMTok, 0.006, accuracy: 1e-9)
+
+        let m31 = try XCTUnwrap(PricingTable.pricing(for: "minimax/MiniMax-M3.1-Flash"))
+        XCTAssertEqual(m31.inputPerMTok, 0.15, accuracy: 1e-9)
+        XCTAssertEqual(m31.outputPerMTok, 0.60, accuracy: 1e-9)
+        XCTAssertEqual(m31.cacheReadPerMTok, 0.015, accuracy: 1e-9)
+
+        let autoReview = try XCTUnwrap(PricingTable.pricing(for: "codex-auto-review"))
+        XCTAssertEqual(autoReview.inputPerMTok, 0.20, accuracy: 1e-9)
+        XCTAssertEqual(autoReview.outputPerMTok, 1.20, accuracy: 1e-9)
+        XCTAssertEqual(autoReview.cacheReadPerMTok, 0.02, accuracy: 1e-9)
     }
 
     func testUnpricedUsageSlicesSortDeterministicallyByTokens() {

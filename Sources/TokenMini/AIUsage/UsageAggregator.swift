@@ -99,7 +99,10 @@ enum UsageAggregator {
                         trend[bi].productUsage[e.tool, default: UsageTally()] += tally
                         trend[bi].modelUsage[e.model, default: UsageTally()] += tally
                     }
-                    if plan.unit == .week { trend[bi].daily[cal.startOfDay(for: e.timestamp), default: UsageTally()] += tally }
+                    if plan.unit == .week {
+                        let dayStart = plan.dayStart(for: e.timestamp)
+                        trend[bi].daily[dayStart, default: UsageTally()] += tally
+                    }
                     trend[bi].byModel[e.model, default: 0] += selCost
                     trend[bi].byType += filteredBreakdown(e.cost, types)
                 }
@@ -317,6 +320,12 @@ struct BucketPlan {
     let cal: Calendar
     private let labelFmt: DateFormatter
     private let window: DateInterval
+    /// 预计算每个分桶起点时间戳，消除热循环里几十万次 Calendar ICU 查表开销。
+    private let bucketStarts: [TimeInterval]
+    private let bucketEnds: [TimeInterval]
+    /// 周分桶时额外预计算每天零点，避免热循环中反复调用 `cal.startOfDay`。
+    private let dayStarts: [TimeInterval]
+    private let dayDates: [Date]
 
     init(start: Date, end: Date, cal: Calendar, unit preferred: Unit? = nil) {
         self.cal = cal
@@ -344,14 +353,75 @@ struct BucketPlan {
             fmt.dateFormat = "yyyy-MM-dd"
         }
         labelFmt = fmt
+
+        var bStarts: [TimeInterval] = []
+        var bEnds: [TimeInterval] = []
+        bStarts.reserveCapacity(count)
+        bEnds.reserveCapacity(count)
+        for i in 0..<count {
+            let d: Date
+            let next: Date
+            switch unit {
+            case .hour:
+                d = self.start.addingTimeInterval(Double(i) * 3600)
+                next = d.addingTimeInterval(3600)
+            case .day:
+                d = cal.date(byAdding: .day, value: i, to: self.start) ?? self.start
+                next = cal.date(byAdding: .day, value: 1, to: d) ?? end
+            case .week:
+                d = cal.date(byAdding: .day, value: i * 7, to: self.start) ?? self.start
+                next = cal.date(byAdding: .day, value: 7, to: d) ?? end
+            }
+            bStarts.append(d.timeIntervalSince1970)
+            bEnds.append(next.timeIntervalSince1970)
+        }
+        self.bucketStarts = bStarts
+        self.bucketEnds = bEnds
+
+        if unit == .week {
+            let totalDays = max(1, (cal.dateComponents([.day], from: self.start, to: cal.startOfDay(for: end)).day ?? 0) + 1)
+            var dStarts: [TimeInterval] = []
+            var dDates: [Date] = []
+            dStarts.reserveCapacity(totalDays)
+            dDates.reserveCapacity(totalDays)
+            for i in 0..<totalDays {
+                let d = cal.date(byAdding: .day, value: i, to: self.start) ?? self.start
+                dStarts.append(d.timeIntervalSince1970)
+                dDates.append(d)
+            }
+            self.dayStarts = dStarts
+            self.dayDates = dDates
+        } else {
+            self.dayStarts = []
+            self.dayDates = []
+        }
     }
 
     func bucketIndex(for date: Date) -> Int? {
-        switch unit {
-        case .hour: return Int(floor(date.timeIntervalSince(start) / 3600))
-        case .day: return cal.dateComponents([.day], from: start, to: cal.startOfDay(for: date)).day
-        case .week: return cal.dateComponents([.day], from: start, to: cal.startOfDay(for: date)).day.map { $0 / 7 }
+        let ts = date.timeIntervalSince1970
+        if unit == .hour {
+            return Int(floor((ts - start.timeIntervalSince1970) / 3600))
         }
+        guard !bucketStarts.isEmpty, ts >= bucketStarts[0] else { return nil }
+        if ts >= bucketEnds[bucketEnds.count - 1] { return nil }
+        var lo = 0, hi = bucketStarts.count - 1
+        while lo < hi {
+            let mid = (lo + hi + 1) >> 1
+            if bucketStarts[mid] <= ts { lo = mid } else { hi = mid - 1 }
+        }
+        return lo
+    }
+
+    func dayStart(for date: Date) -> Date {
+        guard !dayStarts.isEmpty else { return cal.startOfDay(for: date) }
+        let ts = date.timeIntervalSince1970
+        guard ts >= dayStarts[0] else { return cal.startOfDay(for: date) }
+        var lo = 0, hi = dayStarts.count - 1
+        while lo < hi {
+            let mid = (lo + hi + 1) >> 1
+            if dayStarts[mid] <= ts { lo = mid } else { hi = mid - 1 }
+        }
+        return dayDates[lo]
     }
 
     func emptyPoints() -> [TrendPoint] {
