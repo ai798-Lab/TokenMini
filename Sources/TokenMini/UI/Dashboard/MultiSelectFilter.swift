@@ -58,9 +58,9 @@ struct MultiSelectFilter: View {
                 Text(selection.isEmpty ? L10n.text("全部 \(options.count) 项 · 可多选") : L10n.text("已选 \(selection.count) 项 · 点击外部即可收起"))
                     .font(.system(size: 11)).foregroundStyle(.secondary)
             }.padding(16).frame(width: 320)
-                .foregroundStyle(settings.isPrism ? Prism.silver : .primary)
-                .background(settings.isPrism ? Prism.panel : Color(nsColor: .windowBackgroundColor))
-                .tint(themeAccent())
+                .foregroundStyle(settings.isPrism ? Prism.silver : (settings.isKlein ? Klein.text : .primary))
+                .background(settings.isPrism ? Prism.panel : (settings.isKlein ? Klein.bgMid : Color(nsColor: .windowBackgroundColor)))
+                .tint(settings.isKlein ? Klein.kleinBright : themeAccent())
                 .preferredColorScheme(settings.isDarkSkin ? .dark : nil)
         }
         .onChange(of: presented) { _, showing in if showing { query = "" } }

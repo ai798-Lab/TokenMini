@@ -263,6 +263,64 @@ struct ThemedMenuLabel: View {
             }
             .font(Prism.label(11, on ? .bold : .medium))
             .foregroundStyle(on ? Prism.bg : Prism.secondary)
+        } else if settings.isKlein {
+            HStack(spacing: 6) {
+                Text(title)
+                    .font(.system(size: 11.5, weight: on ? .semibold : .medium))
+                    .foregroundStyle(on ? Klein.text : Klein.secondary)
+                if on {
+                    Text("\(count)")
+                        .font(.system(size: 10, weight: .bold).monospacedDigit())
+                        .foregroundStyle(Klein.text)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Color.white.opacity(0.22), in: Capsule())
+                }
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(on ? Klein.text.opacity(0.95) : Klein.secondary.opacity(0.8))
+            }
+        } else if settings.isGameBoy {
+            HStack(spacing: 5) {
+                Text(on ? "\(title) · \(count)" : title)
+                    .font(GameBoy.pixelFont(10, on ? .bold : .medium))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 7, weight: .bold))
+            }
+            .foregroundStyle(on ? GameBoy.lcdLightest : GameBoy.lcdInk)
+            .padding(.horizontal, 9).padding(.vertical, 5)
+            .background(on ? GameBoy.lcdInk : GameBoy.lcdLightest)
+            .overlay(Rectangle().strokeBorder(GameBoy.lcdInk, lineWidth: 1.5))
+        } else if settings.isWalkman {
+            HStack(spacing: 5) {
+                Text(on ? "\(title) · \(count)" : title)
+                    .font(.system(size: 10.5, weight: on ? .bold : .medium, design: .monospaced))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 7.5, weight: .bold))
+                    .opacity(on ? 0.9 : 0.75)
+            }
+            .foregroundStyle(on ? Color.black : Walkman.chrome)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(
+                on
+                    ? AnyShapeStyle(LinearGradient(colors: [Walkman.orangeSoft, Walkman.orange], startPoint: .top, endPoint: .bottom))
+                    : AnyShapeStyle(Walkman.shell),
+                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+            )
+            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .strokeBorder(on ? Walkman.orangeSoft.opacity(0.8) : Walkman.line, lineWidth: 1))
+        } else if settings.isPopArt {
+            HStack(spacing: 5) {
+                Text(on ? "\(title) · \(count)" : title)
+                    .font(.system(size: 11, weight: .heavy, design: .rounded))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .black))
+            }
+            .foregroundStyle(on ? PopArt.cardWhite : PopArt.ink)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(on ? PopArt.magenta : PopArt.cardWhite, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .strokeBorder(PopArt.ink, lineWidth: 1.6))
         } else {
         HStack(spacing: 4) {
             Text(count == 0 ? title : "\(title) · \(count)")
@@ -404,12 +462,22 @@ struct ThemedMenuChrome: ViewModifier {
             content
                 .menuStyle(.button)
                 .buttonStyle(.plain)
-                .foregroundStyle(Klein.text)
-                .padding(.horizontal, 10)
-                .frame(minHeight: 28)
-                .background(active ? Klein.kleinBright : Klein.glassFill, in: RoundedRectangle(cornerRadius: Klein.controlRadius, style: .continuous))
+                .tint(active ? Klein.text : Klein.secondary)
+                .foregroundStyle(active ? Klein.text : Klein.secondary)
+                .padding(.horizontal, 11)
+                .frame(height: 28)
+                .background {
+                    if active {
+                        RoundedRectangle(cornerRadius: Klein.controlRadius, style: .continuous)
+                            .fill(Klein.buttonGradient)
+                    } else {
+                        RoundedRectangle(cornerRadius: Klein.controlRadius, style: .continuous)
+                            .fill(Klein.glassFill)
+                    }
+                }
                 .overlay(RoundedRectangle(cornerRadius: Klein.controlRadius, style: .continuous)
-                    .strokeBorder(active ? Klein.iceLight.opacity(0.6) : Klein.line, lineWidth: 1))
+                    .strokeBorder(active ? Klein.iceLight.opacity(0.75) : Klein.line, lineWidth: 1))
+                .shadow(color: active ? Klein.kleinBright.opacity(0.35) : .clear, radius: 6, y: 1)
         } else { content }
     }
 }

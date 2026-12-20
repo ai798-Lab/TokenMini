@@ -225,9 +225,21 @@ private struct FilterBar: View {
                         Button(L10n.text("重置筛选")) { usage.filter = UsageFilter(time: usage.filter.time) }
                             .buttonStyle(ThemedToolbarButtonStyle())
                             .font(settings.isLED ? LED.display(10, .medium)
-                                  : (settings.isHUD ? HUD.mono(10) : .caption))
+                                  : (settings.isHUD ? HUD.mono(10)
+                                     : (settings.isKlein ? .system(size: 11.5, weight: .medium) : .caption)))
                             .foregroundStyle(settings.isLED ? LED.dim
-                                             : (settings.isHUD ? HUD.dim : Color.secondary))
+                                             : (settings.isHUD ? HUD.dim
+                                                : (settings.isKlein ? Klein.iceLight : Color.secondary)))
+                            .padding(.horizontal, settings.isKlein ? 10 : 0)
+                            .frame(height: settings.isKlein ? 28 : nil)
+                            .background {
+                                if settings.isKlein {
+                                    RoundedRectangle(cornerRadius: Klein.controlRadius, style: .continuous)
+                                        .fill(Klein.glassFill)
+                                        .overlay(RoundedRectangle(cornerRadius: Klein.controlRadius, style: .continuous)
+                                            .strokeBorder(Klein.line, lineWidth: 1))
+                                }
+                            }
                     }
                 }
                 if usage.filter != UsageFilter(time: usage.filter.time) { selectedFilters }
@@ -327,10 +339,52 @@ private struct FilterBar: View {
 
     private func chip(_ label: String, remove: @escaping () -> Void) -> some View {
         Button(action: remove) {
-            HStack(spacing: 5) { Text(label).lineLimit(1); Image(systemName: "xmark").font(.system(size: 8)) }
-                .font(.system(size: 11)).padding(.horizontal, 8).padding(.vertical, 5)
-                .foregroundStyle(themeAccent()).background(themeAccent().opacity(0.12), in: Capsule())
+            HStack(spacing: 5) {
+                Text(label).lineLimit(1)
+                Image(systemName: "xmark").font(.system(size: 8, weight: .bold))
+            }
+            .font(settings.isGameBoy ? GameBoy.pixelFont(9.5, .bold)
+                  : (settings.isWalkman ? .system(size: 10.5, weight: .medium, design: .monospaced)
+                     : (settings.isPopArt ? .system(size: 11, weight: .heavy, design: .rounded)
+                        : .system(size: 11, weight: settings.isKlein ? .medium : .regular))))
+            .padding(.horizontal, 9).padding(.vertical, 5)
+            .foregroundStyle(chipForeground)
+            .background { chipBackground }
         }.buttonStyle(.plain).help(L10n.text("取消选择：") + label).accessibilityLabel(L10n.text("取消选择：") + label)
+    }
+
+    private var chipForeground: Color {
+        switch settings.theme {
+        case .klein: return Klein.text
+        case .gameboy: return GameBoy.lcdInk
+        case .walkman: return Walkman.orangeSoft
+        case .popart: return PopArt.ink
+        default: return themeAccent()
+        }
+    }
+
+    @ViewBuilder
+    private var chipBackground: some View {
+        switch settings.theme {
+        case .klein:
+            Capsule()
+                .fill(Klein.glassFillHi)
+                .overlay(Capsule().strokeBorder(Klein.iceLight.opacity(0.45), lineWidth: 1))
+        case .gameboy:
+            Rectangle()
+                .fill(GameBoy.lcdLight)
+                .overlay(Rectangle().strokeBorder(GameBoy.lcdInk, lineWidth: 1.2))
+        case .walkman:
+            Capsule()
+                .fill(Walkman.panel)
+                .overlay(Capsule().strokeBorder(Walkman.orange.opacity(0.5), lineWidth: 1))
+        case .popart:
+            Capsule()
+                .fill(PopArt.yellow)
+                .overlay(Capsule().strokeBorder(PopArt.ink, lineWidth: 1.4))
+        default:
+            Capsule().fill(themeAccent().opacity(0.12))
+        }
     }
 
 }

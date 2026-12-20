@@ -55,6 +55,16 @@ final class LeaderboardStore: ObservableObject {
         max(1, (ranking?.refreshIntervalSeconds ?? 900) / 60)
     }
 
+    /// 当用户今日首次同步发生在当前 15 分钟榜单快照之后时，后端日榜快照暂未包含本人记录。
+    /// 返回已上报成功的当日汇总，用于避免面板误报「暂未上榜 / 0」。
+    var pendingDaySnapshotAggregate: RankingDailyAggregate? {
+        guard isJoined, period == .day, let usage else { return nil }
+        let agg = usage.rankingDailyAggregate()
+        guard agg.totalTokens > 0 || agg.estimatedCostMicroUSD > 0 else { return nil }
+        guard uploadedDayFingerprints[agg.localDay] != nil else { return nil }
+        return agg
+    }
+
     init(
         baseURL: URL = AppInfo.zopcAPIBase,
         sessionConfiguration: URLSessionConfiguration? = nil,
