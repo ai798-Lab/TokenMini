@@ -291,4 +291,48 @@ final class ZopcLeaderboardTests: XCTestCase {
         XCTAssertTrue(patched.entries[1].isMasked)
         XCTAssertEqual(patched.meEntry?.name, "亨了个特")
     }
+
+    @MainActor
+    func testSyncSkipsZeroBeforeInitialScanCompletes() async throws {
+        var uploadedBodies: [[String: Any]] = []
+        MockZopcURLProtocol.handler = { req, body in
+            let path = req.url?.path ?? ""
+            func json(_ obj: Any, status: Int = 200) -> (Int, Data) {
+                (status, try! JSONSerialization.data(withJSONObject: obj))
+            }
+            switch (req.httpMethod ?? "GET", path) {
+            case ("POST", "/auth/otp/verify"):
+                return json(["ok": true, "token": "acc-guard", "refreshToken": "ref-guard"])
+            case ("PUT", "/tokenmini/me/daily-usage"):
+                let parsed = body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+                uploadedBodies.append(parsed)
+                return json(["ok": true])
+            case ("GET", "/tokenmini/rankings"):
+                return json(["ok": true, "metric": "tokens", "period": "day", "periodStart": "2026-12-21", "entries": []])
+            case ("GET", "/tokenmini/rankings/me"):
+                return json([
+                    "ok": true, "period": "day", "periodStart": "2026-12-21",
+                    "profile": ["id": "u-guard", "displayId": "ZOPC000", "isMember": true, "nickname": "Sin", "publicProfile": true, "joinedAt": "2026-12-21T00:00:00Z"],
+                    "tokens": ["rank": NSNull(), "value": 0],
+                    "cost": ["rank": NSNull(), "value": 0],
+                ])
+            default:
+                return json(["ok": false], status: 404)
+            }
+        }
+        defer { MockZopcURLProtocol.handler = nil }
+
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.protocolClasses = [MockZopcURLProtocol.self]
+        let store = LeaderboardStore(baseURL: URL(string: "https://zopc.test")!, sessionConfiguration: cfg, persistTokens: false)
+        let usage = UsageStore()
+        XCTAssertNil(usage.lastScan)
+
+        store.start(usage: usage)
+        try await store.loginWithOTP(phone: "13800138017", code: "123456")
+        await store.syncIfNeeded(force: true)
+
+        // Before initial scan completes (`usage.lastScan == nil`), zero-usage payloads MUST NEVER be uploaded.
+        XCTAssertTrue(uploadedBodies.isEmpty, "Must not upload 0:0 before initial local scan completes")
+    }
 }

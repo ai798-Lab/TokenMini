@@ -30,6 +30,7 @@ final class LeaderboardStore: ObservableObject {
     private let uploadIntervalSeconds: TimeInterval = 15 * 60
     private let uploadJitterSeconds: TimeInterval = Double(Int.random(in: 0...120))
     private var started = false
+    private var syncedInitialScan = false
 
     var snapshotUpdatedAt: Date? {
         guard let raw = ranking?.updatedAt, !raw.isEmpty else { return nil }
@@ -55,16 +56,6 @@ final class LeaderboardStore: ObservableObject {
         max(1, (ranking?.refreshIntervalSeconds ?? 900) / 60)
     }
 
-    /// 当用户今日首次同步发生在当前 15 分钟榜单快照之后时，后端日榜快照暂未包含本人记录。
-    /// 返回已上报成功的当日汇总，用于避免面板误报「暂未上榜 / 0」。
-    var pendingDaySnapshotAggregate: RankingDailyAggregate? {
-        guard isJoined, period == .day, let usage else { return nil }
-        let agg = usage.rankingDailyAggregate()
-        guard agg.totalTokens > 0 || agg.estimatedCostMicroUSD > 0 else { return nil }
-        guard uploadedDayFingerprints[agg.localDay] != nil else { return nil }
-        return agg
-    }
-
     init(
         baseURL: URL = AppInfo.zopcAPIBase,
         sessionConfiguration: URLSessionConfiguration? = nil,
@@ -77,7 +68,8 @@ final class LeaderboardStore: ObservableObject {
             refreshToken = session.refreshToken
             isJoined = accessToken != nil || refreshToken != nil
             if let saved = UserDefaults.standard.dictionary(forKey: Self.uploadedDaysDefaultsKey) as? [String: String] {
-                uploadedDayFingerprints = saved
+                // 清理旧版本在首次扫描前误写入的 0:0 指纹，确保升级后立即补传当日真实消耗。
+                uploadedDayFingerprints = saved.filter { $0.value != "0:0" }
             }
         }
     }
@@ -90,13 +82,18 @@ final class LeaderboardStore: ObservableObject {
             .compactMap { $0 }
             .sink { [weak self] _ in
                 Task { @MainActor [weak self] in
-                    await self?.syncIfNeeded()
+                    guard let self else { return }
+                    let isFirstRealScan = !self.syncedInitialScan
+                    await self.syncIfNeeded(force: isFirstRealScan)
                 }
             }
         guard isJoined else { return }
         Task { [weak self] in
-            await self?.syncIfNeeded(force: true)
-            await self?.load()
+            guard let self else { return }
+            if usage.lastScan != nil {
+                await self.syncIfNeeded(force: true)
+            }
+            await self.load()
         }
     }
 
@@ -306,9 +303,16 @@ final class LeaderboardStore: ObservableObject {
     }
 
     func syncIfNeeded(force: Bool = false) async {
-        guard isJoined, let usage, !syncing else { return }
-        let aggregates = usage.rankingBackfillAggregates()
-        guard let todayDay = aggregates.last?.localDay else { return }
+        // 首次本地日志扫描完成前绝不上报，避免用空的 0:0 覆盖服务端已有记录并触发 15 分钟节流锁死真实上报。
+        guard isJoined, let usage, usage.lastScan != nil, !syncing else { return }
+        let allAggregates = usage.rankingBackfillAggregates()
+        guard let todayDay = allAggregates.last?.localDay else { return }
+        // 绝不上报 0:0：零消耗不会上榜，且严禁覆盖同日已有正值记录（如多设备或重启过渡态）。
+        let aggregates = allAggregates.filter { $0.totalTokens > 0 || $0.estimatedCostMicroUSD > 0 }
+        guard !aggregates.isEmpty else {
+            syncedInitialScan = true
+            return
+        }
 
         func dayFingerprint(_ agg: RankingDailyAggregate) -> String {
             "\(agg.totalTokens):\(agg.estimatedCostMicroUSD)"
@@ -328,7 +332,10 @@ final class LeaderboardStore: ObservableObject {
         if let todayPending, force || !historicalPending.isEmpty || !withinThrottleWindow {
             toUpload.append(todayPending)
         }
-        guard !toUpload.isEmpty else { return }
+        guard !toUpload.isEmpty else {
+            if force || !withinThrottleWindow { syncedInitialScan = true }
+            return
+        }
 
         syncing = true
         var uploadedAny = false
@@ -341,23 +348,22 @@ final class LeaderboardStore: ObservableObject {
                 uploadedAny = true
             }
             persistUploadedDayFingerprints()
+            syncedInitialScan = true
             lastSyncAt = Date()
             message = nil
-            if me != nil {
-                async let refreshedMe: RankingMeResponse? = try? authorized { token in
-                    try await self.api.myRanking(period: self.period, accessToken: token)
-                }
-                async let refreshedList: RankingListResponse? = try? authorized { token in
-                    try await self.api.rankings(metric: self.metric, period: self.period, accessToken: token)
-                }
-                let (nextMe, nextList) = await (refreshedMe, refreshedList)
-                if let nextMe {
-                    me = nextMe
-                    profile = nextMe.profile
-                }
-                if let nextList {
-                    ranking = Self.reconcileOwnEntry(in: nextList, with: profile)
-                }
+            async let refreshedMe: RankingMeResponse? = try? authorized { token in
+                try await self.api.myRanking(period: self.period, accessToken: token)
+            }
+            async let refreshedList: RankingListResponse? = try? authorized { token in
+                try await self.api.rankings(metric: self.metric, period: self.period, accessToken: token)
+            }
+            let (nextMe, nextList) = await (refreshedMe, refreshedList)
+            if let nextMe {
+                me = nextMe
+                profile = nextMe.profile
+            }
+            if let nextList {
+                ranking = Self.reconcileOwnEntry(in: nextList, with: profile)
             }
         } catch {
             if uploadedAny { persistUploadedDayFingerprints() }
@@ -517,6 +523,7 @@ final class LeaderboardStore: ObservableObject {
         if persistTokens {
             UserDefaults.standard.removeObject(forKey: Self.uploadedDaysDefaultsKey)
         }
+        syncedInitialScan = false
         lastSyncAt = nil
     }
 

@@ -275,22 +275,15 @@ struct LeaderboardView: View {
         metric: RankingMetric
     ) -> some View {
         let standingAccent = metric == .cost && settings.isPopArt ? PopArt.cobalt : accent
-        let pendingVal: Int64? = {
-            guard value?.rank == nil, let pending = leaderboard.pendingDaySnapshotAggregate else { return nil }
-            let raw = metric == .tokens ? pending.totalTokens : pending.estimatedCostMicroUSD
-            return raw > 0 ? raw : nil
-        }()
-        let displayValue = value?.rank == nil ? (pendingVal ?? value?.value ?? 0) : (value?.value ?? 0)
         return VStack(alignment: .leading, spacing: 5) {
             Text(title).font(captionFont).foregroundStyle(muted)
             HStack(alignment: .firstTextBaseline) {
-                Text(value?.rank.map { String(format: "#%02d", $0) }
-                     ?? (pendingVal != nil ? L10n.text("已同步 · 待下轮刷新") : L10n.text("暂未上榜")))
-                    .font(pendingVal != nil && value?.rank == nil ? .system(size: 14, weight: .semibold) : rankHeadlineFont)
+                Text(value?.rank.map { String(format: "#%02d", $0) } ?? L10n.text("暂未上榜"))
+                    .font(rankHeadlineFont)
                     .monospacedDigit()
-                    .foregroundStyle(value?.rank == nil ? (pendingVal != nil ? standingAccent : muted) : standingAccent)
+                    .foregroundStyle(value?.rank == nil ? muted : standingAccent)
                 Spacer()
-                Text(format(displayValue, metric: metric))
+                Text(format(value?.value ?? 0, metric: metric))
                     .font(valueHeadlineFont)
                     .monospacedDigit()
                     .foregroundStyle(primary)

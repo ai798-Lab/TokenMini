@@ -77,12 +77,16 @@ async fn sync_snapshot_aggregates(
     snapshot: &UsageSnapshot,
     force: bool,
 ) -> Result<(), ZopcError> {
-    let aggregates: Vec<RankingDailyAggregate> = if snapshot.ranking_backfill_aggregates.is_empty()
+    let aggregates: Vec<RankingDailyAggregate> = (if snapshot.ranking_backfill_aggregates.is_empty()
     {
         vec![snapshot.ranking_aggregate.clone()]
     } else {
         snapshot.ranking_backfill_aggregates.clone()
-    };
+    })
+    .into_iter()
+    // 严禁上报 0:0，避免覆盖同日服务端已有正值记录导致用户从排行榜消失。
+    .filter(|agg| agg.total_tokens > 0 || agg.estimated_cost_micro_usd > 0)
+    .collect();
 
     let to_upload: Vec<RankingDailyAggregate> = if force {
         aggregates
