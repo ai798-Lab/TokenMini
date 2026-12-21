@@ -19,8 +19,8 @@
   </p>
 
   <p>
-    <a href="https://download.tokenmini.cc/releases/v0.18.2/TokenMini-0.18.2.dmg"><strong>Download for macOS</strong></a>
-    · <a href="https://download.tokenmini.cc/releases/v0.18.2/TokenMini_0.18.2_x64-setup.exe"><strong>Download for Windows</strong></a>
+    <a href="https://download.tokenmini.cc/releases/v0.18.3/TokenMini-0.18.3.dmg"><strong>Download for macOS</strong></a>
+    · <a href="https://download.tokenmini.cc/releases/v0.18.3/TokenMini_0.18.3_x64-setup.exe"><strong>Download for Windows</strong></a>
     · <a href="#download-and-requirements">Verify downloads</a>
     · <a href="https://tokenmini.cc">Website</a>
     · <a href="#gallery">Gallery</a>
@@ -31,11 +31,11 @@
 ![TokenMini brand](website/public/brand/hero.png)
 
 > [!IMPORTANT]
-> **[TokenMini 0.18.2 (Build 35)](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.2)** adds three macOS themes and brings update reminders to Windows.
+> **[TokenMini 0.18.3 (Build 36)](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.3)** prevents empty reports from erasing leaderboard totals and adds cost estimates for more models.
 >
-> - **macOS** · Game Boy, Walkman and Pop Art join the theme picker. Leaderboards, switches and dialogs now match all eight themes. Classic, HUD and LED also offer a leaderboard shortcut in professional mode.
-> - **Windows** · Rankings open on the daily view. TokenMini now syncs earlier days in the current month and week, including weeks that span two months, so weekly and monthly totals include those days.
-> - **Both platforms** · Your leaderboard entry now reflects changes to your nickname or avatar immediately.
+> - **macOS** · TokenMini scans local records before syncing rankings at startup. It reuses scans of unchanged logs and caches recent filter results to speed up date and filter changes. Selected filters now match your theme.
+> - **Windows** · Sync skips days when both usage and cost are zero. On 0.18.2, right-click the tray icon to check for updates. On 0.18.1, download the installer manually.
+> - **Both platforms** · TokenMini now estimates costs for Gemini Helium, DeepSeek V4.1 Flash 1214, MiniMax M3.1 Flash and Codex Auto Review. It can infer missing model names from other entries in the same Antigravity session.
 
 ## Why TokenMini
 
@@ -110,13 +110,13 @@ All app screenshots above were captured from the built macOS app with privacy mo
 
 | Platform | Installer | SHA-256 | Signing |
 | --- | --- | --- | --- |
-| macOS 14+ · Apple Silicon | [Download DMG](https://download.tokenmini.cc/releases/v0.18.2/TokenMini-0.18.2.dmg) | [DMG checksum](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.2/TokenMini-0.18.2.dmg.sha256) | Developer ID signed and Apple notarized |
-| Windows x64 | [Download EXE](https://download.tokenmini.cc/releases/v0.18.2/TokenMini_0.18.2_x64-setup.exe) | [EXE checksum](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.2/TokenMini_0.18.2_x64-setup.exe.sha256) | Unsigned |
+| macOS 14+ · Apple Silicon | [Download DMG](https://download.tokenmini.cc/releases/v0.18.3/TokenMini-0.18.3.dmg) | [DMG checksum](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.3/TokenMini-0.18.3.dmg.sha256) | Developer ID signed and Apple notarized |
+| Windows x64 | [Download EXE](https://download.tokenmini.cc/releases/v0.18.3/TokenMini_0.18.3_x64-setup.exe) | [EXE checksum](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.3/TokenMini_0.18.3_x64-setup.exe.sha256) | Unsigned |
 
-Download from the links above or [GitHub Releases](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.2). In your downloads folder, run the command for your platform. Compare the SHA-256 value with the matching checksum above, ignoring letter case. If they differ, do not open the file.
+Download from the links above or [GitHub Releases](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.3). In your downloads folder, run the command for your platform. Compare the SHA-256 value with the matching checksum above, ignoring letter case. If they differ, do not open the file.
 
-- **macOS** · Run `shasum -a 256 TokenMini-0.18.2.dmg` in Terminal. Open the verified DMG, drag `TokenMini.app` into `/Applications` and launch it. Sparkle checks for signed updates.
-- **Windows** · Run `Get-FileHash .\TokenMini_0.18.2_x64-setup.exe -Algorithm SHA256` in PowerShell. Run the verified EXE and choose English or Simplified Chinese for setup. If you use TokenMini 0.18.1 on Windows, download and run the 0.18.2 installer to upgrade.
+- **macOS** · Run `shasum -a 256 TokenMini-0.18.3.dmg` in Terminal. Open the verified DMG, drag `TokenMini.app` into `/Applications` and launch it. Sparkle checks for signed updates.
+- **Windows** · Run `Get-FileHash .\TokenMini_0.18.3_x64-setup.exe -Algorithm SHA256` in PowerShell. Run the verified EXE and choose English or Simplified Chinese for setup. If you use TokenMini 0.18.1 on Windows, download and run the 0.18.3 installer to upgrade.
 
 Starting with 0.18.2, TokenMini for Windows checks for updates at startup and every six hours. You can also right-click the tray icon and select “检查更新” (Check for updates). When a new version is available, choose “立即更新” (Update now) in the popover, dashboard or leaderboard to open the download in your browser. Verify and run the installer to finish upgrading.
 
@@ -139,7 +139,7 @@ On macOS, use the project scripts to build a runnable app bundle.
 
 ```bash
 ./scripts/test.sh
-./scripts/build.sh 0.18.2 35
+./scripts/build.sh 0.18.3 36
 open dist/TokenMini.app
 ```
 

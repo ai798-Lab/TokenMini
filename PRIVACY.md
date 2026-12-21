@@ -1,6 +1,6 @@
 # TokenMini 隐私说明
 
-更新日期 2026-12-19
+更新日期 2026-12-21
 
 TokenMini 是支持 macOS 和 Windows 的开源应用。无需登录即可在本机查看 AI 用量和预估费用，也可以浏览公开榜单。只有登录并加入消耗排行后，应用才会向 ZOPC 同步用量汇总。产品统计和排行榜相互独立。
 
@@ -11,7 +11,7 @@ TokenMini 只读访问支持的本机用量记录，在本机按产品和模型�
 macOS 版还会根据使用的功能处理以下数据。
 
 - 系统指标包括 CPU、内存、网络、磁盘、电池、温度、风扇与进程信息。
-- AI 会话统计支持本机 Claude Code 日志及 Codex 的普通、归档与压缩会话。Codex 计量账本保存在 `~/Library/Application Support/TokenMini/metering/`，记录时间、模型、token 数、项目简称、会话标识以及用于识别源文件的路径和文件状态。会话正文留在原会话文件中。
+- AI 会话统计支持本机 Claude Code 日志及 Codex 的普通、归档与压缩会话。为减少重复扫描，应用在 `~/Library/Application Support/TokenMini/metering/` 保存 Claude Code、Codex、Kimi、Gemini CLI 和 Antigravity 的计量记录。记录可能包含时间、模型、Token 数、费用、项目名、会话标识、源文件路径及文件状态，不含会话正文。
 - 项目或 Agent 可把 DeepSeek 的请求标识和实际用量写入本机接入目录。TokenMini 对记录去重并存入本机用量账本。
 - 用量工作台读取支持的工具在本机保存的计量记录，包括 WorkBuddy、Grok Build 终端和 OpenCode。用户也可以导入其他产品的计量文件。产品、模型、用量、金额和用于归类与去重的标识保存在本机。
 - 在用户主动使用 Skills 管理功能时，应用读取或修改 Claude/Codex Skills 目录。

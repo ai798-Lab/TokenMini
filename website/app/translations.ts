@@ -1,16 +1,16 @@
 export const english = {
   "本版更新": "What’s new",
   "在 GitHub 查看发布说明": "View release notes on GitHub",
-  "新增 3 套桌面皮肤": "Three new desktop themes",
-  "「掌机点阵」还原 Game Boy 的 8 位橄榄绿液晶屏。「透明随身听」让你透过 Walkman 外壳看见电路和磁带仓。「波普嬉皮」则取材于 1968 年的丝网版画。": "Game Boy recreates an olive-green 8-bit LCD. Walkman reveals the circuit board and cassette deck through a clear shell. Pop Art draws on the screen prints of 1968.",
-  "排行榜适配全部 8 套主题": "Rankings match all 8 themes",
-  "排行榜、开关、登录窗口、资料编辑和隐私弹窗都会跟随当前主题。经典、HUD 和 LED 主题的专业模式也能直接打开排行榜。": "The leaderboard, switches and dialogs for sign-in, profile editing and privacy follow your theme. Pro mode now offers direct access to rankings in Classic, HUD and LED.",
-  "补齐周榜和月榜用量": "More accurate weekly and monthly totals",
-  "排行榜默认显示日榜。加入排行后，应用每 15 分钟在后台同步一次，自动补传本月 1 日以来的每日汇总。本周若跨月，也会补齐上个月属于本周的记录。": "Rankings open on the daily view. Once you join, the app syncs every 15 minutes in the background and fills in daily totals from the first of the month, including any days of this week that fell in the previous month.",
-  "新版提醒和一键下载": "Update alerts and one-click downloads",
-  "旧版用户请先手动安装本版。此后，应用会在启动时和每隔 6 小时检查官网更新。也可右键点击托盘图标，选择「检查更新」。发现新版时，点击浮窗、中控台或排行榜顶部的「立即更新」下载安装包，运行后即可覆盖升级。": "Install this release manually to get alerts. The app checks for updates at launch and every 6 hours. You can also right-click the tray icon and choose Check for updates. When an update is available, click the banner in the popover, dashboard or leaderboard to download the installer. Run it to upgrade.",
-  "昵称和头像即时更新": "Profile changes appear right away",
-  "更换昵称或头像后，排行榜上你这一行会立即更新，无需等待下次同步。": "Change your nickname or avatar and your row on the leaderboard updates immediately, without waiting for the next sync.",
+  "先扫描用量，再同步排行榜": "Rankings wait for the first scan",
+  "加入排行后，每次启动都会先扫描本机用量，再同步，避免空记录覆盖当天的用量。同步成功后，应用会刷新榜单和个人排名。": "If you’ve joined the leaderboard, TokenMini scans your usage at startup before syncing. This keeps empty reports from erasing today’s totals. After a successful sync, it reloads the board and your rank.",
+  "更快切换时间范围和筛选条件": "Faster date and filter changes",
+  "重启后，应用会跳过 Claude Code 等工具中未变动的日志。近 30 天用量和最近的筛选结果会暂存，方便来回切换。已选标签也会跟随主题。": "After a restart, TokenMini reuses scan results for unchanged logs from tools like Claude Code. It also reuses calculations for the last 30 days and recent filters. Selected filters now match your theme.",
+  "同步时跳过空记录": "Empty days no longer overwrite totals",
+  "如果某天的 Token 用量和预估费用都为零，TokenMini 会跳过这一天。即使从另一台电脑同步，榜上已有的当天用量也不会被零值覆盖。": "TokenMini skips days when both usage and estimated cost are zero. An empty report from another computer can no longer replace the totals already on the leaderboard.",
+  "如何升级": "How to upgrade",
+  "在 0.18.2 中，右键点击托盘图标，选择「检查更新」，再点「立即更新」下载安装包。0.18.1 用户请从本页下载。核对校验值后，运行安装包即可升级。": "On 0.18.2, right-click the tray icon, choose Check for updates, then select Update now to download the installer. On 0.18.1, download it from this page. Verify the checksum and run the installer.",
+  "更多模型支持费用估算": "Cost estimates for more models",
+  "两端都能估算 Gemini Helium、DeepSeek V4.1 Flash 1214、MiniMax M3.1 Flash 和 Codex Auto Review 的费用。Antigravity 记录里的模型名缺失或只是占位符时，应用会尝试根据同一会话中的其他记录推断。": "Both apps now estimate costs for Gemini Helium, DeepSeek V4.1 Flash 1214, MiniMax M3.1 Flash and Codex Auto Review. When an Antigravity entry has a missing or placeholder model name, TokenMini tries to infer it from other entries in that session.",
   "加入排行榜后，TokenMini 会同步每日用量和预估费用汇总。昵称和头像按你的隐私设置展示。": "If you join the rankings, TokenMini syncs daily token totals and estimated costs. Your privacy settings control how your name and avatar appear.",
   "每一枚，都有迹可循。": "Every token, accounted for.",
   "两端都能按产品和模型查看本地用量与预估费用。macOS 版目录收录 114 款产品，其中 11 项可读取本机记录。Windows 版支持 Claude Code、Codex CLI、Gemini CLI 和 Antigravity。": "Both apps break down local usage and estimated costs by product and model. The macOS directory lists 114 products, including 11 with local readers. Windows supports Claude Code, Codex CLI, Gemini CLI and Antigravity.",
@@ -75,6 +75,7 @@ export const english = {
   "默认留在本机的数据": "Data that stays on your device by default",
   "macOS 版读取 CPU、内存、网络、磁盘、电池、温度、风扇与进程信息。": "The macOS app reads CPU, memory, network, disk, battery, temperature, fan and process information.",
   "两端都在本机读取支持的用量记录。Windows 版支持 Claude Code、Codex CLI、Gemini CLI 和 Antigravity。macOS 版还可汇总你提供的用量导出和账单。": "Both apps read supported usage records locally. Windows supports Claude Code, Codex CLI, Gemini CLI and Antigravity. The macOS app can also summarize usage exports and bills you provide.",
+  "macOS 版会在本机缓存 Claude Code、Codex、Kimi、Gemini CLI 和 Antigravity 的扫描结果。缓存可能包含时间、模型、Token 数、费用、项目名、会话标识、源文件路径及文件状态，不含会话正文。": "On macOS, TokenMini caches scan results for Claude Code, Codex, Kimi, Gemini CLI and Antigravity on your Mac. The cache may include timestamps, models, token counts, costs, project names, session IDs, source file paths and file metadata. It excludes conversation content.",
   "macOS 版仅在你主动管理 Skills 时读取或修改相应目录。": "The macOS app reads or changes Skill directories only when you use the management tools.",
   "会话正文、提示词、回复内容、项目名、路径、模型明细、session ID、Claude/Codex 凭证、API Key、系统进程、文件名和设备序列号都不会上传到排行榜服务。": "Conversation content, prompts, responses, project names, paths, model breakdowns, session IDs, Claude/Codex credentials, API keys, system processes, file names, and device serial numbers are not uploaded to the rankings service.",
   "登录与社区排行": "Sign-in and community rankings",
@@ -132,6 +133,6 @@ export const english = {
   "本地优先": "LOCAL FIRST",
   "经典": "CLASSIC",
   "TOKENMINI 社区": "TOKENMINI COMMUNITY",
-  "隐私 · 2026-12-17": "PRIVACY · 2026-12-17"
+  "隐私 · 2026-12-21": "PRIVACY · 2026-12-21"
 } as const;
 export type TranslationKey = keyof typeof english;

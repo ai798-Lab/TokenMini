@@ -19,8 +19,8 @@
   </p>
 
   <p>
-    <a href="https://download.tokenmini.cc/releases/v0.18.2/TokenMini-0.18.2.dmg"><strong>下载 macOS 版</strong></a>
-    · <a href="https://download.tokenmini.cc/releases/v0.18.2/TokenMini_0.18.2_x64-setup.exe"><strong>下载 Windows 版</strong></a>
+    <a href="https://download.tokenmini.cc/releases/v0.18.3/TokenMini-0.18.3.dmg"><strong>下载 macOS 版</strong></a>
+    · <a href="https://download.tokenmini.cc/releases/v0.18.3/TokenMini_0.18.3_x64-setup.exe"><strong>下载 Windows 版</strong></a>
     · <a href="#下载与要求">校验安装包</a>
     · <a href="https://tokenmini.cc/zh/">官网</a>
     · <a href="#产品图集">产品图集</a>
@@ -31,11 +31,11 @@
 ![TokenMini 品牌主视觉](website/public/brand/hero.png)
 
 > [!IMPORTANT]
-> **[TokenMini 0.18.2（Build 35）](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.2)** 新增三套 macOS 主题，Windows 版开始支持更新提醒。
+> **[TokenMini 0.18.3（Build 36）](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.3)** 修复了排行榜用量可能被空记录覆盖的问题，新增多款模型的费用估算。
 >
-> - **macOS** · 新增掌机点阵、透明随身听和波普嬉皮。排行榜、开关和弹窗已适配全部八套主题。经典、HUD、LED 的专业模式也可直接打开排行榜。
-> - **Windows** · 排行榜默认展示日榜。应用会补传本月和本周的历史日汇总，跨月周也能覆盖，修复周榜和月榜数据偏少的问题。
-> - **两端** · 修改昵称或头像后，排行榜上自己的那一行会立即更新。
+> - **macOS** · 启动后先扫描本机记录，再同步排行榜。应用会复用未变动日志的扫描结果，加快时间范围和筛选条件的切换。已选标签会随主题改变样式。
+> - **Windows** · 同步排行榜时跳过 Token 用量和费用均为零的日期。0.18.2 用户可右键点击托盘图标检查更新，0.18.1 用户请手动下载安装包。
+> - **两端** · 支持估算 Gemini Helium、DeepSeek V4.1 Flash 1214、MiniMax M3.1 Flash 和 Codex Auto Review 的费用。Antigravity 记录缺少模型名时，会尝试从同一会话的其他记录推断。
 
 ## 为什么是 TokenMini
 
@@ -109,13 +109,13 @@ Windows 版读取本机的 Claude Code、Codex、Antigravity 和 Gemini CLI 用�
 
 | 系统 | 安装包 | SHA-256 | 签名 |
 | --- | --- | --- | --- |
-| macOS 14 及以上 · Apple Silicon | [下载 DMG](https://download.tokenmini.cc/releases/v0.18.2/TokenMini-0.18.2.dmg) | [DMG 校验值](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.2/TokenMini-0.18.2.dmg.sha256) | Developer ID 签名，已通过 Apple 公证 |
-| Windows x64 | [下载 EXE](https://download.tokenmini.cc/releases/v0.18.2/TokenMini_0.18.2_x64-setup.exe) | [EXE 校验值](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.2/TokenMini_0.18.2_x64-setup.exe.sha256) | 未签名 |
+| macOS 14 及以上 · Apple Silicon | [下载 DMG](https://download.tokenmini.cc/releases/v0.18.3/TokenMini-0.18.3.dmg) | [DMG 校验值](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.3/TokenMini-0.18.3.dmg.sha256) | Developer ID 签名，已通过 Apple 公证 |
+| Windows x64 | [下载 EXE](https://download.tokenmini.cc/releases/v0.18.3/TokenMini_0.18.3_x64-setup.exe) | [EXE 校验值](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.3/TokenMini_0.18.3_x64-setup.exe.sha256) | 未签名 |
 
-从上表或 [GitHub Releases](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.2) 下载安装包。在下载目录执行对应命令，将结果与表中的 SHA-256 校验值逐位核对（不区分大小写）。若不一致，请勿打开文件。
+从上表或 [GitHub Releases](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.3) 下载安装包。在下载目录执行对应命令，将结果与表中的 SHA-256 校验值逐位核对（不区分大小写）。若不一致，请勿打开文件。
 
-- **macOS** · 在终端执行 `shasum -a 256 TokenMini-0.18.2.dmg`。校验通过后打开 DMG，将 `TokenMini.app` 拖入「应用程序」并启动。后续可通过 Sparkle 获取已签名更新。
-- **Windows** · 在 PowerShell 执行 `Get-FileHash .\TokenMini_0.18.2_x64-setup.exe -Algorithm SHA256`。校验通过后运行 EXE，选择简体中文或英文安装。如果正在使用 Windows 版 TokenMini 0.18.1，请手动下载并运行 0.18.2 安装包，覆盖升级。
+- **macOS** · 在终端执行 `shasum -a 256 TokenMini-0.18.3.dmg`。校验通过后打开 DMG，将 `TokenMini.app` 拖入「应用程序」并启动。后续可通过 Sparkle 获取已签名更新。
+- **Windows** · 在 PowerShell 执行 `Get-FileHash .\TokenMini_0.18.3_x64-setup.exe -Algorithm SHA256`。校验通过后运行 EXE，选择简体中文或英文安装。如果正在使用 Windows 版 TokenMini 0.18.1，请手动下载并运行 0.18.3 安装包，覆盖升级。
 
 从 0.18.2 起，Windows 版在启动时及运行期间每 6 小时检查更新。你也可以右键点击托盘图标，选择「检查更新」。发现新版后，点击浮窗、中控台或排行榜顶部的「立即更新」，即可在浏览器中下载安装包。校验通过后自行运行安装程序完成升级。
 
@@ -138,7 +138,7 @@ Windows 版的 Rust 测试、界面构建和打包步骤见 [Tauri 2 项目](des
 
 ```bash
 ./scripts/test.sh
-./scripts/build.sh 0.18.2 35
+./scripts/build.sh 0.18.3 36
 open dist/TokenMini.app
 ```
 
