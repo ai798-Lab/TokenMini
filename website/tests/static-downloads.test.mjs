@@ -6,6 +6,21 @@ import { publicBuild, publicVersion, releaseUrl, sourceUrl, windowsUrl } from ".
 const read = path => readFile(new URL("../../site/" + path, import.meta.url), "utf8");
 const release = JSON.parse(await read("release.json"));
 
+test("both homepages and READMEs link only to current installers and checksums", async () => {
+  const expected = [releaseUrl, windowsUrl];
+  for (const url of [releaseUrl, windowsUrl]) {
+    expected.push(`${sourceUrl}/releases/download/v${publicVersion}/${url.split("/").pop()}.sha256`);
+  }
+  for (const path of ["index.html", "zh/index.html", "../README.md", "../README.zh-CN.md"]) {
+    const text = await read(path);
+    const downloads = text.match(/https:\/\/[^\s"<>)]*\/TokenMini[-_][^\s"<>)]*\.(?:dmg|exe)(?:\.sha256)?/g);
+    assert.deepEqual(new Set(downloads), new Set(expected), path);
+    if (path.endsWith(".md")) {
+      assert.ok(text.includes(`./scripts/build.sh ${publicVersion} ${publicBuild}`), path);
+    }
+  }
+});
+
 test("the production release manifest and both Sparkle feeds agree", async () => {
   assert.equal(release.channel, "stable");
   assert.equal(release.version, publicVersion);

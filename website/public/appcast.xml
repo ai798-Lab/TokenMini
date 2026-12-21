@@ -4,41 +4,39 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>TokenMini</title>
         <item>
-            <title>0.18.2</title>
-            <pubDate>Sat, 19 Dec 2026 11:53:30 +0800</pubDate>
+            <title>0.18.3</title>
+            <pubDate>Mon, 21 Dec 2026 19:41:20 +0800</pubDate>
             <link>https://tokenmini.cc</link>
-            <sparkle:version>35</sparkle:version>
-            <sparkle:shortVersionString>0.18.2</sparkle:shortVersionString>
+            <sparkle:version>36</sparkle:version>
+            <sparkle:shortVersionString>0.18.3</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[# TokenMini 0.18.2
+            <description sparkle:format="markdown"><![CDATA[# TokenMini 0.18.3
 
-macOS 14 及以上（Apple Silicon）· Build 35 · Windows x64
+macOS 14 及以上（Apple Silicon）· Build 36 · Windows x64
 
-- **三套新皮肤**。macOS 新增掌机点阵（Game Boy 风格的 8 位橄榄绿液晶屏）、透明随身听（Walkman 透壳电路与磁带机）和波普嬉皮（1968 年丝网版画风格）。
-- **八套主题全面适配**。macOS 排行榜、开关，以及登录、编辑资料和隐私弹窗都会跟随主题变化。经典、HUD 和 LED 的专业模式也能直接打开排行榜。
-- **Windows 周榜和月榜更准确**。加入排行后，应用会补传当月 1 日以来的每日用量汇总。若本周跨月，也会补齐上月属于本周的日期。应用运行时每 15 分钟在后台同步一次，排行榜默认打开日榜。
-- **Windows 新增更新提醒**。启动时及此后每 6 小时检查一次新版，也可右键托盘图标选择「检查更新」。发现新版时，浮窗、中控台和排行榜顶部都会显示提醒。点击即可下载安装包，运行后覆盖升级。
-- **修改资料后立即刷新**。macOS 与 Windows 上更改昵称或头像后，排行榜中自己的那一行会立即显示新资料。
+- **修复重启后排名可能消失的问题。** 两端都会跳过 Token 和预估费用同时为零的日汇总，避免覆盖当天已有的用量。Mac 会等首次扫描完成再同步，上传成功后重新读取排名。
+- **在 Mac 上更快切换时间范围。** 重新打开应用时复用本地扫描结果，切换日期时优先显示已计算的统计。各套主题下的筛选按钮样式也做了调整。
+- **改进 Antigravity 模型识别。** 两端遇到模型名缺失或只记录了占位符时，会参考同一会话中已知的模型名。无法判断的记录仍显示为未知。
+- **更新两端的费用估算。** 补充 Gemini Helium、DeepSeek V4.1 Flash 1214、MiniMax M3.1 Flash 和 Codex Auto Review 的计价或别名。实际费用以服务商账单为准。
 
-Windows 0.18.1 用户请先手动下载并运行本次的 .exe 安装包。更新提醒从 0.18.2 开始提供。
+Windows 用户下载 .exe 后运行安装包即可升级。0.18.1 及更早版本请从官网手动下载。
 
 ## English
 
-macOS 14 or later (Apple Silicon) · Build 35 · Windows x64
+macOS 14 or later (Apple Silicon) · Build 36 · Windows x64
 
-- **Three new macOS themes.** Game Boy brings an olive-green 8-bit LCD, Walkman reveals the circuitry and cassette deck through a transparent shell, and Pop Art draws on 1968 screen prints.
-- **All eight macOS themes now cover the leaderboard.** Switches and dialogs for signing in, editing your profile and managing privacy also follow your theme. Open the leaderboard directly from Pro mode in Classic, HUD and LED.
-- **More accurate weekly and monthly rankings on Windows.** After you join, TokenMini backfills daily totals from the first of the month and includes any days of the current week that fall in the previous month. It syncs every 15 minutes while running and opens the daily rankings by default.
-- **Windows update notifications.** TokenMini checks at startup and every six hours. You can also right-click the tray icon and select Check for Updates. When a release is available, download the installer from the top of the popover, dashboard or leaderboard, then run it to upgrade in place.
-- **Immediate profile updates.** Your own leaderboard row now reflects nickname and avatar changes immediately on both macOS and Windows.
+- **Keep existing leaderboard totals after a restart.** Both apps skip days with zero tokens and zero estimated cost. The Mac app waits for the first scan before syncing and reloads rankings after a successful upload.
+- **Switch date ranges faster on Mac.** TokenMini reuses local scan results across launches and shows previously calculated totals when available. Filter buttons have also been refined across themes.
+- **Identify more Antigravity usage.** When a model name is missing or a placeholder, both apps look for a known model in the same conversation. Unresolved entries remain unknown.
+- **Updated cost estimates on both platforms.** This release adds pricing or aliases for Gemini Helium, DeepSeek V4.1 Flash 1214, MiniMax M3.1 Flash and Codex Auto Review. Your provider's invoice determines actual charges.
 
-Windows 0.18.1 users need to download and run this release’s .exe manually. Update notifications start with 0.18.2.
+On Windows, run the downloaded .exe to upgrade. If you use 0.18.1 or earlier, download it manually from the website.
 ]]></description>
-            <enclosure url="https://download.tokenmini.cc/releases/v0.18.2/TokenMini-0.18.2.dmg" length="9272377" type="application/octet-stream" sparkle:edSignature="xP11b2pPCyMiYlM3kIQNvPKWZouLLjTpOwuoOpY3VwElmN7IbloJOLqBmrcGjjVP1bSCo77HyME5aoHPCKynAg=="></enclosure>
+            <enclosure url="https://download.tokenmini.cc/releases/v0.18.3/TokenMini-0.18.3.dmg" length="9327061" type="application/octet-stream" sparkle:edSignature="/9QX/YCqHK4ZencQZXM2pOYamgB4v1zuCDFUcMZNmlNkN4bXnCM4BHom0DLWlmSVv8tJV8SrDqkkGxvdGfGyDw=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: fQrRPzsaJblMs9Tb6wxLoC7vA8DgqSL6dtKNtIQl0eDwkKfhf4JPX9T6y5hUyGrX6yqVvlIuYjIf/sYbjrW3Cg==
-length: 3839
+edSignature: JVu6d0/arb85ZI32zr5CQgWARK0PzM/JtgVUWVn6lQGhQZHE0oDBVbYUO4MtUEBy70UjouDT7DFt4uHEdJqjAA==
+length: 3247
 -->
