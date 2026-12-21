@@ -10,7 +10,7 @@ import KineticShell from "./kinetic-shell";
 import { installers, preferredPlatform, publicBuild, publicVersion, sourceUrl, windowsChecksum } from "./brand-config";
 
 const getFeatures = (t: ReturnType<typeof useLanguage>["t"]) => [
-  { n: "01", icon: Activity, en: t("Token 用量分析"), title: t("每一枚，都有迹可循。"), copy: t("两端都能按产品和模型查看本地用量与预估费用。macOS 版目录收录 114 款产品，其中 11 项可读取本机记录。Windows 版支持 Claude Code、Codex CLI、Gemini CLI 和 Antigravity。"), tags: ["CLAUDE CODE", "CODEX", t("本地优先")] },
+  { n: "01", icon: Activity, en: t("Token 用量分析"), title: t("每一枚，都有迹可循。"), copy: t("两端都能按产品和模型查看本地用量与预估费用。macOS 版目录收录 114 款产品，其中 11 项可读取本机记录。Windows 版支持 Claude Code、Codex CLI、Gemini CLI、Antigravity 和 Kimi Code。"), tags: ["CLAUDE CODE", "CODEX", t("本地优先")] },
   { n: "02", icon: Zap, en: t("额度感知"), title: t("尽兴投入，心中有数。"), copy: t("macOS 版可查看服务商报告的余额、剩余额度和重置时间。多个模型共用一个套餐时，工作台会标明共享额度。"), tags: [t("额度窗口"), t("重置倒计时"), t("按需提醒")] },
   { n: "03", icon: Cpu, en: t("系统脉搏"), title: t("电脑状态，一目了然。"), copy: t("在 macOS 菜单栏查看 CPU、内存、网络和磁盘状态。切换主题，选择适合自己的显示方式。"), tags: ["HUD", "LED", t("经典")] },
 ];

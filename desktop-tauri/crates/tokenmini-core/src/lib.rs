@@ -433,6 +433,76 @@ mod tests {
         );
     }
 
+    #[test]
+    fn scanner_parses_kimi_modern_legacy_and_dedupes_migration_copies() {
+        let dir = TempDir::new().expect("tempdir");
+        let root = dir.path();
+
+        let modern_wire = root.join(".kimi-code/sessions/proj/sess-1/agents/main/wire.jsonl");
+        let legacy_wire = root.join(".kimi/sessions/proj/sess-1/wire.jsonl");
+        fs::create_dir_all(modern_wire.parent().unwrap()).unwrap();
+        fs::create_dir_all(legacy_wire.parent().unwrap()).unwrap();
+
+        let ts_ms: i64 = 1_797_850_000_000; // 2026-12-21
+        let turn_row = serde_json::json!({
+            "type": "usage.record",
+            "time": ts_ms,
+            "model": "kimi-code/k3.1-pro",
+            "usageScope": "turn",
+            "usage": {
+                "inputOther": 1_000,
+                "output": 200,
+                "inputCacheRead": 800,
+                "inputCacheCreation": 50
+            }
+        })
+        .to_string();
+        let session_summary_row = serde_json::json!({
+            "type": "usage.record",
+            "time": ts_ms,
+            "model": "kimi-code/k3.1-pro",
+            "usageScope": "session",
+            "usage": {
+                "inputOther": 9_999,
+                "output": 9_999
+            }
+        })
+        .to_string();
+        let legacy_status_row = serde_json::json!({
+            "timestamp": ts_ms + 5_000,
+            "message": {
+                "type": "StatusUpdate",
+                "payload": {
+                    "message_id": "m-legacy-1",
+                    "model": "kimi-code/k3",
+                    "token_usage": {
+                        "input_other": 500,
+                        "output": 100,
+                        "input_cache_read": 400,
+                        "input_cache_creation": 0
+                    }
+                }
+            }
+        })
+        .to_string();
+
+        fs::write(&modern_wire, format!("{turn_row}\n{session_summary_row}\n")).unwrap();
+        // Migration duplicate of turn_row + distinct legacy StatusUpdate
+        fs::write(&legacy_wire, format!("{turn_row}\n{legacy_status_row}\n")).unwrap();
+
+        let roots = ScanRoots::from_home(root);
+        let now_utc = Utc.timestamp_millis_opt(ts_ms + 60_000).unwrap();
+        let snap = scan_from_roots_at(&roots, now_utc);
+
+        // turn_row (2050 tokens, deduped across .kimi-code & .kimi) + legacy_status_row (1000 tokens) = 3050
+        assert_eq!(snap.today.tokens, 3_050);
+        assert_eq!(snap.today.event_count, 2);
+        assert!(snap.today.cost_usd > 0.0);
+        let kimi = snap.by_product.iter().find(|p| p.id == "kimi").expect("kimi product");
+        assert_eq!(kimi.label, "Kimi Code");
+        assert_eq!(kimi.tokens, 3_050);
+    }
+
     // ========================================================================
     // ZOPC Contract & HTTP Client Tests
     // ========================================================================

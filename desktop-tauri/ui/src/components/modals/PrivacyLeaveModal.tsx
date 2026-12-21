@@ -68,7 +68,7 @@ export const PrivacyLeaveModal: React.FC<PrivacyLeaveModalProps> = ({
       widthClass="max-w-[404px]"
     >
       {errorText && (
-        <div className="mb-3.5 rounded-[4px] border border-[#F06464]/35 bg-[#F06464]/10 px-2.5 py-2 text-[11px] text-[#F06464]">
+        <div className="mb-3.5 rounded-[4px] border border-tm-danger/35 bg-tm-danger/10 px-2.5 py-2 text-[11px] text-tm-danger">
           {errorText}
         </div>
       )}
@@ -76,12 +76,12 @@ export const PrivacyLeaveModal: React.FC<PrivacyLeaveModalProps> = ({
       {!confirmingLeave ? (
         <div className="space-y-4">
           {/* Privacy toggle box */}
-          <div className="flex items-start justify-between gap-3 rounded-[6px] border border-[#404B39] bg-[#1F261E] p-3">
+          <div className="flex items-start justify-between gap-3 rounded-[6px] border border-tm-line bg-tm-panel-hi p-3">
             <div className="space-y-1">
-              <div className="text-[12px] font-semibold text-[#F1F1E9]">
+              <div className="text-[12px] font-semibold text-tm-text">
                 公开展示头像、昵称与 ID
               </div>
-              <p className="text-[11px] text-[#B7C1B1] leading-relaxed">
+              <p className="text-[11px] text-tm-secondary leading-relaxed">
                 关闭后，其他用户在排行榜里看不到你的真实头像与编号，昵称仅保留末位字。
               </p>
             </div>
@@ -96,8 +96,8 @@ export const PrivacyLeaveModal: React.FC<PrivacyLeaveModalProps> = ({
           </div>
 
           {/* Live masked preview */}
-          <div className="rounded-[4px] border border-[#404B39] bg-[#0B0D0C] p-3 space-y-2">
-            <div className="text-[11px] text-[#9AA88E]">其他用户在榜单里看到的你：</div>
+          <div className="rounded-[4px] border border-tm-line bg-tm-bg p-3 space-y-2">
+            <div className="text-[11px] text-tm-muted">其他用户在榜单里看到的你：</div>
             <div className="flex items-center gap-2.5">
               <ZopcAvatar
                 avatarRef={profile?.avatarRef}
@@ -108,10 +108,10 @@ export const PrivacyLeaveModal: React.FC<PrivacyLeaveModalProps> = ({
                 size={30}
               />
               <div className="min-w-0">
-                <div className="text-[12px] font-semibold text-[#F1F1E9] truncate">
+                <div className="text-[12px] font-semibold text-tm-text truncate">
                   {isPublic ? displayName : maskNickname(displayName)}
                 </div>
-                <div className="text-[11px] text-[#9AA88E] tabular-nums">
+                <div className="text-[11px] text-tm-muted tabular-nums">
                   {isPublic
                     ? profile?.displayId ?? ''
                     : profile?.isMember
@@ -122,12 +122,12 @@ export const PrivacyLeaveModal: React.FC<PrivacyLeaveModalProps> = ({
             </div>
           </div>
 
-          <div className="pt-3 border-t border-[#404B39]/50 flex items-center justify-between">
+          <div className="pt-3 border-t border-tm-line/50 flex items-center justify-between">
             <button
               type="button"
               disabled={busy}
               onClick={() => setConfirmingLeave(true)}
-              className="text-[12px] font-medium text-[#F06464] hover:text-[#ff8080] cursor-pointer disabled:opacity-40 transition-colors"
+              className="text-[12px] font-medium text-tm-danger hover:text-[#ff8080] cursor-pointer disabled:opacity-40 transition-colors"
             >
               退出并删除榜单数据
             </button>
@@ -142,9 +142,9 @@ export const PrivacyLeaveModal: React.FC<PrivacyLeaveModalProps> = ({
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex items-start gap-2.5 rounded-[6px] border border-[#F06464]/35 bg-[#F06464]/10 p-3">
-            <AlertTriangle className="w-4 h-4 text-[#F06464] shrink-0 mt-0.5" />
-            <p className="text-[12px] text-[#F1F1E9] leading-relaxed">
+          <div className="flex items-start gap-2.5 rounded-[6px] border border-tm-danger/35 bg-tm-danger/10 p-3">
+            <AlertTriangle className="w-4 h-4 text-tm-danger shrink-0 mt-0.5" />
+            <p className="text-[12px] text-tm-text leading-relaxed">
               退出后会停止同步并删除公开排行榜数据，你在 ZOPC 官网的账号与资料不受影响；TokenMini 的全部本地监控功能仍可正常使用。
             </p>
           </div>
@@ -162,7 +162,7 @@ export const PrivacyLeaveModal: React.FC<PrivacyLeaveModalProps> = ({
               type="button"
               disabled={busy}
               onClick={handleLeave}
-              className="prism-btn border-[#F06464] bg-[#F06464] text-[#0B0D0C] font-bold hover:bg-[#f57a7a] hover:text-[#0B0D0C]"
+              className="prism-btn border-tm-danger bg-tm-danger text-tm-on-accent font-bold hover:bg-[#f57a7a] hover:text-tm-on-accent"
             >
               {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>确认退出并删除</span>

@@ -309,18 +309,18 @@ export const ZopcAvatar: React.FC<ZopcAvatarProps> = ({
 
   const ringClass =
     isMember && !masked
-      ? 'ring-[1.5px] ring-[#B5FF39]'
-      : 'ring-1 ring-[#404B39]';
+      ? 'ring-[1.5px] ring-tm-accent'
+      : 'ring-1 ring-tm-line';
 
   return (
     <div
       style={{ width: size, height: size }}
-      className={`relative shrink-0 overflow-hidden rounded-full bg-[#1F261E] flex items-center justify-center ${ringClass}`}
+      className={`relative shrink-0 overflow-hidden rounded-full bg-tm-panel-hi flex items-center justify-center ${ringClass}`}
     >
       {masked ? (
         <span
           style={{ fontSize: Math.max(11, Math.round(size * 0.38)) }}
-          className="font-semibold text-[#9AA88E] leading-none select-none"
+          className="font-semibold text-tm-muted leading-none select-none"
         >
           ＊
         </span>
@@ -337,7 +337,7 @@ export const ZopcAvatar: React.FC<ZopcAvatarProps> = ({
         <span
           style={{ fontSize: Math.max(11, Math.round(size * 0.4)) }}
           className={`font-bold leading-none select-none ${
-            isMember ? 'text-[#B5FF39]' : 'text-[#F1F1E9]'
+            isMember ? 'text-tm-accent' : 'text-tm-text'
           }`}
         >
           {initial}

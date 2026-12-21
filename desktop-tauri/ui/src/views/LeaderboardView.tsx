@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ExternalLink, Loader2, RefreshCw, X } from 'lucide-react';
 import { PrismSwitch } from '../components/PrismSwitch';
+import { ThemePicker } from '../components/ThemePicker';
 import { ZopcAvatar } from '../components/ZopcAvatars';
 import { PrivacyLeaveModal } from '../components/modals/PrivacyLeaveModal';
 import { ProfileEditorModal } from '../components/modals/ProfileEditorModal';
 import { ZopcLoginModal } from '../components/modals/ZopcLoginModal';
+import type { ThemeId } from '../lib/themes';
 import {
   formatCurrency,
   formatMetricValue,
@@ -30,6 +32,8 @@ import type {
 interface LeaderboardViewProps {
   currency: CurrencyMode;
   onToggleCurrency: () => void;
+  theme: ThemeId;
+  onChangeTheme: (next: ThemeId) => void;
   isJoined: boolean;
   me: RankingMeResponse | null;
   onSessionStateChange: (joined: boolean, nextMe: RankingMeResponse | null) => void;
@@ -41,6 +45,8 @@ const PERIODS: RankingPeriod[] = ['day', 'week', 'month'];
 export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   currency,
   onToggleCurrency,
+  theme,
+  onChangeTheme,
   isJoined,
   me,
   onSessionStateChange,
@@ -189,19 +195,19 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
   const displayMeEntry = ranking?.meEntry ? reconcileEntry(ranking.meEntry) : null;
 
   return (
-    <div className="min-h-full bg-[#0B0D0C] text-[#F1F1E9] flex flex-col">
+    <div className="min-h-full tm-surface flex flex-col">
       {/* Header + Signature 96px Mint Divider */}
-      <header className="sticky top-0 z-20 bg-[#0B0D0C]/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-20 bg-tm-bg/95 backdrop-blur-sm">
         <div className="px-[18px] py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
               className={`h-2 w-2 rounded-full shrink-0 ${
-                isJoined ? 'bg-[#4ADE80]' : 'bg-[#B7C1B1]'
+                isJoined ? 'bg-tm-success' : 'bg-tm-secondary'
               }`}
             />
             <div className="min-w-0">
-              <h1 className="text-[18px] font-bold text-[#F1F1E9] leading-tight">消耗排行</h1>
-              <p className="text-[11px] text-[#B7C1B1] truncate mt-0.5">
+              <h1 className="text-[18px] font-bold text-tm-text leading-tight">消耗排行</h1>
+              <p className="text-[11px] text-tm-secondary truncate mt-0.5">
                 {isJoined
                   ? '已接入 ZOPC 官网账号 · 每日汇总自动同步'
                   : '查看你的 Token 消耗排在第几 · 无需登录也可浏览'}
@@ -210,6 +216,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <ThemePicker theme={theme} onChange={onChangeTheme} />
             <button
               type="button"
               onClick={onToggleCurrency}
@@ -222,7 +229,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
               href="https://tokenmini.cc/rankings"
               target="_blank"
               rel="noreferrer"
-              className="prism-btn text-[#B5FF39] hover:text-[#B5FF39]"
+              className="prism-btn text-tm-accent hover:text-tm-accent"
             >
               <span>网页榜单</span>
               <ExternalLink className="w-3 h-3" />
@@ -236,14 +243,14 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
       <main className="flex-1 px-[18px] py-4 space-y-3.5 max-w-[760px] w-full mx-auto">
         {/* Warning / Notice Banner */}
         {noticeMessage && (
-          <div className="flex items-center gap-2.5 rounded-[6px] border border-[#E5B84B]/35 bg-[#E5B84B]/10 px-3 py-2.5">
-            <AlertTriangle className="w-4 h-4 text-[#E5B84B] shrink-0" />
-            <span className="text-[12px] text-[#F1F1E9] flex-1">{noticeMessage}</span>
+          <div className="flex items-center gap-2.5 rounded-[6px] border border-tm-warning/35 bg-tm-warning/10 px-3 py-2.5">
+            <AlertTriangle className="w-4 h-4 text-tm-warning shrink-0" />
+            <span className="text-[12px] text-tm-text flex-1">{noticeMessage}</span>
             <button
               type="button"
               onClick={() => setNoticeMessage(null)}
               aria-label="关闭提示"
-              className="text-[#B7C1B1] hover:text-[#F1F1E9] cursor-pointer"
+              className="text-tm-secondary hover:text-tm-text cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -268,27 +275,27 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[14px] font-semibold text-[#F1F1E9] truncate max-w-[200px]">
+                        <span className="text-[14px] font-semibold text-tm-text truncate max-w-[200px]">
                           {profile.nickname}
                         </span>
                         {profile.displayId && (
                           <span
                             className={`text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded-[4px] border leading-none ${
                               profile.isMember
-                                ? 'text-[#B5FF39] bg-[#B5FF39]/10 border-[#B5FF39]/50'
-                                : 'text-[#B7C1B1] bg-transparent border-[#404B39]'
+                                ? 'text-tm-accent bg-tm-accent/10 border-tm-accent/50'
+                                : 'text-tm-secondary bg-transparent border-tm-line'
                             }`}
                           >
                             {profile.isMember ? profile.displayId : `ID ${profile.displayId}`}
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-1.5 text-[11px] text-[#9AA88E] mt-1">
+                      <div className="flex items-center gap-1.5 text-[11px] text-tm-muted mt-1">
                         <span>
                           {profile.isMember ? 'ZOPC 官网会员 · 资料双向同步' : 'ZOPC 官网注册用户'}
                         </span>
                         {syncing ? (
-                          <span className="text-[#B5FF39]">· 同步中</span>
+                          <span className="text-tm-accent">· 同步中</span>
                         ) : lastSyncAtMs ? (
                           <span className="tabular-nums">· {formatTimeShort(lastSyncAtMs)}</span>
                         ) : null}
@@ -300,7 +307,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowProfileModal(true)}
-                      className="prism-btn text-[#F1F1E9]"
+                      className="prism-btn text-tm-text"
                     >
                       编辑资料
                     </button>
@@ -308,7 +315,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                       type="button"
                       onClick={handleSyncNow}
                       disabled={syncing}
-                      className="prism-btn text-[#B5FF39] hover:text-[#B5FF39]"
+                      className="prism-btn text-tm-accent hover:text-tm-accent"
                     >
                       {syncing && <Loader2 className="w-3 h-3 animate-spin" />}
                       <span>立即同步</span>
@@ -331,7 +338,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                 </div>
 
                 {/* Inline Default-Public Privacy Toggle Row */}
-                <div className="pt-3 border-t border-[#404B39]/55 flex flex-wrap items-center justify-between gap-3">
+                <div className="pt-3 border-t border-tm-line/55 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <PrismSwitch
                       checked={isPublic}
@@ -345,8 +352,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                       ariaLabel="公开展示头像、昵称与 ID"
                     />
                     <div className="min-w-0">
-                      <div className="text-[12px] text-[#F1F1E9]">公开展示头像、昵称与 ID</div>
-                      <div className="text-[11px] text-[#9AA88E] truncate">
+                      <div className="text-[12px] text-tm-text">公开展示头像、昵称与 ID</div>
+                      <div className="text-[11px] text-tm-muted truncate">
                         {isPublic
                           ? '默认公开 · 与 ZOPC 官网身份保持一致'
                           : `已开启隐私保护 · 他人看到：${maskNickname(profile.nickname)}`}
@@ -366,14 +373,14 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
               /* Guest Join Card */
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <h2 className="text-[13px] font-semibold text-[#F1F1E9]">
+                  <h2 className="text-[13px] font-semibold text-tm-text">
                     登录 ZOPC 账号，自动加入排行榜
                   </h2>
-                  <span className="text-[11px] font-medium text-[#B5FF39]">
+                  <span className="text-[11px] font-medium text-tm-accent">
                     默认公开 · 可随时打码
                   </span>
                 </div>
-                <p className="text-[12px] text-[#B7C1B1] leading-relaxed">
+                <p className="text-[12px] text-tm-secondary leading-relaxed">
                   App 内直接输入手机号验证码登录，无需跳浏览器。新手机号将自动注册成为 ZOPC
                   官网用户；ZOPC 会员自动同步官网头像、昵称与会员编号。仅上传上海时区每日总 Token
                   与预估消费，不上传对话、代码路径或凭证。
@@ -386,7 +393,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                   >
                     手机号验证码登录并加入
                   </button>
-                  <span className="text-[11px] text-[#9AA88E]">不登录不影响本地监控</span>
+                  <span className="text-[11px] text-tm-muted">不登录不影响本地监控</span>
                 </div>
               </div>
             )}
@@ -396,9 +403,9 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
         {/* Dual Leaderboard List Card */}
         <section className="prism-panel overflow-hidden flex flex-col">
           {/* Metric + Period Controls */}
-          <div className="px-4 py-3 border-b border-[#404B39]/70 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="px-4 py-3 border-b border-tm-line/70 flex flex-wrap items-center justify-between gap-2.5">
             <div
-              className="inline-flex items-center rounded-[4px] border border-[#404B39] bg-[#0B0D0C] p-0.5"
+              className="inline-flex items-center rounded-[4px] border border-tm-line bg-tm-bg p-0.5"
               role="tablist"
               aria-label="榜单指标"
             >
@@ -413,8 +420,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                     onClick={() => setMetric(m)}
                     className={`h-[26px] px-3 rounded-[3px] text-[11px] transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#B5FF39] text-[#0B0D0C] font-bold'
-                        : 'text-[#B7C1B1] hover:text-[#F1F1E9] hover:bg-[#1F261E] font-medium'
+                        ? 'bg-tm-accent text-tm-on-accent font-bold'
+                        : 'text-tm-secondary hover:text-tm-text hover:bg-tm-panel-hi font-medium'
                     }`}
                   >
                     {RANKING_METRIC_LABELS[m]}
@@ -433,8 +440,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                     onClick={() => setPeriod(p)}
                     className={`h-[26px] px-2.5 rounded-[4px] border text-[11px] transition-colors cursor-pointer ${
                       active
-                        ? 'border-[#B5FF39]/60 bg-[#1F261E] text-[#B5FF39] font-semibold'
-                        : 'border-[#404B39] bg-transparent text-[#B7C1B1] hover:text-[#F1F1E9] hover:bg-[#1F261E]/60 font-medium'
+                        ? 'border-tm-accent/60 bg-tm-panel-hi text-tm-accent font-semibold'
+                        : 'border-tm-line bg-transparent text-tm-secondary hover:text-tm-text hover:bg-tm-panel-hi/60 font-medium'
                     }`}
                   >
                     {RANKING_PERIOD_LABELS[p]}
@@ -449,13 +456,13 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                 aria-label="刷新榜单"
                 className="prism-btn h-[26px] w-[26px] p-0"
               >
-                <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin text-[#B5FF39]' : ''}`} />
+                <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin text-tm-accent' : ''}`} />
               </button>
             </div>
           </div>
 
           {/* Column Header */}
-          <div className="px-4 py-2 border-b border-[#404B39]/55 bg-[#0B0D0C]/70 flex items-center justify-between text-[11px] text-[#9AA88E]">
+          <div className="px-4 py-2 border-b border-tm-line/55 bg-tm-bg/70 flex items-center justify-between text-[11px] text-tm-muted">
             <div className="flex items-center gap-3">
               <span className="w-7">名次</span>
               <span>成员 / ID</span>
@@ -468,27 +475,27 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
           {/* Rows Area (with sticky bottom `meEntry` when present) */}
           <div className="relative max-h-[420px] overflow-y-auto">
             {loading ? (
-              <div className="py-12 flex items-center justify-center gap-2 text-[12px] text-[#B7C1B1]">
-                <Loader2 className="w-4 h-4 animate-spin text-[#B5FF39]" />
+              <div className="py-12 flex items-center justify-center gap-2 text-[12px] text-tm-secondary">
+                <Loader2 className="w-4 h-4 animate-spin text-tm-accent" />
                 <span>正在读取榜单…</span>
               </div>
             ) : rankingError ? (
               <div className="py-10 px-4 text-center space-y-2.5">
-                <p className="text-[12px] text-[#B7C1B1]">{rankingError}</p>
+                <p className="text-[12px] text-tm-secondary">{rankingError}</p>
                 <div>
                   <button
                     type="button"
                     onClick={() => void loadRankings()}
-                    className="prism-btn text-[#B5FF39]"
+                    className="prism-btn text-tm-accent"
                   >
                     重新加载
                   </button>
                 </div>
-                <p className="text-[11px] text-[#9AA88E]">本地监控不受影响</p>
+                <p className="text-[11px] text-tm-muted">本地监控不受影响</p>
               </div>
             ) : displayEntries.length > 0 ? (
               <>
-                <div className="divide-y divide-[#404B39]/35">
+                <div className="divide-y divide-tm-line/35">
                   {displayEntries.map((entry) => (
                     <RankingRow
                       key={`${entry.rank}-${entry.userId ?? entry.name}`}
@@ -501,8 +508,8 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
 
                 {/* Sticky bottom 「我的当前位置」when `meEntry` present */}
                 {displayMeEntry && (
-                  <div className="sticky bottom-0 z-10 border-t border-[#B5FF39]/50 bg-[#1F261E] shadow-[0_-6px_16px_rgba(11,13,12,0.75)]">
-                    <div className="px-4 pt-2 text-[11px] font-medium text-[#B5FF39]">
+                  <div className="sticky bottom-0 z-10 border-t border-tm-accent/50 bg-tm-panel-hi shadow-[0_-6px_16px_rgba(11,13,12,0.75)]">
+                    <div className="px-4 pt-2 text-[11px] font-medium text-tm-accent">
                       我的当前位置
                     </div>
                     <RankingRow entry={displayMeEntry} metric={metric} currency={currency} />
@@ -510,14 +517,14 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
                 )}
               </>
             ) : (
-              <div className="py-12 px-4 text-center text-[12px] text-[#B7C1B1]">
+              <div className="py-12 px-4 text-center text-[12px] text-tm-secondary">
                 当前周期还没有人上榜。登录后你可以成为第一位。
               </div>
             )}
           </div>
 
           {/* API Estimate Footnote */}
-          <div className="px-4 py-2.5 border-t border-[#404B39]/55 bg-[#0B0D0C]/75 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9AA88E]">
+          <div className="px-4 py-2.5 border-t border-tm-line/55 bg-tm-bg/75 flex flex-wrap items-center justify-between gap-2 text-[11px] text-tm-muted">
             <span>
               {metric === 'cost'
                 ? '费用为按公开模型价格计算的 API 等价预估，不代表订阅实际扣款。'
@@ -558,17 +565,17 @@ const StandingTile: React.FC<{
   rank: number | null | undefined;
   value: string;
 }> = ({ title, rank, value }) => (
-  <div className="rounded-[6px] border border-[#404B39] bg-[#1F261E] px-3 py-2.5 space-y-1">
-    <div className="text-[11px] text-[#B7C1B1]">{title}</div>
+  <div className="rounded-[6px] border border-tm-line bg-tm-panel-hi px-3 py-2.5 space-y-1">
+    <div className="text-[11px] text-tm-secondary">{title}</div>
     <div className="flex items-baseline justify-between gap-2">
       <span
         className={`text-[22px] font-bold tabular-nums leading-tight ${
-          rank ? 'text-[#B5FF39]' : 'text-[#B7C1B1]'
+          rank ? 'text-tm-accent' : 'text-tm-secondary'
         }`}
       >
         {formatRank(rank)}
       </span>
-      <span className="text-[13px] font-semibold text-[#F1F1E9] tabular-nums">{value}</span>
+      <span className="text-[13px] font-semibold text-tm-text tabular-nums">{value}</span>
     </div>
   </div>
 );
@@ -594,22 +601,22 @@ const RankingRow: React.FC<{
     <div
       className={`relative px-4 py-2.5 flex items-center gap-3 ${
         entry.isMe
-          ? 'bg-[#B5FF39]/8'
+          ? 'bg-tm-accent/8'
           : isTop3
-            ? 'bg-[#1F261E]/45'
-            : 'bg-transparent hover:bg-[#1F261E]/35'
+            ? 'bg-tm-panel-hi/45'
+            : 'bg-transparent hover:bg-tm-panel-hi/35'
       } transition-colors`}
     >
-      {entry.isMe && <span className="absolute left-0 top-0 bottom-0 w-[2px] bg-[#B5FF39]" />}
+      {entry.isMe && <span className="absolute left-0 top-0 bottom-0 w-[2px] bg-tm-accent" />}
 
       {/* Rank */}
       <span
         className={`w-7 shrink-0 text-[13px] font-bold tabular-nums ${
           entry.rank === 1 || entry.isMe
-            ? 'text-[#B5FF39]'
+            ? 'text-tm-accent'
             : isTop3
-              ? 'text-[#F1F1E9]'
-              : 'text-[#9AA88E]'
+              ? 'text-tm-text'
+              : 'text-tm-muted'
         }`}
       >
         {String(entry.rank).padStart(2, '0')}
@@ -629,28 +636,28 @@ const RankingRow: React.FC<{
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 flex-wrap">
           <span
-            className={`text-[13px] text-[#F1F1E9] truncate max-w-[180px] ${
+            className={`text-[13px] text-tm-text truncate max-w-[180px] ${
               isTop3 || entry.isMe ? 'font-semibold' : 'font-medium'
             }`}
           >
             {entry.name}
           </span>
           {entry.isMe && (
-            <span className="rounded-[3px] bg-[#B5FF39] px-1.5 py-[1px] text-[10px] font-bold text-[#0B0D0C] leading-tight">
+            <span className="rounded-[3px] bg-tm-accent px-1.5 py-[1px] text-[10px] font-bold text-tm-on-accent leading-tight">
               你
             </span>
           )}
           {entry.isMember && (
-            <span className="rounded-[3px] border border-[#B5FF39]/45 px-1.5 py-[1px] text-[10px] font-semibold text-[#B5FF39] leading-tight">
+            <span className="rounded-[3px] border border-tm-accent/45 px-1.5 py-[1px] text-[10px] font-semibold text-tm-accent leading-tight">
               ZOPC
             </span>
           )}
           {entry.isMe && entry.isMasked && (
-            <span className="text-[11px] text-[#9AA88E]">（对外打码）</span>
+            <span className="text-[11px] text-tm-muted">（对外打码）</span>
           )}
         </div>
         {entry.displayId && (
-          <div className="text-[11px] text-[#9AA88E] tabular-nums truncate mt-0.5">
+          <div className="text-[11px] text-tm-muted tabular-nums truncate mt-0.5">
             {entry.displayId}
           </div>
         )}
@@ -660,12 +667,12 @@ const RankingRow: React.FC<{
       <div className="text-right shrink-0 tabular-nums">
         <div
           className={`text-[13px] font-bold ${
-            entry.rank === 1 || entry.isMe ? 'text-[#B5FF39]' : 'text-[#F1F1E9]'
+            entry.rank === 1 || entry.isMe ? 'text-tm-accent' : 'text-tm-text'
           }`}
         >
           {primaryVal}
         </div>
-        {secondaryVal && <div className="text-[11px] text-[#9AA88E] mt-0.5">{secondaryVal}</div>}
+        {secondaryVal && <div className="text-[11px] text-tm-muted mt-0.5">{secondaryVal}</div>}
       </div>
     </div>
   );

@@ -40,22 +40,22 @@ export const PrismModal: React.FC<PrismModalProps> = ({
       aria-label={title}
     >
       <div
-        className={`w-full ${widthClass} rounded-[6px] border border-[#404B39] bg-[#151A16] shadow-2xl overflow-hidden`}
+        className={`w-full ${widthClass} prism-panel shadow-2xl overflow-hidden`}
       >
         <div className="prism-divider" />
         <div className="p-5">
           <div className="flex items-start justify-between gap-3 mb-4">
             <div className="min-w-0">
-              <h2 className="text-[16px] font-bold text-[#F1F1E9] leading-snug">{title}</h2>
+              <h2 className="text-[16px] font-bold text-tm-text leading-snug">{title}</h2>
               {subtitle && (
-                <p className="text-[11px] text-[#B7C1B1] mt-0.5 leading-normal">{subtitle}</p>
+                <p className="text-[11px] text-tm-secondary mt-0.5 leading-normal">{subtitle}</p>
               )}
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="关闭"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] border border-transparent text-[#B7C1B1] hover:border-[#404B39] hover:bg-[#1F261E] hover:text-[#F1F1E9] cursor-pointer transition-colors"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--tm-radius-ctrl)] border border-transparent text-tm-secondary hover:border-tm-line hover:bg-tm-panel-hi hover:text-tm-text cursor-pointer transition-colors"
             >
               <X className="w-4 h-4" />
             </button>

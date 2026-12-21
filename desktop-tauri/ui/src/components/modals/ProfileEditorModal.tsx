@@ -113,8 +113,8 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
         <div
           className={`mb-3.5 rounded-[4px] border px-2.5 py-2 text-[11px] ${
             isError
-              ? 'border-[#F06464]/35 bg-[#F06464]/10 text-[#F06464]'
-              : 'border-[#B5FF39]/40 bg-[#B5FF39]/10 text-[#B5FF39]'
+              ? 'border-tm-danger/35 bg-tm-danger/10 text-tm-danger'
+              : 'border-tm-accent/40 bg-tm-accent/10 text-tm-accent'
           }`}
         >
           {statusMessage}
@@ -122,7 +122,7 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
       )}
 
       {/* Current preview + nickname form */}
-      <form onSubmit={handleSaveNickname} className="flex items-center gap-3 pb-4 border-b border-[#404B39]/50">
+      <form onSubmit={handleSaveNickname} className="flex items-center gap-3 pb-4 border-b border-tm-line/50">
         <ZopcAvatar
           avatarRef={profile?.avatarRef}
           avatarUrl={profile?.avatarUrl}
@@ -132,8 +132,8 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
         />
         <div className="flex-1 min-w-0 space-y-1.5">
           <div className="flex items-center justify-between text-[11px]">
-            <label className="font-medium text-[#B7C1B1]">昵称（1–24 字）</label>
-            <span className={`tabular-nums ${charCount > 24 ? 'text-[#F06464]' : 'text-[#9AA88E]'}`}>
+            <label className="font-medium text-tm-secondary">昵称（1–24 字）</label>
+            <span className={`tabular-nums ${charCount > 24 ? 'text-tm-danger' : 'text-tm-muted'}`}>
               {charCount}/24
             </span>
           </div>
@@ -160,7 +160,7 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
       {/* 16 Built-in pixel avatars + local upload */}
       <div className="pt-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-[12px] font-semibold text-[#F1F1E9]">官网内置像素头像（16 款）</h3>
+          <h3 className="text-[12px] font-semibold text-tm-text">官网内置像素头像（16 款）</h3>
           <input
             ref={fileInputRef}
             type="file"
@@ -174,7 +174,7 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
             onClick={() => fileInputRef.current?.click()}
             className="prism-btn"
           >
-            <ImagePlus className="w-3.5 h-3.5 text-[#B5FF39]" />
+            <ImagePlus className="w-3.5 h-3.5 text-tm-accent" />
             <span>上传本地图片</span>
           </button>
         </div>
@@ -190,20 +190,20 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
                 onClick={() => handlePickBuiltin(spec.id)}
                 className={`flex flex-col items-center gap-1.5 rounded-[6px] border py-2 px-1 transition-colors cursor-pointer disabled:opacity-50 ${
                   selected
-                    ? 'border-[#B5FF39]/70 bg-[#B5FF39]/10'
-                    : 'border-[#404B39]/65 bg-[#0B0D0C] hover:bg-[#1F261E] hover:border-[#404B39]'
+                    ? 'border-tm-accent/70 bg-tm-accent/10'
+                    : 'border-tm-line/65 bg-tm-bg hover:bg-tm-panel-hi hover:border-tm-line'
                 }`}
               >
                 <div
                   className={`rounded-full overflow-hidden ${
-                    selected ? 'ring-2 ring-[#B5FF39]' : 'ring-1 ring-[#404B39]'
+                    selected ? 'ring-2 ring-tm-accent' : 'ring-1 ring-tm-line'
                   }`}
                 >
                   <ZopcPixelAvatarSvg spec={spec} size={42} className="block" />
                 </div>
                 <span
                   className={`text-[11px] truncate max-w-full ${
-                    selected ? 'font-semibold text-[#B5FF39]' : 'text-[#B7C1B1]'
+                    selected ? 'font-semibold text-tm-accent' : 'text-tm-secondary'
                   }`}
                 >
                   {spec.label}
@@ -215,12 +215,12 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
       </div>
 
       {/* Footer */}
-      <div className="mt-4 pt-3 border-t border-[#404B39]/50 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 text-[11px] text-[#9AA88E]">
+      <div className="mt-4 pt-3 border-t border-tm-line/50 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 text-[11px] text-tm-muted">
           {saving ? (
             <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#B5FF39]" />
-              <span className="text-[#B7C1B1]">正在同步至 ZOPC 官网…</span>
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-tm-accent" />
+              <span className="text-tm-secondary">正在同步至 ZOPC 官网…</span>
             </>
           ) : (
             <span>上传图片会自动居中裁切为 512×512 PNG</span>

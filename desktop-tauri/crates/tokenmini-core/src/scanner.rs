@@ -32,6 +32,8 @@ pub struct ScanRoots {
     pub antigravity_brain_dir: Option<PathBuf>,
     /// Gemini CLI temp directory (`<home>/.gemini/tmp`).
     pub gemini_tmp_dir: Option<PathBuf>,
+    /// Kimi Code session directories (e.g. `<home>/.kimi-code/sessions`, `<home>/.kimi/sessions`, `%APPDATA%/kimi*`, env overrides).
+    pub kimi_dirs: Vec<PathBuf>,
 }
 
 impl ScanRoots {
@@ -50,11 +52,17 @@ impl ScanRoots {
             codex_base.join("archived_sessions"),
         ];
 
+        let kimi_dirs = vec![
+            home.join(".kimi-code").join("sessions"),
+            home.join(".kimi").join("sessions"),
+        ];
+
         Self {
             claude_dirs,
             codex_dirs,
             antigravity_brain_dir: Some(home.join(".gemini").join("antigravity").join("brain")),
             gemini_tmp_dir: Some(home.join(".gemini").join("tmp")),
+            kimi_dirs,
         }
     }
 
@@ -91,13 +99,70 @@ impl ScanRoots {
             codex_base.join("archived_sessions"),
         ];
 
+        let kimi_dirs = default_kimi_dirs(&home);
+
         Self {
             claude_dirs,
             codex_dirs,
             antigravity_brain_dir: Some(home.join(".gemini").join("antigravity").join("brain")),
             gemini_tmp_dir: Some(home.join(".gemini").join("tmp")),
+            kimi_dirs,
         }
     }
+}
+
+fn default_kimi_dirs(home: &Path) -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    let mut push_unique = |path: PathBuf| {
+        if !dirs.contains(&path) {
+            dirs.push(path);
+        }
+    };
+
+    for var in ["KIMI_CODE_HOME", "KIMI_SHARE_DIR", "KIMI_HOME"] {
+        if let Ok(raw) = std::env::var(var) {
+            let trimmed = raw.trim();
+            if !trimmed.is_empty() {
+                push_unique(PathBuf::from(trimmed).join("sessions"));
+            }
+        }
+    }
+
+    push_unique(home.join(".kimi-code").join("sessions"));
+    push_unique(home.join(".kimi").join("sessions"));
+
+    // Windows %APPDATA% / %LOCALAPPDATA% & corporate OneDrive fallbacks (only added if present).
+    if let Some(cfg) = dirs::config_dir() {
+        for sub in ["kimi-code", "kimi", ".kimi-code", ".kimi"] {
+            let candidate = cfg.join(sub).join("sessions");
+            if candidate.is_dir() {
+                push_unique(candidate);
+            }
+        }
+    }
+    if let Some(local) = dirs::data_local_dir() {
+        for sub in ["kimi-code", "kimi", ".kimi-code", ".kimi"] {
+            let candidate = local.join(sub).join("sessions");
+            if candidate.is_dir() {
+                push_unique(candidate);
+            }
+        }
+    }
+    for var in ["OneDrive", "OneDriveCommercial", "OneDriveConsumer"] {
+        if let Ok(raw) = std::env::var(var) {
+            let trimmed = raw.trim();
+            if !trimmed.is_empty() {
+                for sub in [".kimi-code", ".kimi"] {
+                    let candidate = PathBuf::from(trimmed).join(sub).join("sessions");
+                    if candidate.is_dir() {
+                        push_unique(candidate);
+                    }
+                }
+            }
+        }
+    }
+
+    dirs
 }
 
 fn default_claude_dirs(home: &Path) -> Vec<PathBuf> {
@@ -307,6 +372,7 @@ pub fn scan_from_roots_at(roots: &ScanRoots, now_utc: DateTime<Utc>) -> UsageSna
     if let Some(ref gemini_tmp) = roots.gemini_tmp_dir {
         raw_events.extend(scan_gemini(gemini_tmp, cutoff));
     }
+    raw_events.extend(scan_kimi(&roots.kimi_dirs, cutoff));
 
     let priced: Vec<PricedUsageEvent> = raw_events
         .into_iter()
@@ -322,6 +388,7 @@ fn product_label(id: &str) -> &'static str {
         "codex" => "Codex CLI",
         "antigravity" => "Antigravity",
         "gemini" => "Gemini CLI",
+        "kimi" => "Kimi Code",
         _ => "Other",
     }
 }
@@ -1442,4 +1509,192 @@ fn sha256_hex(bytes: &[u8]) -> String {
     let mut hasher = Sha256::new();
     hasher.update(bytes);
     hex::encode(hasher.finalize())
+}
+
+// ============================================================================
+// 5. Kimi Code Scanner (`<home>/.kimi-code/sessions/**/wire.jsonl` & `.kimi/sessions/**/wire.jsonl`)
+// ============================================================================
+
+fn scan_kimi(roots: &[PathBuf], cutoff: DateTime<Utc>) -> Vec<RawUsageEvent> {
+    let mut events = Vec::new();
+    let mut seen_keys: HashSet<String> = HashSet::new();
+
+    for root in roots {
+        if !root.is_dir() {
+            continue;
+        }
+        for entry in WalkDir::new(root).follow_links(false).into_iter().flatten() {
+            let path = entry.path();
+            if !path.is_file() {
+                continue;
+            }
+            let is_wire = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| n.eq_ignore_ascii_case("wire.jsonl"))
+                .unwrap_or(false);
+            if !is_wire {
+                continue;
+            }
+            if let Ok(meta) = fs::metadata(path) {
+                if let Ok(mtime) = meta.modified() {
+                    if DateTime::<Utc>::from(mtime) < cutoff {
+                        continue;
+                    }
+                }
+            }
+            parse_kimi_file(path, cutoff, &mut seen_keys, &mut events);
+        }
+    }
+
+    events
+}
+
+fn parse_kimi_file(
+    path: &Path,
+    cutoff: DateTime<Utc>,
+    seen_keys: &mut HashSet<String>,
+    out: &mut Vec<RawUsageEvent>,
+) {
+    let Ok(file) = File::open(path) else {
+        return;
+    };
+    let reader = BufReader::with_capacity(64 * 1024, file);
+
+    // Extract session directory: parent before `agents/` if present, else immediate parent dir.
+    let components: Vec<String> = path
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().into_owned())
+        .collect();
+    let session = components
+        .iter()
+        .position(|c| c == "agents")
+        .and_then(|idx| idx.checked_sub(1).and_then(|p| components.get(p)))
+        .cloned()
+        .or_else(|| {
+            path.parent()
+                .and_then(|p| p.file_name())
+                .map(|n| n.to_string_lossy().into_owned())
+        })
+        .unwrap_or_else(|| "kimi".to_string());
+
+    for line_res in reader.lines() {
+        let Ok(line) = line_res else {
+            continue;
+        };
+        if line.len() > 1_048_576 {
+            continue;
+        }
+        if !line.contains("\"usage.record\"") && !line.contains("\"StatusUpdate\"") {
+            continue;
+        }
+        let Ok(val) = serde_json::from_str::<serde_json::Value>(&line) else {
+            continue;
+        };
+        let Some(root_obj) = val.as_object() else {
+            continue;
+        };
+        let msg = root_obj
+            .get("message")
+            .and_then(|v| v.as_object())
+            .unwrap_or(root_obj);
+        let msg_type = msg.get("type").and_then(|v| v.as_str()).unwrap_or("");
+        let modern = msg_type == "usage.record";
+        if modern {
+            if msg.get("usageScope").and_then(|v| v.as_str()) != Some("turn") {
+                continue;
+            }
+        } else if msg_type != "StatusUpdate" {
+            continue;
+        }
+
+        let payload = msg.get("payload").and_then(|v| v.as_object());
+        let usage = if modern {
+            msg.get("usage").and_then(|v| v.as_object())
+        } else {
+            payload
+                .and_then(|p| p.get("token_usage"))
+                .and_then(|v| v.as_object())
+        };
+        let Some(usage) = usage else {
+            continue;
+        };
+
+        let ts_val = if modern {
+            msg.get("time").or_else(|| root_obj.get("timestamp"))
+        } else {
+            root_obj.get("timestamp").or_else(|| msg.get("time"))
+        };
+        let Some(timestamp) = ts_val.and_then(parse_timestamp_value) else {
+            continue;
+        };
+        if timestamp < cutoff {
+            continue;
+        }
+
+        let model = if modern {
+            msg.get("model").and_then(|v| v.as_str())
+        } else {
+            payload
+                .and_then(|p| p.get("model"))
+                .and_then(|v| v.as_str())
+        }
+        .unwrap_or("unknown")
+        .to_string();
+
+        let input = json_token(usage, if modern { "inputOther" } else { "input_other" });
+        let output = json_token(usage, "output");
+        let cache_read = json_token(
+            usage,
+            if modern {
+                "inputCacheRead"
+            } else {
+                "input_cache_read"
+            },
+        );
+        let cache_write = json_token(
+            usage,
+            if modern {
+                "inputCacheCreation"
+            } else {
+                "input_cache_creation"
+            },
+        );
+        if input + output + cache_read + cache_write == 0 {
+            continue;
+        }
+
+        let message_id = payload
+            .and_then(|p| p.get("message_id"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        let dedupe_raw = format!(
+            "{}|{}|{}|{}|{}|{}|{}|{}",
+            session,
+            message_id,
+            timestamp.timestamp_millis(),
+            model,
+            input,
+            output,
+            cache_write,
+            cache_read
+        );
+        let dedupe_key = sha256_hex(dedupe_raw.as_bytes());
+        if !seen_keys.insert(dedupe_key) {
+            continue;
+        }
+
+        out.push(RawUsageEvent {
+            timestamp,
+            product_id: "kimi",
+            model,
+            input,
+            output,
+            cache_write,
+            cache_write_1h: 0,
+            cache_read,
+            fast: false,
+            authoritative_cost_usd: None,
+        });
+    }
 }

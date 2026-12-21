@@ -3,6 +3,13 @@ import { listen } from '@tauri-apps/api/event';
 import { UpdateBanner } from './components/UpdateBanner';
 import { setMockJoinedForPreview } from './lib/mockData';
 import { isTauriRuntime, tauriApi } from './lib/tauri';
+import {
+  applyThemeToDocument,
+  loadSavedTheme,
+  persistAndBroadcastTheme,
+  subscribeThemeSync,
+  type ThemeId,
+} from './lib/themes';
 import type {
   CurrencyMode,
   RankingMeResponse,
@@ -48,6 +55,7 @@ export const App: React.FC = () => {
   const inTauri = isTauriRuntime();
   const [surface, setSurface] = useState<SurfaceView>(resolveSurfaceFromLocation);
   const [currency, setCurrency] = useState<CurrencyMode>(loadSavedCurrency);
+  const [theme, setTheme] = useState<ThemeId>(loadSavedTheme);
   const [usage, setUsage] = useState<UsageSnapshot | null>(null);
   const [scanning, setScanning] = useState(false);
   const [isJoined, setIsJoined] = useState(false);
@@ -65,6 +73,19 @@ export const App: React.FC = () => {
   useEffect(() => {
     document.title = VIEW_TITLES[surface];
   }, [surface]);
+
+  useEffect(() => {
+    applyThemeToDocument(theme);
+  }, [theme]);
+
+  useEffect(() => {
+    return subscribeThemeSync((next) => setTheme(next));
+  }, []);
+
+  const handleChangeTheme = useCallback((next: ThemeId) => {
+    setTheme(next);
+    persistAndBroadcastTheme(next);
+  }, []);
 
   useEffect(() => {
     const onHashChange = () => setSurface(resolveSurfaceFromLocation());
@@ -213,15 +234,15 @@ export const App: React.FC = () => {
   }, [inTauri, isJoined, refreshSession]);
 
   return (
-    <div className="min-h-screen h-full bg-[#0B0D0C] text-[#F1F1E9] flex flex-col">
+    <div className="min-h-screen h-full tm-surface flex flex-col">
       {/* Browser-only preview switcher (automatically hidden inside Tauri native windows) */}
       {!inTauri && (
         <nav
           aria-label="预览视图切换"
-          className="sticky top-0 z-30 bg-[#151A16] border-b border-[#404B39] px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+          className="sticky top-0 z-30 bg-tm-panel border-b border-tm-line px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]"
         >
           <div className="flex items-center gap-1.5">
-            <span className="text-[#9AA88E] mr-1">浏览器预览模式</span>
+            <span className="text-tm-muted mr-1">浏览器预览模式</span>
             {(
               [
                 ['popover', '托盘浮窗 #popover'],
@@ -235,10 +256,10 @@ export const App: React.FC = () => {
                   key={key}
                   type="button"
                   onClick={() => navigateSurface(key)}
-                  className={`h-[24px] px-2.5 rounded-[4px] border transition-colors cursor-pointer ${
+                  className={`h-[24px] px-2.5 rounded-[var(--tm-radius-ctrl)] border transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#B5FF39] border-[#B5FF39] text-[#0B0D0C] font-bold'
-                      : 'bg-[#0B0D0C] border-[#404B39] text-[#B7C1B1] hover:text-[#F1F1E9] hover:bg-[#1F261E]'
+                      ? 'bg-tm-accent border-tm-accent text-tm-on-accent font-bold'
+                      : 'bg-tm-bg border-tm-line text-tm-secondary hover:text-tm-text hover:bg-tm-panel-hi'
                   }`}
                 >
                   {label}
@@ -250,7 +271,7 @@ export const App: React.FC = () => {
           <button
             type="button"
             onClick={handleTogglePreviewAuth}
-            className="h-[24px] px-2.5 rounded-[4px] border border-[#404B39] bg-[#0B0D0C] text-[#B7C1B1] hover:text-[#F1F1E9] hover:bg-[#1F261E] cursor-pointer transition-colors"
+            className="h-[24px] px-2.5 rounded-[var(--tm-radius-ctrl)] border border-tm-line bg-tm-bg text-tm-secondary hover:text-tm-text hover:bg-tm-panel-hi cursor-pointer transition-colors"
           >
             模拟身份：{isJoined ? '已登录 ZOPC（切访客）' : '未登录访客（切已登录）'}
           </button>
@@ -278,7 +299,7 @@ export const App: React.FC = () => {
             className={
               inTauri
                 ? 'w-full h-full'
-                : 'rounded-[6px] border border-[#404B39] overflow-hidden shadow-2xl'
+                : 'rounded-[var(--tm-radius-card)] border border-tm-line overflow-hidden shadow-2xl'
             }
           >
             <PopoverView
@@ -287,6 +308,8 @@ export const App: React.FC = () => {
               onRefresh={() => void refreshUsage()}
               currency={currency}
               onToggleCurrency={handleToggleCurrency}
+              theme={theme}
+              onChangeTheme={handleChangeTheme}
               isJoined={isJoined}
               me={me}
               onOpenDashboard={handleOpenDashboard}
@@ -302,6 +325,8 @@ export const App: React.FC = () => {
             onRefresh={() => void refreshUsage()}
             currency={currency}
             onToggleCurrency={handleToggleCurrency}
+            theme={theme}
+            onChangeTheme={handleChangeTheme}
             me={me}
             onOpenLeaderboard={handleOpenLeaderboard}
           />
@@ -311,6 +336,8 @@ export const App: React.FC = () => {
           <LeaderboardView
             currency={currency}
             onToggleCurrency={handleToggleCurrency}
+            theme={theme}
+            onChangeTheme={handleChangeTheme}
             isJoined={isJoined}
             me={me}
             onSessionStateChange={handleSessionStateChange}

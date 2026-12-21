@@ -100,7 +100,7 @@ export const ZopcLoginModal: React.FC<ZopcLoginModalProps> = ({
       widthClass="max-w-[400px]"
     >
       {errorText && (
-        <div className="mb-3.5 rounded-[4px] border border-[#F06464]/35 bg-[#F06464]/10 px-2.5 py-2 text-[11px] text-[#F06464]">
+        <div className="mb-3.5 rounded-[4px] border border-tm-danger/35 bg-tm-danger/10 px-2.5 py-2 text-[11px] text-tm-danger">
           {errorText}
         </div>
       )}
@@ -108,11 +108,11 @@ export const ZopcLoginModal: React.FC<ZopcLoginModalProps> = ({
       {!useSpecialCode ? (
         <form onSubmit={handleVerifyOtp} className="space-y-3">
           <div>
-            <label className="block text-[11px] font-medium text-[#B7C1B1] mb-1.5">
+            <label className="block text-[11px] font-medium text-tm-secondary mb-1.5">
               中国大陆手机号
             </label>
             <div className="prism-input flex items-center gap-2 px-2.5">
-              <span className="text-[12px] text-[#9AA88E] tabular-nums select-none">+86</span>
+              <span className="text-[12px] text-tm-muted tabular-nums select-none">+86</span>
               <input
                 type="tel"
                 inputMode="numeric"
@@ -120,14 +120,14 @@ export const ZopcLoginModal: React.FC<ZopcLoginModalProps> = ({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="请输入 11 位手机号"
-                className="w-full bg-transparent text-[12px] text-[#F1F1E9] tabular-nums outline-none placeholder:text-[#9AA88E]/70"
+                className="w-full bg-transparent text-[12px] text-tm-text tabular-nums outline-none placeholder:text-tm-muted/70"
                 autoFocus
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-medium text-[#B7C1B1] mb-1.5">
+            <label className="block text-[11px] font-medium text-tm-secondary mb-1.5">
               短信验证码
             </label>
             <div className="flex items-center gap-2">
@@ -166,7 +166,7 @@ export const ZopcLoginModal: React.FC<ZopcLoginModalProps> = ({
             <span>登录并加入排行榜</span>
           </button>
 
-          <div className="rounded-[4px] border border-[#404B39]/60 bg-[#0B0D0C] p-2.5 space-y-1 text-[11px] text-[#9AA88E] leading-relaxed">
+          <div className="rounded-[4px] border border-tm-line/60 bg-tm-bg p-2.5 space-y-1 text-[11px] text-tm-muted leading-relaxed">
             <p>• 未注册手机号验证后将自动注册成为 ZOPC 官网用户</p>
             <p>• ZOPC 会员将自动同步官网头像、昵称与会员编号</p>
             <p>• 排行榜默认公开展示资料，可随时在 App 内切换隐私打码</p>
@@ -179,7 +179,7 @@ export const ZopcLoginModal: React.FC<ZopcLoginModalProps> = ({
                 setErrorText(null);
                 setUseSpecialCode(true);
               }}
-              className="text-[11px] text-[#B7C1B1] hover:text-[#F1F1E9] cursor-pointer transition-colors"
+              className="text-[11px] text-tm-secondary hover:text-tm-text cursor-pointer transition-colors"
             >
               海外会员？使用访问码登录
             </button>
@@ -188,7 +188,7 @@ export const ZopcLoginModal: React.FC<ZopcLoginModalProps> = ({
       ) : (
         <form onSubmit={handleSpecialLogin} className="space-y-3">
           <div>
-            <label className="block text-[11px] font-medium text-[#B7C1B1] mb-1.5">
+            <label className="block text-[11px] font-medium text-tm-secondary mb-1.5">
               海外会员专属访问码
             </label>
             <input
@@ -217,7 +217,7 @@ export const ZopcLoginModal: React.FC<ZopcLoginModalProps> = ({
                 setErrorText(null);
                 setUseSpecialCode(false);
               }}
-              className="text-[11px] text-[#B7C1B1] hover:text-[#F1F1E9] cursor-pointer transition-colors"
+              className="text-[11px] text-tm-secondary hover:text-tm-text cursor-pointer transition-colors"
             >
               返回手机号验证码登录
             </button>

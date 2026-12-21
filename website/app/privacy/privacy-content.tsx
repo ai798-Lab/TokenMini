@@ -7,7 +7,7 @@ import Link from "next/link";
 
 const getLocalData = (t: ReturnType<typeof useLanguage>["t"]) => [
   t("macOS 版读取 CPU、内存、网络、磁盘、电池、温度、风扇与进程信息。"),
-  t("两端都在本机读取支持的用量记录。Windows 版支持 Claude Code、Codex CLI、Gemini CLI 和 Antigravity。macOS 版还可汇总你提供的用量导出和账单。"),
+  t("两端都在本机读取支持的用量记录。Windows 版支持 Claude Code、Codex CLI、Gemini CLI、Antigravity 和 Kimi Code。macOS 版还可汇总你提供的用量导出和账单。"),
   t("macOS 版会在本机缓存 Claude Code、Codex、Kimi、Gemini CLI 和 Antigravity 的扫描结果。缓存可能包含时间、模型、Token 数、费用、项目名、会话标识、源文件路径及文件状态，不含会话正文。"),
   t("macOS 版仅在你主动管理 Skills 时读取或修改相应目录。"),
 ];

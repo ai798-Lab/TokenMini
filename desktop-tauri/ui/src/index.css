@@ -1,30 +1,330 @@
 @import "tailwindcss";
 
-@theme {
-  --color-prism-bg: #0B0D0C;
-  --color-prism-panel: #151A16;
-  --color-prism-panel-hi: #1F261E;
-  --color-prism-line: #404B39;
-  --color-prism-silver: #F1F1E9;
-  --color-prism-secondary: #B7C1B1;
-  --color-prism-faint: #9AA88E;
-  --color-prism-mint: #B5FF39;
-  --color-prism-success: #4ADE80;
-  --color-prism-warning: #E5B84B;
-  --color-prism-danger: #F06464;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+@theme inline {
+  --color-tm-bg: var(--tm-bg);
+  --color-tm-panel: var(--tm-panel);
+  --color-tm-panel-hi: var(--tm-panel-hi);
+  --color-tm-line: var(--tm-line);
+  --color-tm-text: var(--tm-text);
+  --color-tm-secondary: var(--tm-secondary);
+  --color-tm-muted: var(--tm-muted);
+  --color-tm-accent: var(--tm-accent);
+  --color-tm-accent-hi: var(--tm-accent-hi);
+  --color-tm-on-accent: var(--tm-on-accent);
+  --color-tm-success: var(--tm-success);
+  --color-tm-warning: var(--tm-warning);
+  --color-tm-danger: var(--tm-danger);
+  --font-sans: var(--tm-font-body);
 }
 
-:root {
+/* ============================================================================
+ * 1. 默认 · 现代极简（Prism）
+ * ============================================================================ */
+:root,
+:root[data-theme="prism"] {
   color-scheme: dark;
-  --prism-bg: #0B0D0C;
-  --prism-panel: #151A16;
-  --prism-panel-hi: #1F261E;
-  --prism-line: #404B39;
-  --prism-silver: #F1F1E9;
-  --prism-secondary: #B7C1B1;
-  --prism-faint: #9AA88E;
-  --prism-mint: #B5FF39;
+  --tm-bg: #0B0D0C;
+  --tm-canvas-bg: #0B0D0C;
+  --tm-panel: #151A16;
+  --tm-panel-hi: #1F261E;
+  --tm-line: #404B39;
+  --tm-text: #F1F1E9;
+  --tm-secondary: #B7C1B1;
+  --tm-muted: #9AA88E;
+  --tm-accent: #B5FF39;
+  --tm-accent-hi: #C3FF5C;
+  --tm-accent-soft: rgba(181, 255, 57, 0.12);
+  --tm-accent-border: rgba(181, 255, 57, 0.5);
+  --tm-on-accent: #0B0D0C;
+  --tm-success: #4ADE80;
+  --tm-warning: #E5B84B;
+  --tm-danger: #F06464;
+  --tm-divider-bg: rgba(181, 255, 57, 0.14);
+  --tm-divider-bar: rgba(181, 255, 57, 0.85);
+  --tm-pop-header-bg: #F1F1E9;
+  --tm-pop-header-fg: #18211C;
+  --tm-pop-header-accent: #4E9A3F;
+  --tm-hero-strip-bg: #F1F1E9;
+  --tm-hero-strip-fg: #0B0D0C;
+  --tm-radius-card: 6px;
+  --tm-radius-ctrl: 4px;
+  --tm-border-w: 1px;
+  --tm-card-shadow: none;
+  --tm-panel-blur: none;
+  --tm-btn-primary-bg: #B5FF39;
+  --tm-font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+}
+
+/* ============================================================================
+ * 2. 克莱因蓝 · 极光玻璃（Klein Blue）
+ * ============================================================================ */
+:root[data-theme="klein"] {
+  color-scheme: dark;
+  --tm-bg: #040C2C;
+  --tm-canvas-bg: radial-gradient(circle at 82% 88%, rgba(28, 84, 255, 0.36) 0%, rgba(0, 47, 167, 0.14) 38%, transparent 70%),
+    radial-gradient(circle at 18% 12%, rgba(94, 148, 255, 0.2) 0%, transparent 52%),
+    linear-gradient(160deg, #040C2C 0%, #051656 54%, #030922 100%);
+  --tm-panel: rgba(10, 28, 90, 0.48);
+  --tm-panel-hi: rgba(18, 46, 134, 0.58);
+  --tm-line: rgba(255, 255, 255, 0.15);
+  --tm-text: #F8FAFF;
+  --tm-secondary: #B8C5E0;
+  --tm-muted: #8FA3CC;
+  --tm-accent: #5E94FF;
+  --tm-accent-hi: #8AB3FF;
+  --tm-accent-soft: rgba(28, 84, 255, 0.24);
+  --tm-accent-border: rgba(178, 206, 255, 0.55);
+  --tm-on-accent: #F8FAFF;
+  --tm-success: #64DCC4;
+  --tm-warning: #F6B256;
+  --tm-danger: #F45E76;
+  --tm-divider-bg: rgba(178, 206, 255, 0.14);
+  --tm-divider-bar: #5E94FF;
+  --tm-pop-header-bg: rgba(6, 19, 68, 0.85);
+  --tm-pop-header-fg: #F8FAFF;
+  --tm-pop-header-accent: #5E94FF;
+  --tm-hero-strip-bg: linear-gradient(90deg, #002FA7, #1C54FF);
+  --tm-hero-strip-fg: #F8FAFF;
+  --tm-radius-card: 14px;
+  --tm-radius-ctrl: 9px;
+  --tm-border-w: 1px;
+  --tm-card-shadow: 0 8px 28px rgba(0, 8, 36, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --tm-panel-blur: blur(18px) saturate(140%);
+  --tm-btn-primary-bg: linear-gradient(135deg, #002FA7 0%, #1C54FF 100%);
+  --tm-font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+}
+
+/* ============================================================================
+ * 3. 掌机点阵 · Game Boy（8-Bit LCD）
+ * ============================================================================ */
+:root[data-theme="gameboy"] {
+  color-scheme: light;
+  --tm-bg: #9BBC0F;
+  --tm-canvas-bg: repeating-linear-gradient(
+      0deg,
+      rgba(15, 56, 15, 0.045) 0px,
+      rgba(15, 56, 15, 0.045) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    #9BBC0F;
+  --tm-panel: #B7CF52;
+  --tm-panel-hi: #C8DE6A;
+  --tm-line: #0F380F;
+  --tm-text: #0F380F;
+  --tm-secondary: #1E4D1E;
+  --tm-muted: #2F5F2F;
+  --tm-accent: #0F380F;
+  --tm-accent-hi: #1D4D1D;
+  --tm-accent-soft: rgba(15, 56, 15, 0.14);
+  --tm-accent-border: #0F380F;
+  --tm-on-accent: #D7E894;
+  --tm-success: #0F380F;
+  --tm-warning: #306230;
+  --tm-danger: #7A1C1C;
+  --tm-divider-bg: rgba(15, 56, 15, 0.28);
+  --tm-divider-bar: #0F380F;
+  --tm-pop-header-bg: #D4D7C8;
+  --tm-pop-header-fg: #0F380F;
+  --tm-pop-header-accent: #0F380F;
+  --tm-hero-strip-bg: #0F380F;
+  --tm-hero-strip-fg: #D7E894;
+  --tm-radius-card: 0px;
+  --tm-radius-ctrl: 0px;
+  --tm-border-w: 2px;
+  --tm-card-shadow: 3px 3px 0 rgba(15, 56, 15, 0.32);
+  --tm-panel-blur: none;
+  --tm-btn-primary-bg: #0F380F;
+  --tm-font-body: "Cascadia Mono", "Consolas", "SF Mono", "Microsoft YaHei UI", monospace;
+}
+
+/* ============================================================================
+ * 4. 透明随身听 · Walkman（烟熏透壳 + 运动橙）
+ * ============================================================================ */
+:root[data-theme="walkman"] {
+  color-scheme: dark;
+  --tm-bg: #10141A;
+  --tm-canvas-bg: linear-gradient(180deg, rgba(12, 16, 22, 0.84) 0%, rgba(15, 20, 28, 0.88) 100%),
+    url('/themes/WalkmanDeck.jpg') center / cover fixed;
+  --tm-panel: rgba(20, 25, 33, 0.78);
+  --tm-panel-hi: rgba(31, 39, 51, 0.88);
+  --tm-line: rgba(212, 224, 240, 0.18);
+  --tm-text: #EDF2F8;
+  --tm-secondary: #B6C2D2;
+  --tm-muted: #8A98AC;
+  --tm-accent: #FF6B1A;
+  --tm-accent-hi: #FF8844;
+  --tm-accent-soft: rgba(255, 107, 26, 0.16);
+  --tm-accent-border: rgba(255, 136, 68, 0.65);
+  --tm-on-accent: #0D0F12;
+  --tm-success: #34D399;
+  --tm-warning: #FBBF24;
+  --tm-danger: #F87171;
+  --tm-divider-bg: rgba(255, 107, 26, 0.18);
+  --tm-divider-bar: #FF6B1A;
+  --tm-pop-header-bg: rgba(16, 20, 26, 0.92);
+  --tm-pop-header-fg: #EDF2F8;
+  --tm-pop-header-accent: #FF6B1A;
+  --tm-hero-strip-bg: linear-gradient(90deg, #FF8844, #FF6B1A);
+  --tm-hero-strip-fg: #0D0F12;
+  --tm-radius-card: 10px;
+  --tm-radius-ctrl: 6px;
+  --tm-border-w: 1px;
+  --tm-card-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --tm-panel-blur: blur(12px) saturate(125%);
+  --tm-btn-primary-bg: linear-gradient(180deg, #FF8844 0%, #FF6B1A 100%);
+  --tm-font-body: "Cascadia Mono", "Consolas", "Segoe UI", "Microsoft YaHei UI", monospace;
+}
+
+/* ============================================================================
+ * 5. 波普嬉皮 · Pop Art（1968 丝网版画风）
+ * ============================================================================ */
+:root[data-theme="popart"] {
+  color-scheme: light;
+  --tm-bg: #F6EFE2;
+  --tm-canvas-bg: linear-gradient(180deg, rgba(246, 239, 226, 0.92) 0%, rgba(246, 239, 226, 0.94) 100%),
+    url('/themes/PopArtHero.jpg') center / cover fixed;
+  --tm-panel: #FFFFFF;
+  --tm-panel-hi: #FFF4B8;
+  --tm-line: #16141C;
+  --tm-text: #16141C;
+  --tm-secondary: #3E3A4B;
+  --tm-muted: #5F5A6E;
+  --tm-accent: #FF2D78;
+  --tm-accent-hi: #FF4D8D;
+  --tm-accent-soft: rgba(255, 45, 120, 0.12);
+  --tm-accent-border: #16141C;
+  --tm-on-accent: #FFFFFF;
+  --tm-success: #009B6B;
+  --tm-warning: #D97706;
+  --tm-danger: #E11D48;
+  --tm-divider-bg: rgba(22, 20, 28, 0.22);
+  --tm-divider-bar: #FF2D78;
+  --tm-pop-header-bg: #FFD600;
+  --tm-pop-header-fg: #16141C;
+  --tm-pop-header-accent: #FF2D78;
+  --tm-hero-strip-bg: #FF2D78;
+  --tm-hero-strip-fg: #FFFFFF;
+  --tm-radius-card: 10px;
+  --tm-radius-ctrl: 7px;
+  --tm-border-w: 2px;
+  --tm-card-shadow: 3px 3px 0 #16141C;
+  --tm-panel-blur: none;
+  --tm-btn-primary-bg: #FF2D78;
+  --tm-font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+}
+
+/* ============================================================================
+ * 6. 跑马灯 · LED 矩阵（琥珀控制台）
+ * ============================================================================ */
+:root[data-theme="led"] {
+  color-scheme: dark;
+  --tm-bg: #090806;
+  --tm-canvas-bg: radial-gradient(circle at 50% 0%, rgba(255, 176, 32, 0.08) 0%, transparent 55%),
+    #090806;
+  --tm-panel: #15120D;
+  --tm-panel-hi: #211C13;
+  --tm-line: rgba(255, 176, 32, 0.26);
+  --tm-text: #FFF5E0;
+  --tm-secondary: #D4BE94;
+  --tm-muted: #9E8A64;
+  --tm-accent: #FFB020;
+  --tm-accent-hi: #FFC452;
+  --tm-accent-soft: rgba(255, 176, 32, 0.14);
+  --tm-accent-border: rgba(255, 176, 32, 0.55);
+  --tm-on-accent: #090806;
+  --tm-success: #4ADE80;
+  --tm-warning: #FFB020;
+  --tm-danger: #F87171;
+  --tm-divider-bg: rgba(255, 176, 32, 0.16);
+  --tm-divider-bar: #FFB020;
+  --tm-pop-header-bg: #15120D;
+  --tm-pop-header-fg: #FFF5E0;
+  --tm-pop-header-accent: #FFB020;
+  --tm-hero-strip-bg: #FFB020;
+  --tm-hero-strip-fg: #090806;
+  --tm-radius-card: 10px;
+  --tm-radius-ctrl: 6px;
+  --tm-border-w: 1px;
+  --tm-card-shadow: 0 0 18px rgba(255, 176, 32, 0.06);
+  --tm-panel-blur: none;
+  --tm-btn-primary-bg: #FFB020;
+  --tm-font-body: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+}
+
+/* ============================================================================
+ * 7. 赛博终端 · HUD（深空青色遥测）
+ * ============================================================================ */
+:root[data-theme="hud"] {
+  color-scheme: dark;
+  --tm-bg: #050B10;
+  --tm-canvas-bg: radial-gradient(circle at 80% 10%, rgba(0, 229, 255, 0.1) 0%, transparent 48%),
+    #050B10;
+  --tm-panel: #0A1620;
+  --tm-panel-hi: #102333;
+  --tm-line: rgba(0, 229, 255, 0.24);
+  --tm-text: #E6F8FF;
+  --tm-secondary: #98C6D8;
+  --tm-muted: #6797AC;
+  --tm-accent: #00E5FF;
+  --tm-accent-hi: #5CF0FF;
+  --tm-accent-soft: rgba(0, 229, 255, 0.12);
+  --tm-accent-border: rgba(0, 229, 255, 0.52);
+  --tm-on-accent: #041018;
+  --tm-success: #34D399;
+  --tm-warning: #FBBF24;
+  --tm-danger: #FB7185;
+  --tm-divider-bg: rgba(0, 229, 255, 0.16);
+  --tm-divider-bar: #00E5FF;
+  --tm-pop-header-bg: #0A1620;
+  --tm-pop-header-fg: #E6F8FF;
+  --tm-pop-header-accent: #00E5FF;
+  --tm-hero-strip-bg: #00E5FF;
+  --tm-hero-strip-fg: #041018;
+  --tm-radius-card: 4px;
+  --tm-radius-ctrl: 3px;
+  --tm-border-w: 1px;
+  --tm-card-shadow: 0 0 20px rgba(0, 229, 255, 0.06);
+  --tm-panel-blur: none;
+  --tm-btn-primary-bg: #00E5FF;
+  --tm-font-body: "Cascadia Mono", "Consolas", "Segoe UI", "Microsoft YaHei UI", monospace;
+}
+
+/* ============================================================================
+ * 8. 经典浅色 · Classic
+ * ============================================================================ */
+:root[data-theme="classic"] {
+  color-scheme: light;
+  --tm-bg: #F4F6F9;
+  --tm-canvas-bg: #F4F6F9;
+  --tm-panel: #FFFFFF;
+  --tm-panel-hi: #EFF3F9;
+  --tm-line: #DCE3EE;
+  --tm-text: #0F172A;
+  --tm-secondary: #475569;
+  --tm-muted: #64748B;
+  --tm-accent: #2563EB;
+  --tm-accent-hi: #1D4ED8;
+  --tm-accent-soft: rgba(37, 99, 235, 0.1);
+  --tm-accent-border: rgba(37, 99, 235, 0.45);
+  --tm-on-accent: #FFFFFF;
+  --tm-success: #16A34A;
+  --tm-warning: #D97706;
+  --tm-danger: #DC2626;
+  --tm-divider-bg: #E2E8F0;
+  --tm-divider-bar: #2563EB;
+  --tm-pop-header-bg: #FFFFFF;
+  --tm-pop-header-fg: #0F172A;
+  --tm-pop-header-accent: #2563EB;
+  --tm-hero-strip-bg: #2563EB;
+  --tm-hero-strip-fg: #FFFFFF;
+  --tm-radius-card: 10px;
+  --tm-radius-ctrl: 6px;
+  --tm-border-w: 1px;
+  --tm-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --tm-panel-blur: none;
+  --tm-btn-primary-bg: #2563EB;
+  --tm-font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
 }
 
 html,
@@ -33,23 +333,30 @@ body,
   height: 100%;
   margin: 0;
   padding: 0;
-  background-color: #0B0D0C;
-  color: #F1F1E9;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  background: var(--tm-canvas-bg);
+  background-color: var(--tm-bg);
+  color: var(--tm-text);
+  font-family: var(--tm-font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.tm-surface {
+  background: var(--tm-canvas-bg);
+  background-color: var(--tm-bg);
+  color: var(--tm-text);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Signature 96px top-left mint accent hairline divider */
+/* Signature 96px top-left accent hairline divider */
 .prism-divider {
   position: relative;
   height: 1px;
   width: 100%;
-  background: rgba(181, 255, 57, 0.14);
+  background: var(--tm-divider-bg);
 }
 
 .prism-divider::before {
@@ -59,22 +366,47 @@ body,
   top: 0;
   width: 96px;
   height: 1px;
-  background: rgba(181, 255, 57, 0.85);
+  background: var(--tm-divider-bar);
 }
 
-/* Panel with 6px radius, 1px hairline border, and short top-left mint marker */
+/* Theme-adaptive Panel */
 .prism-panel {
-  background-color: #151A16;
-  border: 1px solid #404B39;
-  border-radius: 6px;
+  background-color: var(--tm-panel);
+  border: var(--tm-border-w) solid var(--tm-line);
+  border-radius: var(--tm-radius-card);
+  box-shadow: var(--tm-card-shadow);
+  backdrop-filter: var(--tm-panel-blur);
+  -webkit-backdrop-filter: var(--tm-panel-blur);
   transition: background-color 140ms ease-out, border-color 140ms ease-out;
 }
 
 .prism-panel-interactive:hover {
-  background-color: #1F261E;
+  background-color: var(--tm-panel-hi);
 }
 
-/* Control buttons (4px radius, 28px+ min height) */
+.tm-pop-header {
+  background: var(--tm-pop-header-bg);
+  color: var(--tm-pop-header-fg);
+  border-bottom: var(--tm-border-w) solid var(--tm-line);
+}
+
+.tm-pop-header-btn {
+  border-radius: var(--tm-radius-ctrl);
+  border: 1px solid color-mix(in srgb, var(--tm-pop-header-fg) 24%, transparent);
+  background-color: color-mix(in srgb, var(--tm-pop-header-fg) 8%, transparent);
+  color: var(--tm-pop-header-fg);
+}
+
+.tm-pop-header-btn:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--tm-pop-header-fg) 16%, transparent);
+}
+
+.tm-hero-strip {
+  background: var(--tm-hero-strip-bg);
+  color: var(--tm-hero-strip-fg);
+}
+
+/* Control buttons */
 .prism-btn {
   display: inline-flex;
   align-items: center;
@@ -82,21 +414,23 @@ body,
   gap: 6px;
   min-height: 28px;
   padding: 0 10px;
-  border-radius: 4px;
-  border: 1px solid #404B39;
-  background-color: #151A16;
-  color: #B7C1B1;
+  border-radius: var(--tm-radius-ctrl);
+  border: var(--tm-border-w) solid var(--tm-line);
+  background-color: var(--tm-panel);
+  color: var(--tm-secondary);
   font-size: 11px;
   font-weight: 500;
   line-height: 1;
   cursor: pointer;
   user-select: none;
+  backdrop-filter: var(--tm-panel-blur);
+  -webkit-backdrop-filter: var(--tm-panel-blur);
   transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out, transform 100ms ease-out, opacity 120ms ease-out;
 }
 
 .prism-btn:hover:not(:disabled) {
-  background-color: #1F261E;
-  color: #F1F1E9;
+  background-color: var(--tm-panel-hi);
+  color: var(--tm-text);
 }
 
 .prism-btn:active:not(:disabled) {
@@ -110,55 +444,76 @@ body,
 }
 
 .prism-btn-primary {
-  background-color: #B5FF39;
-  border-color: #B5FF39;
-  color: #0B0D0C;
+  background: var(--tm-btn-primary-bg);
+  border-color: var(--tm-accent-border);
+  color: var(--tm-on-accent);
   font-weight: 700;
 }
 
 .prism-btn-primary:hover:not(:disabled) {
-  background-color: #C3FF5C;
-  border-color: #C3FF5C;
-  color: #0B0D0C;
+  filter: brightness(1.08);
+  color: var(--tm-on-accent);
 }
 
 .prism-btn-subtle {
-  background-color: rgba(181, 255, 57, 0.12);
-  border-color: rgba(181, 255, 57, 0.5);
-  color: #B5FF39;
+  background-color: var(--tm-accent-soft);
+  border-color: var(--tm-accent-border);
+  color: var(--tm-accent);
   font-weight: 600;
 }
 
 .prism-btn-subtle:hover:not(:disabled) {
-  background-color: rgba(181, 255, 57, 0.18);
-  border-color: rgba(181, 255, 57, 0.75);
-  color: #B5FF39;
+  background-color: color-mix(in srgb, var(--tm-accent) 20%, transparent);
+  color: var(--tm-accent);
 }
 
 .prism-input {
   height: 32px;
-  border-radius: 4px;
-  border: 1px solid #404B39;
-  background-color: #0B0D0C;
-  color: #F1F1E9;
+  border-radius: var(--tm-radius-ctrl);
+  border: var(--tm-border-w) solid var(--tm-line);
+  background-color: var(--tm-bg);
+  color: var(--tm-text);
   font-size: 12px;
   outline: none;
   transition: border-color 120ms ease-out;
 }
 
 .prism-input::placeholder {
-  color: #9AA88E;
-  opacity: 0.7;
+  color: var(--tm-muted);
+  opacity: 0.78;
 }
 
 .prism-input:focus {
-  border-color: rgba(181, 255, 57, 0.7);
+  border-color: var(--tm-accent);
 }
 
-/* Custom Prism scrollbars */
+.tm-theme-menu {
+  background-color: var(--tm-panel);
+  border: var(--tm-border-w) solid var(--tm-line);
+  border-radius: var(--tm-radius-card);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.tm-theme-menu-item {
+  border-radius: var(--tm-radius-ctrl);
+  border: 1px solid transparent;
+}
+
+.tm-theme-menu-item:hover {
+  background-color: var(--tm-panel-hi);
+}
+
+.tm-theme-menu-item-active {
+  background-color: var(--tm-accent-soft);
+  border-color: var(--tm-accent-border);
+}
+
+/* Custom scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #404B39 transparent;
+  scrollbar-color: var(--tm-line) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -171,12 +526,12 @@ body,
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: #404B39;
+  background-color: var(--tm-line);
   border-radius: 3px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(181, 255, 57, 0.55);
+  background-color: var(--tm-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
