@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.3 (36)
+
+- Skip empty daily reports on macOS and Windows so they cannot overwrite existing leaderboard totals. On macOS, wait for the first scan and refresh rankings after syncing.
+- Reuse local scan results on macOS, speed up date range changes and improve filter styling across themes.
+- Use known model names in the same Antigravity conversation to fill in missing or placeholder model names on both platforms.
+- Update cost estimates for Gemini Helium, DeepSeek V4.1 Flash 1214, MiniMax M3.1 Flash and Codex Auto Review.
+
 ## 0.18.2 (35)
 
 - Add three macOS themes inspired by the Game Boy LCD, a transparent Walkman and 1968 pop art.
