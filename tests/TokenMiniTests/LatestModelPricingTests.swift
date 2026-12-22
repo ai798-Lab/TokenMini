@@ -84,4 +84,45 @@ final class LatestModelPricingTests: XCTestCase {
         // 未声明的未知变体仍不误套价格
         XCTAssertNil(PricingTable.pricing(for: "claude-opus-5-5-turbo"))
     }
+
+    func testClaude56AndGeminiHeliumOfficialRates() throws {
+        let opus56 = try XCTUnwrap(PricingTable.pricing(for: "anthropic/claude-opus-5-6"))
+        XCTAssertEqual(opus56.inputPerMTok, 4, accuracy: 1e-9)
+        XCTAssertEqual(opus56.outputPerMTok, 20, accuracy: 1e-9)
+        XCTAssertEqual(opus56.cacheWritePerMTok, 5, accuracy: 1e-9)
+        XCTAssertEqual(opus56.cacheWrite1hPerMTok, 8)
+        XCTAssertEqual(opus56.cacheReadPerMTok, 0.2, accuracy: 1e-9)
+        XCTAssertEqual(PricingTable.fastMultiplier(for: "claude-opus-5-6"), 2)
+        XCTAssertEqual(PricingTable.fastMultiplier(for: "claude-opus-5.6"), 2)
+        XCTAssertEqual(try XCTUnwrap(PricingTable.pricing(for: "claude-opus-5.6")).inputPerMTok, 4, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(PricingTable.pricing(for: "claude-opus-5-6[1m]")).outputPerMTok, 20, accuracy: 1e-9)
+        for suffix in ["low", "medium", "high", "extra", "xhigh"] {
+            let aliased = try XCTUnwrap(PricingTable.pricing(for: "claude-opus-5-6-\(suffix)"))
+            XCTAssertEqual(aliased.inputPerMTok, 4, accuracy: 1e-9)
+            XCTAssertEqual(PricingTable.fastMultiplier(for: "claude-opus-5-6-\(suffix)"), 2)
+        }
+        XCTAssertNil(PricingTable.pricing(for: "claude-opus-5-6-turbo"))
+
+        let sonnet56 = try XCTUnwrap(PricingTable.pricing(for: "claude-sonnet-5-6"))
+        XCTAssertEqual(sonnet56.inputPerMTok, 2, accuracy: 1e-9)
+        XCTAssertEqual(sonnet56.outputPerMTok, 10, accuracy: 1e-9)
+        XCTAssertEqual(sonnet56.cacheWritePerMTok, 2.5, accuracy: 1e-9)
+        XCTAssertEqual(sonnet56.cacheWrite1hPerMTok, 4)
+        XCTAssertEqual(sonnet56.cacheReadPerMTok, 0.1, accuracy: 1e-9)
+        XCTAssertEqual(PricingTable.fastMultiplier(for: "claude-sonnet-5-6"), 1)
+        XCTAssertEqual(try XCTUnwrap(PricingTable.pricing(for: "claude-sonnet-5.6")).inputPerMTok, 2, accuracy: 1e-9)
+        for suffix in ["low", "medium", "high", "extra", "xhigh"] {
+            let aliased = try XCTUnwrap(PricingTable.pricing(for: "claude-sonnet-5-6-\(suffix)"))
+            XCTAssertEqual(aliased.outputPerMTok, 10, accuracy: 1e-9)
+        }
+        XCTAssertNil(PricingTable.pricing(for: "claude-sonnet-5-6-turbo"))
+
+        let helium = try XCTUnwrap(PricingTable.pricing(for: "gemini-helium-tiered-high"))
+        XCTAssertEqual(helium.inputPerMTok, 1.5, accuracy: 1e-9)
+        XCTAssertEqual(helium.outputPerMTok, 7.5, accuracy: 1e-9)
+        XCTAssertEqual(helium.cacheWritePerMTok, 0, accuracy: 1e-9)
+        XCTAssertEqual(helium.cacheReadPerMTok, 0.075, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(PricingTable.pricing(for: "gemini-4-helium-tiered-xhigh")).inputPerMTok, 1.5, accuracy: 1e-9)
+        XCTAssertNil(PricingTable.pricing(for: "gemini-helium-ultra"))
+    }
 }

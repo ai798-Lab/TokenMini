@@ -6,7 +6,7 @@ import Foundation
 enum PricingTable {
 
     /// 随排行榜日汇总一起上报，便于后台识别不同版本价格表造成的估值差异。
-    static let snapshotVersion = "2026-12-19"
+    static let snapshotVersion = "2026-12-22"
 
     // 计价热路径:每次 pricing(for:) 都做 normalize(多个正则)+ 前缀匹配,
     // 而 distinct 模型只有几十个。memo 把十几万次调用降到几十次实算。
@@ -29,7 +29,7 @@ enum PricingTable {
     static func fastMultiplier(for model: String) -> Double {
         let m = normalize(model)
         if ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"].contains(m) { return 2.0 }
-        if ["claude-fable-5-2", "claude-opus-5-5", "claude-opus-5", "claude-opus-4-8"].contains(m) { return 2.0 }
+        if ["claude-fable-5-2", "claude-opus-5-6", "claude-opus-5-5", "claude-opus-5", "claude-opus-4-8"].contains(m) { return 2.0 }
         if m == "claude-opus-4-7" { return 6.0 }
         return 1.0
     }
@@ -94,6 +94,7 @@ enum PricingTable {
         m.replace(#/-v\d+(:\d+)?$/#, with: "")
         m.replace(#/-(latest|preview)$/#, with: "")
         let aliases = [
+            "claude-opus-5.6": "claude-opus-5-6", "claude-sonnet-5.6": "claude-sonnet-5-6",
             "claude-fable-5.2": "claude-fable-5-2",
             "claude-fable-5.1": "claude-fable-5-1", "claude-mythos-5.1": "claude-mythos-5-1",
             "k3": "kimi-k3", "k3.1-pro": "kimi-k3.1-pro", "k3.1-pro-highspeed": "kimi-k3.1-pro-highspeed",
@@ -105,9 +106,17 @@ enum PricingTable {
             "gemini-helium-minimal": "gemini-helium", "gemini-helium-low": "gemini-helium",
             "gemini-helium-medium": "gemini-helium", "gemini-helium-high": "gemini-helium",
             "gemini-helium-extra": "gemini-helium", "gemini-helium-xhigh": "gemini-helium",
+            "gemini-helium-tiered": "gemini-helium",
+            "gemini-helium-tiered-minimal": "gemini-helium", "gemini-helium-tiered-low": "gemini-helium",
+            "gemini-helium-tiered-medium": "gemini-helium", "gemini-helium-tiered-high": "gemini-helium",
+            "gemini-helium-tiered-extra": "gemini-helium", "gemini-helium-tiered-xhigh": "gemini-helium",
             "gemini-4-helium-minimal": "gemini-4-helium", "gemini-4-helium-low": "gemini-4-helium",
             "gemini-4-helium-medium": "gemini-4-helium", "gemini-4-helium-high": "gemini-4-helium",
             "gemini-4-helium-extra": "gemini-4-helium", "gemini-4-helium-xhigh": "gemini-4-helium",
+            "gemini-4-helium-tiered": "gemini-4-helium",
+            "gemini-4-helium-tiered-minimal": "gemini-4-helium", "gemini-4-helium-tiered-low": "gemini-4-helium",
+            "gemini-4-helium-tiered-medium": "gemini-4-helium", "gemini-4-helium-tiered-high": "gemini-4-helium",
+            "gemini-4-helium-tiered-extra": "gemini-4-helium", "gemini-4-helium-tiered-xhigh": "gemini-4-helium",
             "gemini-4-neon-low": "gemini-4-neon", "gemini-4-neon-medium": "gemini-4-neon",
             "gemini-4-neon-high": "gemini-4-neon", "gemini-4-neon-extra": "gemini-4-neon",
             "gemini-4-neon-xhigh": "gemini-4-neon",
@@ -134,6 +143,12 @@ enum PricingTable {
             "gemini-3.1-pro-high": "gemini-3.1-pro",
             "gemini-3.1-pro-preview-low": "gemini-3.1-pro", "gemini-3.1-pro-preview-high": "gemini-3.1-pro",
             // Antigravity 路由的 Claude 显式思考强度别名
+            "claude-opus-5-6-low": "claude-opus-5-6", "claude-opus-5-6-medium": "claude-opus-5-6",
+            "claude-opus-5-6-high": "claude-opus-5-6", "claude-opus-5-6-extra": "claude-opus-5-6",
+            "claude-opus-5-6-xhigh": "claude-opus-5-6",
+            "claude-sonnet-5-6-low": "claude-sonnet-5-6", "claude-sonnet-5-6-medium": "claude-sonnet-5-6",
+            "claude-sonnet-5-6-high": "claude-sonnet-5-6", "claude-sonnet-5-6-extra": "claude-sonnet-5-6",
+            "claude-sonnet-5-6-xhigh": "claude-sonnet-5-6",
             "claude-opus-5-5-low": "claude-opus-5-5", "claude-opus-5-5-medium": "claude-opus-5-5",
             "claude-opus-5-5-high": "claude-opus-5-5", "claude-opus-5-5-extra": "claude-opus-5-5",
             "claude-opus-5-5-xhigh": "claude-opus-5-5",
@@ -161,6 +176,12 @@ enum PricingTable {
     /// cacheRead = 0.1x 输入。Claude Code 的缓存写入以 1h 为主,两档必须分开计。
     /// OpenAI 常规模型 / Gemini 无 cache 写入费；GPT-5.6 的延长缓存写入按官方倍率单列。
     static let table: [String: ModelPricing] = [
+        // Verified 2026-12-22, official Anthropic standard USD / MTok (Claude Opus 5.6 & Sonnet 5.6, unified 1M context).
+        // https://platform.claude.com/docs/en/about-claude/pricing
+        "claude-opus-5-6": ModelPricing(inputPerMTok: 4, outputPerMTok: 20, cacheWritePerMTok: 5,
+                                        cacheReadPerMTok: 0.2, cacheWrite1hPerMTok: 8),
+        "claude-sonnet-5-6": ModelPricing(inputPerMTok: 2, outputPerMTok: 10, cacheWritePerMTok: 2.5,
+                                          cacheReadPerMTok: 0.1, cacheWrite1hPerMTok: 4),
         // Verified 2026-12-13, official standard USD / MTok (OpenAI GPT-6.3 Astra).
         // https://developers.openai.com/api/docs/pricing
         // https://developers.openai.com/api/docs/models/gpt-6.3-astra

@@ -1,6 +1,6 @@
 //! Model name normalization and official API-equivalent pricing table.
 //!
-//! Strictly mirrors `Sources/TokenMini/AIUsage/PricingTable.swift` (snapshot `2026-12-13`).
+//! Strictly mirrors `Sources/TokenMini/AIUsage/PricingTable.swift` (snapshot `2026-12-22`).
 //! Unknown models and unknown suffixes MUST return `None` — never fuzzy-prefix fallback.
 
 use serde::{Deserialize, Serialize};
@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 /// Pricing snapshot version uploaded with daily leaderboard aggregates.
-pub const PRICING_SNAPSHOT_VERSION: &str = "2026-12-19";
+pub const PRICING_SNAPSHOT_VERSION: &str = "2026-12-22";
 
 /// Tier threshold for per-token above-200K pricing (Claude Sonnet 4/4.5, Gemini Pro).
 pub const ABOVE_200K_THRESHOLD: u64 = 200_000;
@@ -309,6 +309,7 @@ pub fn fast_multiplier(model: &str) -> f64 {
         | "gpt-5.6-terra"
         | "gpt-5.6-luna"
         | "claude-fable-5-2"
+        | "claude-opus-5-6"
         | "claude-opus-5-5"
         | "claude-opus-5"
         | "claude-opus-4-8" => 2.0,
@@ -349,6 +350,8 @@ fn aliases() -> &'static HashMap<&'static str, &'static str> {
     ALIASES.get_or_init(|| {
         let mut m = HashMap::new();
         // Dotted Claude & provider shorthand aliases
+        m.insert("claude-opus-5.6", "claude-opus-5-6");
+        m.insert("claude-sonnet-5.6", "claude-sonnet-5-6");
         m.insert("claude-fable-5.2", "claude-fable-5-2");
         m.insert("claude-fable-5.1", "claude-fable-5-1");
         m.insert("claude-mythos-5.1", "claude-mythos-5-1");
@@ -386,12 +389,26 @@ fn aliases() -> &'static HashMap<&'static str, &'static str> {
             ("gemini-helium-high", "gemini-helium"),
             ("gemini-helium-extra", "gemini-helium"),
             ("gemini-helium-xhigh", "gemini-helium"),
+            ("gemini-helium-tiered", "gemini-helium"),
+            ("gemini-helium-tiered-minimal", "gemini-helium"),
+            ("gemini-helium-tiered-low", "gemini-helium"),
+            ("gemini-helium-tiered-medium", "gemini-helium"),
+            ("gemini-helium-tiered-high", "gemini-helium"),
+            ("gemini-helium-tiered-extra", "gemini-helium"),
+            ("gemini-helium-tiered-xhigh", "gemini-helium"),
             ("gemini-4-helium-minimal", "gemini-4-helium"),
             ("gemini-4-helium-low", "gemini-4-helium"),
             ("gemini-4-helium-medium", "gemini-4-helium"),
             ("gemini-4-helium-high", "gemini-4-helium"),
             ("gemini-4-helium-extra", "gemini-4-helium"),
             ("gemini-4-helium-xhigh", "gemini-4-helium"),
+            ("gemini-4-helium-tiered", "gemini-4-helium"),
+            ("gemini-4-helium-tiered-minimal", "gemini-4-helium"),
+            ("gemini-4-helium-tiered-low", "gemini-4-helium"),
+            ("gemini-4-helium-tiered-medium", "gemini-4-helium"),
+            ("gemini-4-helium-tiered-high", "gemini-4-helium"),
+            ("gemini-4-helium-tiered-extra", "gemini-4-helium"),
+            ("gemini-4-helium-tiered-xhigh", "gemini-4-helium"),
             ("gemini-4-neon-low", "gemini-4-neon"),
             ("gemini-4-neon-medium", "gemini-4-neon"),
             ("gemini-4-neon-high", "gemini-4-neon"),
@@ -433,6 +450,16 @@ fn aliases() -> &'static HashMap<&'static str, &'static str> {
             ("gemini-3.1-pro-preview-low", "gemini-3.1-pro"),
             ("gemini-3.1-pro-preview-high", "gemini-3.1-pro"),
             // Antigravity-routed Claude explicit thinking-effort aliases
+            ("claude-opus-5-6-low", "claude-opus-5-6"),
+            ("claude-opus-5-6-medium", "claude-opus-5-6"),
+            ("claude-opus-5-6-high", "claude-opus-5-6"),
+            ("claude-opus-5-6-extra", "claude-opus-5-6"),
+            ("claude-opus-5-6-xhigh", "claude-opus-5-6"),
+            ("claude-sonnet-5-6-low", "claude-sonnet-5-6"),
+            ("claude-sonnet-5-6-medium", "claude-sonnet-5-6"),
+            ("claude-sonnet-5-6-high", "claude-sonnet-5-6"),
+            ("claude-sonnet-5-6-extra", "claude-sonnet-5-6"),
+            ("claude-sonnet-5-6-xhigh", "claude-sonnet-5-6"),
             ("claude-opus-5-5-low", "claude-opus-5-5"),
             ("claude-opus-5-5-medium", "claude-opus-5-5"),
             ("claude-opus-5-5-high", "claude-opus-5-5"),
@@ -525,6 +552,14 @@ fn pricing_table() -> &'static HashMap<&'static str, ModelPricing> {
         t.insert("o3", ModelPricing::standard(2.0, 8.0, 0.0, 0.5));
 
         // ---- Anthropic Claude ----
+        t.insert(
+            "claude-opus-5-6",
+            ModelPricing::standard(4.0, 20.0, 5.0, 0.2).with_cache_1h(8.0),
+        );
+        t.insert(
+            "claude-sonnet-5-6",
+            ModelPricing::standard(2.0, 10.0, 2.5, 0.1).with_cache_1h(4.0),
+        );
         t.insert(
             "claude-fable-5-2",
             ModelPricing::standard(8.0, 40.0, 10.0, 0.2).with_cache_1h(16.0),

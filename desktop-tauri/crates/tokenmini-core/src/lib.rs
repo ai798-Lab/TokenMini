@@ -50,7 +50,7 @@ mod tests {
 
     #[test]
     fn pricing_gpt_6_3_astra_standard_tiered_and_fast() {
-        assert_eq!(PRICING_SNAPSHOT_VERSION, "2026-12-19");
+        assert_eq!(PRICING_SNAPSHOT_VERSION, "2026-12-22");
         assert_eq!(
             normalize_model("openai/GPT-6.3-Astra-2026-12-13"),
             "gpt-6.3-astra"
@@ -980,5 +980,40 @@ mod tests {
         assert!(approx_eq(ar.input_per_mtok, 0.2));
         assert!(approx_eq(ar.output_per_mtok, 1.2));
         assert!(approx_eq(ar.cache_read_per_mtok, 0.02));
+    }
+
+    #[test]
+    fn pricing_december_2026_claude_5_6_and_gemini_helium_tiered() {
+        let opus = lookup_pricing("anthropic/claude-opus-5-6").expect("claude-opus-5-6");
+        assert!(approx_eq(opus.input_per_mtok, 4.0));
+        assert!(approx_eq(opus.output_per_mtok, 20.0));
+        assert!(approx_eq(opus.cache_write_per_mtok, 5.0));
+        assert_eq!(opus.cache_write_1h_per_mtok, Some(8.0));
+        assert!(approx_eq(opus.cache_read_per_mtok, 0.2));
+        assert!(approx_eq(fast_multiplier("claude-opus-5-6"), 2.0));
+        assert!(approx_eq(fast_multiplier("claude-opus-5.6"), 2.0));
+        assert_eq!(lookup_pricing("claude-opus-5.6"), Some(opus.clone()));
+        assert_eq!(lookup_pricing("claude-opus-5-6[1m]"), Some(opus.clone()));
+        assert_eq!(lookup_pricing("claude-opus-5-6-xhigh"), Some(opus));
+        assert!(lookup_pricing("claude-opus-5-6-turbo").is_none());
+
+        let sonnet = lookup_pricing("claude-sonnet-5-6").expect("claude-sonnet-5-6");
+        assert!(approx_eq(sonnet.input_per_mtok, 2.0));
+        assert!(approx_eq(sonnet.output_per_mtok, 10.0));
+        assert!(approx_eq(sonnet.cache_write_per_mtok, 2.5));
+        assert_eq!(sonnet.cache_write_1h_per_mtok, Some(4.0));
+        assert!(approx_eq(sonnet.cache_read_per_mtok, 0.1));
+        assert!(approx_eq(fast_multiplier("claude-sonnet-5-6"), 1.0));
+        assert_eq!(lookup_pricing("claude-sonnet-5.6"), Some(sonnet.clone()));
+        assert_eq!(lookup_pricing("claude-sonnet-5-6-high"), Some(sonnet));
+        assert!(lookup_pricing("claude-sonnet-5-6-turbo").is_none());
+
+        let helium = lookup_pricing("gemini-helium-tiered-high").expect("gemini-helium-tiered-high");
+        assert!(approx_eq(helium.input_per_mtok, 1.5));
+        assert!(approx_eq(helium.output_per_mtok, 7.5));
+        assert!(approx_eq(helium.cache_write_per_mtok, 0.0));
+        assert!(approx_eq(helium.cache_read_per_mtok, 0.075));
+        assert_eq!(lookup_pricing("gemini-4-helium-tiered-xhigh"), Some(helium));
+        assert!(lookup_pricing("gemini-helium-ultra").is_none());
     }
 }
