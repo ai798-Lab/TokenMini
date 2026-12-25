@@ -178,7 +178,7 @@ export function createMockUsageSnapshot(): UsageSnapshot {
       totalTokens: 28_460_000,
       estimatedCostMicroUsd: 24_650_000,
       pricingVersion: PRICING_SNAPSHOT_VERSION,
-      appVersion: '0.18.3',
+      appVersion: '0.18.4',
     },
   };
 }
@@ -560,12 +560,12 @@ export const mockBackend = {
   async checkAppUpdate() {
     await delay(120);
     return {
-      currentVersion: '0.18.3',
-      latestVersion: '0.18.3',
+      currentVersion: '0.18.4',
+      latestVersion: '0.18.4',
       updateAvailable: false,
       downloadUrl: 'https://tokenmini.cc/zh/',
       sha256: null,
-      releaseNotesUrl: 'https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.3',
+      releaseNotesUrl: 'https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.4',
       checkedAtMs: Date.now(),
     };
   },

@@ -1,6 +1,6 @@
 //! Model name normalization and official API-equivalent pricing table.
 //!
-//! Strictly mirrors `Sources/TokenMini/AIUsage/PricingTable.swift` (snapshot `2026-12-22`).
+//! Strictly mirrors `Sources/TokenMini/AIUsage/PricingTable.swift` (snapshot `2026-12-25`).
 //! Unknown models and unknown suffixes MUST return `None` — never fuzzy-prefix fallback.
 
 use serde::{Deserialize, Serialize};
@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 /// Pricing snapshot version uploaded with daily leaderboard aggregates.
-pub const PRICING_SNAPSHOT_VERSION: &str = "2026-12-22";
+pub const PRICING_SNAPSHOT_VERSION: &str = "2026-12-25";
 
 /// Tier threshold for per-token above-200K pricing (Claude Sonnet 4/4.5, Gemini Pro).
 pub const ABOVE_200K_THRESHOLD: u64 = 200_000;
@@ -36,6 +36,37 @@ pub struct ModelPricing {
     pub full_request_threshold: Option<u64>,
     pub full_request_input_multiplier: f64,
     pub full_request_output_multiplier: f64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prompt_tiers: Vec<PromptTier>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PromptTier {
+    above: u64,
+    input: f64,
+    output: f64,
+    read: f64,
+}
+
+// 与 Mac 共用固定换算基准。缓存写入已从普通输入中扣除，按未命中价计一次。
+const CNY_PER_USD: f64 = 7.2;
+
+fn yuan(input: f64, output: f64, read: f64) -> ModelPricing {
+    ModelPricing::standard(
+        input / CNY_PER_USD,
+        output / CNY_PER_USD,
+        input / CNY_PER_USD,
+        read / CNY_PER_USD,
+    )
+}
+
+fn tier(above_k: u64, input: f64, output: f64, read: f64) -> PromptTier {
+    PromptTier {
+        above: above_k * 1024,
+        input: input / CNY_PER_USD,
+        output: output / CNY_PER_USD,
+        read: read / CNY_PER_USD,
+    }
 }
 
 /// Four-component cost breakdown in USD.
@@ -68,6 +99,7 @@ impl ModelPricing {
             full_request_threshold: None,
             full_request_input_multiplier: 1.0,
             full_request_output_multiplier: 1.0,
+            prompt_tiers: Vec::new(),
         }
     }
 
@@ -127,6 +159,14 @@ impl ModelPricing {
         let write_5m = cache_write - write_1h;
 
         let prompt_tokens = (input as f64) + (cache_write as f64) + (cache_read as f64);
+        if let Some(tier) = self.prompt_tiers.iter().rev().find(|t| prompt_tokens > t.above as f64) {
+            return CostBreakdown {
+                input: input as f64 * tier.input / 1e6,
+                output: output as f64 * tier.output / 1e6,
+                cache_write: cache_write as f64 * tier.input / 1e6,
+                cache_read: cache_read as f64 * tier.read / 1e6,
+            };
+        }
         let is_full_request_tier = self
             .full_request_threshold
             .map(|t| prompt_tokens > t as f64)
@@ -185,7 +225,21 @@ pub fn normalize_model(raw: &str) -> String {
         return m;
     }
 
+    if m.starts_with("openrouter/bytedance-seed/") {
+        m = m["openrouter/".len()..].to_string();
+    }
+    if (m.starts_with("bytedance-seed/") || m.starts_with("bytedance/"))
+        && pricing_table().contains_key(m.as_str())
+    {
+        return m;
+    }
     if let Some((_, tail)) = m.rsplit_once('/') {
+        // 这些渠道的 HY 和 Seed 有独立单价，不能按原厂估算。
+        if (m.starts_with("deepinfra/") || m.starts_with("novita/"))
+            && (tail == "hy3" || tail.starts_with("seed-2."))
+        {
+            return m;
+        }
         m = tail.to_string();
     }
 
@@ -218,6 +272,9 @@ pub fn normalize_model(raw: &str) -> String {
         m.truncate(idx);
     }
 
+    if m == "hunyuan-role-latest" {
+        return "hy-role".to_string();
+    }
     if let Some(rest) = m.strip_suffix("-latest") {
         m = rest.to_string();
     } else if let Some(rest) = m.strip_suffix("-preview") {
@@ -358,6 +415,152 @@ fn aliases() -> &'static HashMap<&'static str, &'static str> {
         m.insert("k3", "kimi-k3");
         m.insert("k3.1-pro", "kimi-k3.1-pro");
         m.insert("k3.1-pro-highspeed", "kimi-k3.1-pro-highspeed");
+        // 方舟六位版本号逐个登记，避免未知版本误套价。
+        for alias in [
+            "k3.2-flash",
+            "k3.2",
+            "kimi-k3.2",
+            "kimi k3.2",
+            "kimi k3.2 flash",
+            "k3.2 flash",
+            "kimi-k3-2-flash",
+        ] {
+            m.insert(alias, "kimi-k3.2-flash");
+        }
+        for alias in [
+            "hy-3",
+            "hy3-202608",
+            "hunyuan-hy3",
+            "hunyuan-3.0",
+            "混元hy3",
+            "混元 hy3",
+        ] {
+            m.insert(alias, "hy3");
+        }
+        for alias in [
+            "hy-4",
+            "hunyuan-hy4",
+            "hunyuan-4.0",
+            "混元hy4",
+            "混元 hy4",
+        ] {
+            m.insert(alias, "hy4");
+        }
+        for alias in [
+            "hy4 flash",
+            "hy4.1-flash",
+            "hy4.1 flash",
+            "hunyuan-hy4-flash",
+            "hy-4-flash",
+        ] {
+            m.insert(alias, "hy4-flash");
+        }
+        m.insert("hy-mt2-plus", "hy-mt3-plus");
+        m.insert("hy-mt2-pro", "hy-mt3-pro");
+        m.insert("hy-mt2-lite", "hy-mt3-lite");
+        for alias in [
+            "hunyuan t1",
+            "混元t1",
+            "混元 t1",
+        ] {
+            m.insert(alias, "hunyuan-t1");
+        }
+        for alias in [
+            "hunyuan turbo s",
+            "hunyuan-turbo-s",
+            "混元turbo s",
+        ] {
+            m.insert(alias, "hunyuan-turbos");
+        }
+        for alias in [
+            "seed-2.2-turbo",
+            "doubao-seed-2-2-turbo",
+            "seed-2-2-turbo",
+            "seed 2.2 turbo",
+            "doubao-seed-2-2-turbo-261215",
+        ] {
+            m.insert(alias, "doubao-seed-2.2-turbo");
+        }
+        for alias in [
+            "seed-2.1-pro",
+            "doubao-seed-2-1-pro",
+            "seed-2-1-pro",
+            "seed 2.1 pro",
+            "doubao-seed-2-1-pro-260628",
+            "doubao-seed-2-1-pro-260915",
+        ] {
+            m.insert(alias, "doubao-seed-2.1-pro");
+        }
+        for alias in [
+            "seed-2.1-lite",
+            "doubao-seed-2-1-lite",
+            "seed-2-1-lite",
+            "seed 2.1 lite",
+            "doubao-seed-2-1-lite-260915",
+        ] {
+            m.insert(alias, "doubao-seed-2.1-lite");
+        }
+        for alias in [
+            "seed-2.1-turbo",
+            "doubao-seed-2-1-turbo",
+            "seed-2-1-turbo",
+            "seed 2.1 turbo",
+            "doubao-seed-2-1-turbo-260628",
+        ] {
+            m.insert(alias, "doubao-seed-2.1-turbo");
+        }
+        for alias in [
+            "seed-2.0-pro",
+            "doubao-seed-2-0-pro",
+            "seed-2-0-pro",
+            "seed 2.0 pro",
+            "doubao-seed-2-0-pro-260215",
+        ] {
+            m.insert(alias, "doubao-seed-2.0-pro");
+        }
+        for alias in [
+            "seed-2.0-code",
+            "doubao-seed-2-0-code",
+            "seed-2-0-code",
+            "seed 2.0 code",
+            "doubao-seed-2-0-code-preview-260215",
+        ] {
+            m.insert(alias, "doubao-seed-2.0-code");
+        }
+        for alias in [
+            "seed-2.0-lite",
+            "doubao-seed-2-0-lite",
+            "seed-2-0-lite",
+            "seed 2.0 lite",
+            "doubao-seed-2-0-lite-260215",
+            "doubao-seed-2-0-lite-260428",
+        ] {
+            m.insert(alias, "doubao-seed-2.0-lite");
+        }
+        for alias in [
+            "seed-2.0-mini",
+            "doubao-seed-2-0-mini",
+            "seed-2-0-mini",
+            "seed 2.0 mini",
+            "doubao-seed-2-0-mini-260215",
+            "doubao-seed-2-0-mini-260428",
+        ] {
+            m.insert(alias, "doubao-seed-2.0-mini");
+        }
+        for alias in [
+            "seed-character",
+            "doubao-seed-character-251128",
+            "doubao-seed-character-260628",
+        ] {
+            m.insert(alias, "doubao-seed-character");
+        }
+        for alias in [
+            "seed-translation",
+            "doubao-seed-translation-250915",
+        ] {
+            m.insert(alias, "doubao-seed-translation");
+        }
+        m.insert("seed-evolving", "doubao-seed-evolving");
         m.insert("deepseek-v4-flash 正式版", "deepseek-v4-flash");
         m.insert("deepseek-v4-pro 正式版", "deepseek-v4-pro");
         m.insert("deepseek-v4.1-flash-1017", "deepseek-flash");
@@ -722,6 +925,11 @@ fn pricing_table() -> &'static HashMap<&'static str, ModelPricing> {
         );
 
         // ---- Kimi ----
+        // https://platform.kimi.ai/docs/pricing/chat
+        t.insert(
+            "kimi-k3.2-flash",
+            ModelPricing::standard(0.30, 1.20, 0.30, 0.006).with_cache_1h(0.60),
+        );
         t.insert(
             "kimi-k3.1-pro",
             ModelPricing::standard(2.0, 10.0, 2.0, 0.2).with_cache_1h(4.0),
@@ -743,6 +951,72 @@ fn pricing_table() -> &'static HashMap<&'static str, ModelPricing> {
             ModelPricing::standard(1.9, 8.0, 0.0, 0.38),
         );
         t.insert("kimi-k2.6", ModelPricing::standard(0.95, 4.0, 0.0, 0.16));
+
+        // 腾讯云在线推理目录价，不含限时优惠。Hy4.1 Flash 仍用 hy4-flash。
+        // https://www.tencentcloud.com/document/product/1300/78937
+        t.insert("hy4-flash", ModelPricing::standard(0.07, 0.281, 0.07, 0.003));
+        t.insert("hy4", ModelPricing::standard(0.834, 2.501, 0.834, 0.042));
+        t.insert("hy3", ModelPricing::standard(0.132, 0.528, 0.132, 0.033));
+
+        // https://cloud.tencent.com/document/product/1823/130055
+        // https://cloud.tencent.com/document/product/1729/97731
+        // https://main.qcloudimg.com/raw/document/product/pdf/1759_104196_cn.pdf#page=45
+        for (id, input, output) in [
+            ("hy-role", 2.4, 9.6),
+            ("hy-mt3-pro", 0.5, 2.0),
+            ("hy-mt3-plus", 0.5, 2.0),
+            ("hy-mt3-lite", 0.3, 1.2),
+            ("hy-vision-2.0-instruct", 7.5, 17.5),
+            ("hy-vision-1.5-thinking", 3.0, 9.0),
+            ("hy-vision-1.5-instruct", 3.0, 9.0),
+            ("hy-vision-video", 3.0, 9.0),
+            ("hunyuan-t1", 1.0, 4.0),
+            ("hunyuan-turbos", 0.8, 2.0),
+            ("hunyuan-a13b", 0.5, 2.0),
+            ("hunyuan-translation", 1.2, 3.6),
+            ("hunyuan-translation-lite", 1.0, 3.0),
+            ("hunyuan-t1-vision", 3.0, 9.0),
+            ("hunyuan-turbos-vision", 3.0, 9.0),
+            ("hunyuan-turbos-vision-video", 3.0, 9.0),
+            ("hunyuan-embedding", 0.7, 0.7),
+        ] {
+            t.insert(id, yuan(input, output, input));
+        }
+
+        // 随包 CommunityPrices 的独立渠道价。https://openrouter.ai/bytedance-seed/seed-2-1-turbo
+        t.insert("bytedance-seed/seed-2-1-turbo", ModelPricing::standard(0.5, 2.5, 0.5, 0.25));
+        t.insert("bytedance/seed-2.1-turbo", ModelPricing::standard(0.5, 2.5, 0.5, 0.1));
+        t.insert("bytedance/doubao-seed-2.1-turbo", ModelPricing::standard(0.5, 2.5, 0.5, 0.25));
+        t.insert("bytedance/doubao-seed-2.1-pro", ModelPricing::standard(1.0, 5.0, 1.0, 0.5));
+        t.insert("bytedance/doubao-seed-character", ModelPricing::standard(0.1179, 0.2947, 0.0025, 0.0236));
+
+        // 火山方舟常规非音频价，显式缓存存储按时长另计。
+        // https://docs.volcengine.com/docs/ark/model-pricing?lang=zh
+        // https://console.volcengine.com/ark/region:cn-beijing/model/detail?Id=doubao-seed-2-0-code
+        t.insert("doubao-seed-evolving", yuan(3.0, 15.0, 0.15));
+        t.insert("doubao-seed-2.2-turbo", yuan(3.0, 15.0, 0.15));
+        t.insert("doubao-seed-2.1-pro", yuan(6.0, 30.0, 1.2));
+        t.insert("doubao-seed-2.1-turbo", yuan(3.0, 15.0, 0.6));
+        t.insert("doubao-seed-2.1-lite", yuan(0.8, 2.7, 0.16));
+        let seed_pro = ModelPricing {
+            prompt_tiers: vec![tier(32, 4.8, 24.0, 0.96), tier(128, 9.6, 48.0, 1.92)],
+            ..yuan(3.2, 16.0, 0.64)
+        };
+        t.insert("doubao-seed-2.0-pro", seed_pro.clone());
+        t.insert("doubao-seed-2.0-code", seed_pro);
+        t.insert("doubao-seed-2.0-lite", ModelPricing {
+            prompt_tiers: vec![tier(32, 0.9, 5.4, 0.18), tier(128, 1.8, 10.8, 0.36)],
+            ..yuan(0.6, 3.6, 0.12)
+        });
+        t.insert("doubao-seed-2.0-mini", ModelPricing {
+            prompt_tiers: vec![tier(32, 0.4, 4.0, 0.08), tier(128, 0.8, 8.0, 0.16)],
+            ..yuan(0.2, 2.0, 0.04)
+        });
+        t.insert("doubao-seed-character", ModelPricing {
+            prompt_tiers: vec![tier(32, 1.2, 6.0, 0.16)],
+            ..yuan(0.8, 2.0, 0.16)
+        });
+        t.insert("doubao-seed-translation", yuan(1.2, 3.6, 1.2));
 
         // ---- MiniMax ----
         t.insert("minimax-m4", ModelPricing::standard(0.8, 3.1, 0.0, 0.05));

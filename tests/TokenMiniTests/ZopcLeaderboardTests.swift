@@ -293,6 +293,49 @@ final class ZopcLeaderboardTests: XCTestCase {
     }
 
     @MainActor
+    func testRankingIdentitySurvivesRestartAndIsSeparatePerInstallation() throws {
+        let first = "test.ranking.\(UUID())", second = "test.ranking.\(UUID())"
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: first)
+            UserDefaults.standard.removePersistentDomain(forName: second)
+        }
+        let id = LeaderboardStore.installationID(in: try XCTUnwrap(UserDefaults(suiteName: first)))
+        XCTAssertNotNil(UUID(uuidString: id))
+        XCTAssertEqual(LeaderboardStore.installationID(in: try XCTUnwrap(UserDefaults(suiteName: first))), id)
+        XCTAssertNotEqual(LeaderboardStore.installationID(in: try XCTUnwrap(UserDefaults(suiteName: second))), id)
+    }
+
+    func testDailyDigestMatchesWindowsAndDoesNotDependOnOrderingOrCost() throws {
+        let now = Date(timeIntervalSince1970: 1_798_164_010)
+        func event(_ seconds: Double, _ input: Int, _ output: Int, _ write: Int, _ read: Int, _ cost: Double, tool: ToolKind = .codex) -> PricedEvent {
+            PricedEvent(timestamp: Date(timeIntervalSince1970: seconds), tool: tool, model: "hidden",
+                        project: "hidden", session: "hidden", input: input, output: output,
+                        cacheWrite: write, cacheRead: read, cost: CostBreakdown(input: cost), cacheSavedUSD: 0)
+        }
+        let first = event(1_798_164_000.001, 120, 40, 10, 30, 1)
+        let second = event(1_798_164_001.999, 11, 22, 33, 44, 0)
+        let changed = event(1_798_164_000.001, 120, 40, 10, 30, 5)
+        let empty = event(1_798_164_002, 0, 0, 0, 0, 0)
+        let expected = "e970eefec5ef02ebf4408b823cceba1bd2b8b866e60d6dbd952521edd87c4408"
+        var today = UsageStore.rankingDailyAggregate(events: [second, first], now: now, appVersion: "local")
+        let backfill = UsageStore.rankingBackfillAggregates(events: [changed, empty, second], now: now, appVersion: "local")
+        XCTAssertEqual(today.usageDigest, expected)
+        XCTAssertEqual(backfill.last?.usageDigest, expected)
+        for other in [event(1_798_164_000.999, 120, 40, 10, 30, 1),
+                      event(1_798_164_000.001, 120, 40, 10, 30, 1, tool: .kimi)] {
+            let independent = UsageStore.rankingDailyAggregate(events: [other, second], now: now, appVersion: "local")
+            XCTAssertNotEqual(independent.usageDigest, today.usageDigest)
+        }
+        XCTAssertNotEqual(today.uploadFingerprint, backfill.last?.uploadFingerprint)
+        let fingerprint = today.uploadFingerprint
+        today.sampledAtMs = 100
+        XCTAssertEqual(today.uploadFingerprint, fingerprint)
+        today.deviceID = UUID().uuidString
+        XCTAssertNotEqual(today.uploadFingerprint, fingerprint)
+        XCTAssertNotEqual(today.uploadFingerprint, "\(today.totalTokens):\(today.estimatedCostMicroUSD)")
+    }
+
+    @MainActor
     func testSyncSkipsZeroBeforeInitialScanCompletes() async throws {
         var uploadedBodies: [[String: Any]] = []
         MockZopcURLProtocol.handler = { req, body in
@@ -325,7 +368,12 @@ final class ZopcLeaderboardTests: XCTestCase {
         let cfg = URLSessionConfiguration.ephemeral
         cfg.protocolClasses = [MockZopcURLProtocol.self]
         let store = LeaderboardStore(baseURL: URL(string: "https://zopc.test")!, sessionConfiguration: cfg, persistTokens: false)
-        let usage = UsageStore()
+        let eventTime = Date().addingTimeInterval(-1)
+        let usage = UsageStore(scanOverride: {
+            [UsageEvent(timestamp: eventTime, model: "unknown", inputTokens: 120, outputTokens: 40,
+                        cacheCreationTokens: 10, cacheCreation1hTokens: 0, cacheReadTokens: 30, speed: nil,
+                        costUSD: nil, sourceApp: "codex", project: "private", sessionID: "private")]
+        })
         XCTAssertNil(usage.lastScan)
 
         store.start(usage: usage)
@@ -334,5 +382,19 @@ final class ZopcLeaderboardTests: XCTestCase {
 
         // Before initial scan completes (`usage.lastScan == nil`), zero-usage payloads MUST NEVER be uploaded.
         XCTAssertTrue(uploadedBodies.isEmpty, "Must not upload 0:0 before initial local scan completes")
+        usage.refresh()
+        for _ in 0..<200 {
+            if store.lastSyncAt != nil && !store.syncing { break }
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        let body = try XCTUnwrap(uploadedBodies.first)
+        XCTAssertEqual(Set(body.keys), ["local_day", "total_tokens", "estimated_cost_micro_usd", "pricing_version",
+                                        "app_version", "device_id", "sampled_at_ms", "usage_digest"])
+        XCTAssertEqual(body["total_tokens"] as? Int, 200)
+        XCTAssertEqual((body["usage_digest"] as? String)?.count, 64)
+        XCTAssertNotNil(UUID(uuidString: (body["device_id"] as? String) ?? ""))
+        XCTAssertEqual(body["sampled_at_ms"] as? Int64, Int64(try XCTUnwrap(usage.lastScan).timeIntervalSince1970 * 1000))
+        await store.syncIfNeeded(force: true)
+        XCTAssertEqual(uploadedBodies.count, 1)
     }
 }

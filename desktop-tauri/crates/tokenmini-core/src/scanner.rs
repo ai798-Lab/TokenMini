@@ -253,6 +253,11 @@ pub struct RankingDailyAggregate {
     pub estimated_cost_micro_usd: i64,
     pub pricing_version: String,
     pub app_version: String,
+    /// 同步专用元数据不经过前端。
+    #[serde(skip)]
+    pub sampled_at_ms: i64,
+    #[serde(skip)]
+    pub usage_digest: Option<String>,
 }
 
 /// Full local usage snapshot returned to the UI / Tauri shell.
@@ -421,6 +426,7 @@ fn aggregate_events(events: &[PricedUsageEvent], now_utc: DateTime<Utc>) -> Usag
         daily_map.insert(day, (0, 0.0));
     }
     let mut backfill_map: BTreeMap<NaiveDate, (u64, f64)> = BTreeMap::new();
+    let mut digest_lines: BTreeMap<NaiveDate, Vec<String>> = BTreeMap::new();
 
     for ev in events {
         let ev_sh = ev.timestamp.with_timezone(&shanghai);
@@ -482,8 +488,29 @@ fn aggregate_events(events: &[PricedUsageEvent], now_utc: DateTime<Utc>) -> Usag
             let entry = backfill_map.entry(ev_date).or_insert((0, 0.0));
             entry.0 = entry.0.saturating_add(ev.total_tokens());
             entry.1 += ev.cost_usd.max(0.0);
+            if ev.total_tokens() > 0 {
+                let timestamp_ms = ev.timestamp.timestamp_millis()
+                    + i64::from(ev.timestamp.timestamp_subsec_nanos() % 1_000_000 >= 500_000);
+                digest_lines.entry(ev_date).or_default().push(format!(
+                    "{}:{}:{}:{}:{}:{}",
+                    timestamp_ms, ev.product_id, ev.input, ev.output, ev.cache_write, ev.cache_read
+                ));
+            }
         }
     }
+
+    let usage_digests: BTreeMap<NaiveDate, String> = digest_lines
+        .into_iter()
+        .map(|(day, mut lines)| {
+            lines.sort_unstable();
+            let mut hasher = Sha256::new();
+            for line in lines {
+                hasher.update(line.as_bytes());
+                hasher.update(b"\n");
+            }
+            (day, hex::encode(hasher.finalize()))
+        })
+        .collect();
 
     let mut by_product: Vec<ProductSummary> = by_product_map.into_values().collect();
     by_product.sort_by(|a, b| {
@@ -516,6 +543,8 @@ fn aggregate_events(events: &[PricedUsageEvent], now_utc: DateTime<Utc>) -> Usag
         estimated_cost_micro_usd: (today.cost_usd.max(0.0) * 1_000_000.0).round() as i64,
         pricing_version: PRICING_SNAPSHOT_VERSION.to_string(),
         app_version: APP_VERSION.to_string(),
+        sampled_at_ms: now_utc.timestamp_millis(),
+        usage_digest: usage_digests.get(&today_date).cloned(),
     };
 
     let mut ranking_backfill_aggregates = Vec::new();
@@ -531,6 +560,8 @@ fn aggregate_events(events: &[PricedUsageEvent], now_utc: DateTime<Utc>) -> Usag
                 estimated_cost_micro_usd,
                 pricing_version: PRICING_SNAPSHOT_VERSION.to_string(),
                 app_version: APP_VERSION.to_string(),
+                sampled_at_ms: now_utc.timestamp_millis(),
+                usage_digest: usage_digests.get(&cursor).cloned(),
             });
         }
         cursor += Duration::days(1);
@@ -1696,5 +1727,160 @@ fn parse_kimi_file(
             fast: false,
             authoritative_cost_usd: None,
         });
+    }
+}
+
+#[cfg(test)]
+mod ranking_digest_tests {
+    use super::*;
+
+    fn event(timestamp: &str, counts: [u64; 4]) -> PricedUsageEvent {
+        PricedUsageEvent {
+            timestamp: DateTime::parse_from_rfc3339(timestamp)
+                .unwrap()
+                .with_timezone(&Utc),
+            product_id: "codex",
+            model: "unknown".to_string(),
+            input: counts[0],
+            output: counts[1],
+            cache_write: counts[2],
+            cache_read: counts[3],
+            cost_usd: 0.0,
+            priced: false,
+        }
+    }
+
+    #[test]
+    fn ranking_digest_matches_shared_cross_platform_fixture() {
+        let now = Utc.with_ymd_and_hms(2026, 12, 25, 4, 0, 0).unwrap();
+        let events = [
+            event("2026-12-25T02:00:01.999Z", [11, 22, 33, 44]),
+            event("2026-12-25T02:00:00.001Z", [120, 40, 10, 30]),
+        ];
+        let snapshot = aggregate_events(&events, now);
+        assert_eq!(
+            snapshot.ranking_aggregate.usage_digest.as_deref(),
+            Some("e970eefec5ef02ebf4408b823cceba1bd2b8b866e60d6dbd952521edd87c4408")
+        );
+        assert_eq!(
+            snapshot.ranking_aggregate.sampled_at_ms,
+            now.timestamp_millis()
+        );
+        assert_eq!(
+            snapshot.ranking_backfill_aggregates,
+            [snapshot.ranking_aggregate.clone()]
+        );
+    }
+
+    #[test]
+    fn ranking_digest_uses_shanghai_days_ascii_order_and_repeated_rows() {
+        let now = Utc.with_ymd_and_hms(2026, 12, 25, 4, 0, 0).unwrap();
+        let events = [
+            event("2026-12-24T16:00:00.001Z", [2, 1, 0, 9]),
+            event("2026-12-24T16:00:00.001Z", [10, 2, 3, 4]),
+            event("2026-12-24T16:00:00.001400Z", [10, 2, 3, 4]),
+            event("2026-12-24T15:59:59.999Z", [99, 0, 0, 0]),
+        ];
+        let snapshot = aggregate_events(&events, now);
+        let canonical = concat!(
+            "1798128000001:codex:10:2:3:4\n",
+            "1798128000001:codex:10:2:3:4\n",
+            "1798128000001:codex:2:1:0:9\n",
+        );
+        let digest = snapshot.ranking_aggregate.usage_digest.as_deref().unwrap();
+        assert_eq!(digest, sha256_hex(canonical.as_bytes()));
+        assert_eq!(digest.len(), 64);
+        assert!(digest
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
+        assert_eq!(
+            snapshot.ranking_backfill_aggregates[0].local_day,
+            "2026-12-24"
+        );
+        assert_eq!(
+            snapshot.ranking_backfill_aggregates[0]
+                .usage_digest
+                .as_deref(),
+            Some(sha256_hex(b"1798127999999:codex:99:0:0:0\n").as_str())
+        );
+        assert!(snapshot
+            .ranking_backfill_aggregates
+            .iter()
+            .all(|aggregate| { aggregate.sampled_at_ms == now.timestamp_millis() }));
+
+        let mut changed_metadata = events.to_vec();
+        changed_metadata.reverse();
+        for event in &mut changed_metadata {
+            event.model = "a-priced-model".to_string();
+            event.priced = true;
+            event.cost_usd = 0.01;
+        }
+        assert_eq!(
+            aggregate_events(&changed_metadata, now)
+                .ranking_aggregate
+                .usage_digest
+                .as_deref(),
+            Some(digest)
+        );
+        assert_ne!(
+            aggregate_events(&events[..2], now)
+                .ranking_aggregate
+                .usage_digest
+                .as_deref(),
+            Some(digest)
+        );
+    }
+
+    #[test]
+    fn ranking_digest_distinguishes_products_and_rounded_milliseconds() {
+        let now = Utc.with_ymd_and_hms(2026, 12, 25, 4, 0, 0).unwrap();
+        let digest = |usage: PricedUsageEvent| {
+            aggregate_events(&[usage], now)
+                .ranking_aggregate
+                .usage_digest
+                .unwrap()
+        };
+        let original = event("2026-12-25T02:00:00.001Z", [120, 40, 10, 30]);
+        let original_digest = digest(original.clone());
+        let mut other_product = original.clone();
+        other_product.product_id = "gemini";
+        assert_ne!(original_digest, digest(other_product));
+        assert_eq!(
+            original_digest,
+            digest(event("2026-12-25T02:00:00.001499999Z", [120, 40, 10, 30]))
+        );
+        let next_millisecond = digest(event("2026-12-25T02:00:00.002Z", [120, 40, 10, 30]));
+        assert_ne!(original_digest, next_millisecond);
+        assert_eq!(
+            next_millisecond,
+            digest(event("2026-12-25T02:00:00.001500Z", [120, 40, 10, 30]))
+        );
+    }
+
+    #[test]
+    fn ranking_digest_is_omitted_for_cost_only_days_and_internal_metadata_stays_private() {
+        let now = Utc.with_ymd_and_hms(2026, 12, 25, 4, 0, 0).unwrap();
+        let mut cost_only = event("2026-12-24T02:00:00Z", [0; 4]);
+        cost_only.cost_usd = 1.0;
+        let snapshot = aggregate_events(&[cost_only], now);
+        assert!(snapshot
+            .ranking_backfill_aggregates
+            .iter()
+            .all(|aggregate| aggregate.usage_digest.is_none()));
+        assert_eq!(
+            snapshot.ranking_backfill_aggregates[0].estimated_cost_micro_usd,
+            1_000_000
+        );
+        let json = serde_json::to_string(&snapshot).unwrap();
+        for private_field in [
+            "device_id",
+            "deviceId",
+            "sampled_at_ms",
+            "sampledAtMs",
+            "usage_digest",
+            "usageDigest",
+        ] {
+            assert!(!json.contains(private_field));
+        }
     }
 }

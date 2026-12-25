@@ -1,6 +1,31 @@
 import Foundation
 import Combine
 import Darwin
+import CryptoKit
+
+// 与 Windows 共用格式。仅摘要参与上传，时间、Token 分量和排序都留在本机。
+private struct RankingDayBucket {
+    var tokens: Int64 = 0
+    var costUSD = 0.0
+    var lines: [String] = []
+
+    mutating func add(_ event: PricedEvent) {
+        tokens += Int64(event.totalTokens)
+        costUSD += max(0, event.cost.total)
+        guard event.totalTokens > 0 else { return }
+        let milliseconds = Int64((event.timestamp.timeIntervalSince1970 * 1000).rounded())
+        lines.append("\(milliseconds):\(event.tool.rawValue):\(event.input):\(event.output):\(event.cacheWrite):\(event.cacheRead)")
+    }
+
+    func aggregate(day: String, app: String, pricing: String) -> RankingDailyAggregate {
+        let digest: String? = lines.isEmpty ? nil : SHA256.hash(
+            data: Data((lines.sorted().joined(separator: "\n") + "\n").utf8)
+        ).map { String(format: "%02x", $0) }.joined()
+        return RankingDailyAggregate(localDay: day, totalTokens: max(0, tokens),
+            estimatedCostMicroUSD: max(0, Int64((costUSD * 1_000_000).rounded())),
+            pricingVersion: pricing, appVersion: app, usageDigest: digest)
+    }
+}
 
 /// AI 用量中心:定时扫描本地会话 JSONL,聚合后发布给 UI。
 /// 契约:扫描与计价由独立文件实现 ——
@@ -90,8 +115,11 @@ final class UsageStore: ObservableObject {
 
     /// 排行榜补传用的上海时区每日汇总列表：覆盖当月 1 日与本周一中更早者至今日（最长 34 天，匹配后端 35 天校验窗口）。
     /// 过去日期仅返回有消耗的天；今日始终包含。按日期升序排列（过去在前，今日在后）。
-    func rankingBackfillAggregates(now: Date = Date()) -> [RankingDailyAggregate] {
-        Self.rankingBackfillAggregates(events: priced, now: now, appVersion: AppInfo.displayVersion, pricingVersion: pricingRevision)
+    func rankingBackfillAggregates(now: Date = Date()) async -> [RankingDailyAggregate] {
+        let events = priced, revision = pricingRevision, version = AppInfo.displayVersion
+        return await Task.detached(priority: .utility) {
+            Self.rankingBackfillAggregates(events: events, now: now, appVersion: version, pricingVersion: revision)
+        }.value
     }
 
     nonisolated static func rankingDailyAggregate(
@@ -106,19 +134,12 @@ final class UsageStore: ObservableObject {
         let start = calendar.startOfDay(for: now)
         let end = calendar.date(byAdding: .day, value: 1, to: start)
             ?? start.addingTimeInterval(86_400)
-        var tokens: Int64 = 0
-        var costUSD = 0.0
+        var bucket = RankingDayBucket()
         for event in events where event.timestamp >= start && event.timestamp < end {
-            tokens += Int64(event.totalTokens)
-            costUSD += max(0, event.cost.total)
+            bucket.add(event)
         }
         let formatter = Self.shanghaiDayFormatter(calendar: calendar)
-        return RankingDailyAggregate(
-            localDay: formatter.string(from: now),
-            totalTokens: max(0, tokens),
-            estimatedCostMicroUSD: max(0, Int64((costUSD * 1_000_000).rounded())),
-            pricingVersion: pricingVersion,
-            appVersion: appVersion)
+        return bucket.aggregate(day: formatter.string(from: now), app: appVersion, pricing: pricingVersion)
     }
 
     nonisolated static func rankingBackfillAggregates(
@@ -140,13 +161,10 @@ final class UsageStore: ObservableObject {
         let windowStart = max(earliestAllowed, min(monthStart, weekStart))
 
         let formatter = Self.shanghaiDayFormatter(calendar: calendar)
-        var buckets: [String: (tokens: Int64, costUSD: Double)] = [:]
+        var buckets: [String: RankingDayBucket] = [:]
         for event in events where event.timestamp >= windowStart && event.timestamp < todayEnd {
             let dayKey = formatter.string(from: event.timestamp)
-            var current = buckets[dayKey] ?? (0, 0.0)
-            current.tokens += Int64(event.totalTokens)
-            current.costUSD += max(0, event.cost.total)
-            buckets[dayKey] = current
+            buckets[dayKey, default: RankingDayBucket()].add(event)
         }
 
         let todayKey = formatter.string(from: todayStart)
@@ -154,17 +172,9 @@ final class UsageStore: ObservableObject {
         var cursor = windowStart
         while cursor < todayEnd {
             let dayKey = formatter.string(from: cursor)
-            let totals = buckets[dayKey] ?? (0, 0.0)
-            let tokens = max(0, totals.tokens)
-            let costMicroUSD = max(0, Int64((totals.costUSD * 1_000_000).rounded()))
-            if dayKey == todayKey || tokens > 0 || costMicroUSD > 0 {
-                results.append(RankingDailyAggregate(
-                    localDay: dayKey,
-                    totalTokens: tokens,
-                    estimatedCostMicroUSD: costMicroUSD,
-                    pricingVersion: pricingVersion,
-                    appVersion: appVersion
-                ))
+            let totals = (buckets[dayKey] ?? RankingDayBucket()).aggregate(day: dayKey, app: appVersion, pricing: pricingVersion)
+            if dayKey == todayKey || totals.totalTokens > 0 || totals.estimatedCostMicroUSD > 0 {
+                results.append(totals)
             }
             guard let next = calendar.date(byAdding: .day, value: 1, to: cursor) else { break }
             cursor = next
