@@ -29,11 +29,11 @@ struct FirstRunPrivacyView: View {
                 notice("doc.text.magnifyingglass", L10n.text("本地会话统计"),
                        L10n.text("在本机读取支持的 AI 工具用量及你提供的计量文件。"))
                 notice("hand.raised", L10n.text("默认不上传"),
-                       L10n.text("不接入分析或广告；只有主动登录排行榜后才同步每日汇总。"))
+                       L10n.text("不含广告。产品统计默认关闭，经你同意才发送；登录排行榜后才同步每日汇总。"))
                 notice("dollarsign.circle", L10n.text("费用按数据来源标注"),
                        L10n.text("实际扣费、工具报告的费用和按模型价格计算的预估分别展示。"))
                 notice("trash.slash", L10n.text("清理需要再次确认"),
-                       L10n.text("只展示可再生缓存；删除前仍会经过路径安全守卫。"))
+                       L10n.text("可清理废纸篓、缓存和日志。确认后会永久删除所选项目，无法恢复。"))
             }
             .padding(.top, 20)
 
