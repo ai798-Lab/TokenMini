@@ -19,8 +19,8 @@
   </p>
 
   <p>
-    <a href="https://download.tokenmini.cc/releases/v0.18.3/TokenMini-0.18.3.dmg"><strong>Download for macOS</strong></a>
-    · <a href="https://download.tokenmini.cc/releases/v0.18.3/TokenMini_0.18.3_x64-setup.exe"><strong>Download for Windows</strong></a>
+    <a href="https://download.tokenmini.cc/releases/v0.18.4/TokenMini-0.18.4.dmg"><strong>Download for macOS</strong></a>
+    · <a href="https://download.tokenmini.cc/releases/v0.18.4/TokenMini_0.18.4_x64-setup.exe"><strong>Download for Windows</strong></a>
     · <a href="#download-and-requirements">Verify downloads</a>
     · <a href="https://tokenmini.cc">Website</a>
     · <a href="#gallery">Gallery</a>
@@ -31,11 +31,11 @@
 ![TokenMini brand](website/public/brand/hero.png)
 
 > [!IMPORTANT]
-> **[TokenMini 0.18.3 (Build 36)](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.3)** prevents empty reports from erasing leaderboard totals and adds cost estimates for more models.
+> **[TokenMini 0.18.4 (Build 37)](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.4)** combines leaderboard totals across computers. Each dashboard still shows local usage.
 >
-> - **macOS** · TokenMini scans local records before syncing rankings at startup. It reuses scans of unchanged logs and caches recent filter results to speed up date and filter changes. Selected filters now match your theme.
-> - **Windows** · Sync skips days when both usage and cost are zero. On 0.18.2, right-click the tray icon to check for updates. On 0.18.1, download the installer manually.
-> - **Both platforms** · TokenMini now estimates costs for Gemini Helium, DeepSeek V4.1 Flash 1214, MiniMax M3.1 Flash and Codex Auto Review. It can infer missing model names from other entries in the same Antigravity session.
+> - **Rankings** · Update and open TokenMini on each computer and sign in to the same ZOPC account. The leaderboard usually refreshes every 15 minutes.
+> - **Windows** · TokenMini now reads local Kimi Code usage. Choose one of eight themes in the popover, dashboard or leaderboard to update all three windows.
+> - **Cost estimates** · Both platforms update pricing and aliases for Claude Opus 5.6, Sonnet 5.6, Gemini Helium, Kimi K3.2 Flash, Tencent HY and Hunyuan, and ByteDance Seed. Seed 2.0 uses input length per request to select a price tier.
 
 ## Why TokenMini
 
@@ -46,7 +46,7 @@
 | **System monitoring (macOS)** | See CPU, memory, network, disk, battery, temperature, fans and top processes in the menu bar. |
 | **Account quotas (macOS)** | Connect supported accounts or open a quota file to check shared allowances, model limits, balances and reset times. |
 
-On Windows, TokenMini reads local Claude Code, Codex, Antigravity and Gemini CLI records. Open the dashboard for a 14-day trend and switch between USD and CNY. On macOS, use simple mode for a quick look at quota, costs and system load, or analysis mode for model and project details.
+On Windows, TokenMini reads local Claude Code, Codex, Antigravity, Gemini CLI and Kimi Code records. Open the dashboard for a 14-day trend and switch between USD and CNY. On macOS, use simple mode for a quick look at quota, costs and system load, or analysis mode for model and project details.
 
 ## Gallery
 
@@ -110,13 +110,13 @@ All app screenshots above were captured from the built macOS app with privacy mo
 
 | Platform | Installer | SHA-256 | Signing |
 | --- | --- | --- | --- |
-| macOS 14+ · Apple Silicon | [Download DMG](https://download.tokenmini.cc/releases/v0.18.3/TokenMini-0.18.3.dmg) | [DMG checksum](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.3/TokenMini-0.18.3.dmg.sha256) | Developer ID signed and Apple notarized |
-| Windows x64 | [Download EXE](https://download.tokenmini.cc/releases/v0.18.3/TokenMini_0.18.3_x64-setup.exe) | [EXE checksum](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.3/TokenMini_0.18.3_x64-setup.exe.sha256) | Unsigned |
+| macOS 14+ · Apple Silicon | [Download DMG](https://download.tokenmini.cc/releases/v0.18.4/TokenMini-0.18.4.dmg) | [DMG checksum](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.4/TokenMini-0.18.4.dmg.sha256) | Developer ID signed and Apple notarized |
+| Windows x64 | [Download EXE](https://download.tokenmini.cc/releases/v0.18.4/TokenMini_0.18.4_x64-setup.exe) | [EXE checksum](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.4/TokenMini_0.18.4_x64-setup.exe.sha256) | Unsigned |
 
-Download from the links above or [GitHub Releases](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.3). In your downloads folder, run the command for your platform. Compare the SHA-256 value with the matching checksum above, ignoring letter case. If they differ, do not open the file.
+Download from the links above or [GitHub Releases](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.4). In your downloads folder, run the command for your platform. Compare the SHA-256 value with the matching checksum above, ignoring letter case. If they differ, do not open the file.
 
-- **macOS** · Run `shasum -a 256 TokenMini-0.18.3.dmg` in Terminal. Open the verified DMG, drag `TokenMini.app` into `/Applications` and launch it. Sparkle checks for signed updates.
-- **Windows** · Run `Get-FileHash .\TokenMini_0.18.3_x64-setup.exe -Algorithm SHA256` in PowerShell. Run the verified EXE and choose English or Simplified Chinese for setup. If you use TokenMini 0.18.1 on Windows, download and run the 0.18.3 installer to upgrade.
+- **macOS** · Run `shasum -a 256 TokenMini-0.18.4.dmg` in Terminal. Open the verified DMG, drag `TokenMini.app` into `/Applications` and launch it. Sparkle checks for signed updates.
+- **Windows** · Run `Get-FileHash .\TokenMini_0.18.4_x64-setup.exe -Algorithm SHA256` in PowerShell. Run the verified EXE and choose English or Simplified Chinese for setup. If you use TokenMini 0.18.1 on Windows, download and run the 0.18.4 installer to upgrade.
 
 Starting with 0.18.2, TokenMini for Windows checks for updates at startup and every six hours. You can also right-click the tray icon and select “检查更新” (Check for updates). When a new version is available, choose “立即更新” (Update now) in the popover, dashboard or leaderboard to open the download in your browser. Verify and run the installer to finish upgrading.
 
@@ -129,6 +129,8 @@ Both apps process local usage records on your device. You can monitor usage and 
 
 When you sign in to ZOPC through TokenMini, you automatically join the leaderboards. Your nickname, avatar and ID are public by default. If you mask your profile, TokenMini still shares your daily totals. Leave the leaderboards to stop syncing. Each summary includes the date, token total, estimated cost, app version and pricing version. Both apps sync daily totals for the current month and week, including weeks that span two months. While you participate in the rankings, the Windows app checks for new or changed totals every 15 minutes. Conversations, prompts and project paths stay local.
 
+Starting with 0.18.4, daily reports include a random installation ID specific to rankings, the scan time and a usage digest. Days with costs but no tokens omit the digest. Each computer syncs the daily totals it can still read. Once a new version reports a day, the server ignores older versions’ reports for that day. Identical full-day records count once. Partial overlaps may still count twice.
+
 The macOS app checks for signed price lists and software updates. Optional network features include provider quota queries, manual TRAE Work sync and Skill installation. Product analytics on macOS requires consent and a configured service. The Windows app uses a built-in price list and reads the release manifest from `tokenmini.cc/release.json` to check for updates. See the [Privacy Notice](PRIVACY.md) and [Security Policy](SECURITY.md).
 
 ## Build from source
@@ -139,7 +141,7 @@ On macOS, use the project scripts to build a runnable app bundle.
 
 ```bash
 ./scripts/test.sh
-./scripts/build.sh 0.18.3 36
+./scripts/build.sh 0.18.4 37
 open dist/TokenMini.app
 ```
 

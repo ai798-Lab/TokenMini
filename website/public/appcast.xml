@@ -4,39 +4,52 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>TokenMini</title>
         <item>
-            <title>0.18.3</title>
-            <pubDate>Mon, 21 Dec 2026 19:41:20 +0800</pubDate>
+            <title>0.18.4</title>
+            <pubDate>Fri, 25 Dec 2026 22:02:25 +0800</pubDate>
             <link>https://tokenmini.cc</link>
-            <sparkle:version>36</sparkle:version>
-            <sparkle:shortVersionString>0.18.3</sparkle:shortVersionString>
+            <sparkle:version>37</sparkle:version>
+            <sparkle:shortVersionString>0.18.4</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="markdown"><![CDATA[# TokenMini 0.18.3
+            <description sparkle:format="markdown"><![CDATA[# TokenMini 0.18.4
 
-macOS 14 及以上（Apple Silicon）· Build 36 · Windows x64
+macOS 14 及以上（Apple Silicon）· Build 37 · Windows x64
 
-- **修复重启后排名可能消失的问题。** 两端都会跳过 Token 和预估费用同时为零的日汇总，避免覆盖当天已有的用量。Mac 会等首次扫描完成再同步，上传成功后重新读取排名。
-- **在 Mac 上更快切换时间范围。** 重新打开应用时复用本地扫描结果，切换日期时优先显示已计算的统计。各套主题下的筛选按钮样式也做了调整。
-- **改进 Antigravity 模型识别。** 两端遇到模型名缺失或只记录了占位符时，会参考同一会话中已知的模型名。无法判断的记录仍显示为未知。
-- **更新两端的费用估算。** 补充 Gemini Helium、DeepSeek V4.1 Flash 1214、MiniMax M3.1 Flash 和 Codex Auto Review 的计价或别名。实际费用以服务商账单为准。
+## 多台电脑共用一个账号
 
-Windows 用户下载 .exe 后运行安装包即可升级。0.18.1 及更早版本请从官网手动下载。
+请在每台电脑上升级并打开 TokenMini，登录同一 ZOPC 账号。每台电脑会补传本周和本月仍可读取的每日用量汇总。榜单按账号合并用量，通常每 15 分钟更新一次。监控台仍只显示本机。
+
+同一台电脑反复同步只会更新自己的累计用量。某天收到新版上报后，旧版对这一天的上报会被忽略。两台电脑整日用量记录完全相同只计一次，部分重叠仍可能重复。排行榜新增的随机安装标识、扫描时间和用量摘要详见[隐私说明](https://tokenmini.cc/zh/privacy/)。
+
+## Windows 支持 Kimi Code 和 8 套主题
+
+Windows 版能读取本机 Kimi Code 的用量记录。在浮窗、中控台或排行榜切换主题，其他窗口会同步切换。
+
+## 模型费用估算
+
+两端更新了 Claude Opus 5.6、Claude Sonnet 5.6、Kimi K3.2 Flash、腾讯 HY 和混元、字节 Seed 系列的价格和名称匹配，补充了 Gemini Helium 的模型别名。Seed 2.0 按单次输入长度分档。Mac 上的 TRAE Work 如果只提供会话合计，无法确定单次档位和费用时，会保留 Token 数并显示「费用待定」。
+
+估算按标准在线价格计算，人民币单价按 1 美元折 7.2 元换算，未计限时优惠。实际费用请以服务商账单为准。
+
+Windows 0.18.2 及以上版本可以右键点击系统托盘图标，选择「检查更新」。更早版本请从[官网](https://tokenmini.cc/zh/#download)手动下载。核对 SHA-256 后，运行安装包完成升级。
 
 ## English
 
-macOS 14 or later (Apple Silicon) · Build 36 · Windows x64
+macOS 14 or later (Apple Silicon) · Build 37 · Windows x64
 
-- **Keep existing leaderboard totals after a restart.** Both apps skip days with zero tokens and zero estimated cost. The Mac app waits for the first scan before syncing and reloads rankings after a successful upload.
-- **Switch date ranges faster on Mac.** TokenMini reuses local scan results across launches and shows previously calculated totals when available. Filter buttons have also been refined across themes.
-- **Identify more Antigravity usage.** When a model name is missing or a placeholder, both apps look for a known model in the same conversation. Unresolved entries remain unknown.
-- **Updated cost estimates on both platforms.** This release adds pricing or aliases for Gemini Helium, DeepSeek V4.1 Flash 1214, MiniMax M3.1 Flash and Codex Auto Review. Your provider's invoice determines actual charges.
+- **Combined rankings across computers.** Update and open TokenMini on each computer and sign in to the same ZOPC account. Each app syncs available daily totals for the current week and month. The leaderboard usually refreshes every 15 minutes. The dashboard still shows only local usage.
+- **How totals are counted.** Syncing again updates that computer’s total. Once a new version reports a day, older versions’ reports for that day are ignored. Identical full-day records count once. Partial overlaps may still count twice. See the [privacy policy](https://tokenmini.cc/privacy/) for details on the random installation ID, scan time and usage digest.
+- **Kimi Code and eight themes on Windows.** TokenMini now reads local Kimi Code records. Choosing a theme in the popover, dashboard or leaderboard updates all three windows.
+- **Updated estimates on both platforms.** This release adds pricing or aliases for Claude Opus 5.6, Claude Sonnet 5.6, Kimi K3.2 Flash, Tencent HY and Hunyuan, ByteDance Seed and Gemini Helium. Seed 2.0 pricing depends on input length per request. On Mac, TokenMini keeps token counts visible when TRAE Work session totals are insufficient to determine the price tier and cost.
 
-On Windows, run the downloaded .exe to upgrade. If you use 0.18.1 or earlier, download it manually from the website.
+Estimates use standard online rates and convert CNY prices at 7.2 CNY per USD. They exclude promotions. Your provider’s invoice determines actual charges.
+
+On Windows 0.18.2 or later, right-click the tray icon and choose Check for updates. For older versions, download the installer from the [website](https://tokenmini.cc/#download). Verify its SHA-256 and run it to upgrade.
 ]]></description>
-            <enclosure url="https://download.tokenmini.cc/releases/v0.18.3/TokenMini-0.18.3.dmg" length="9327061" type="application/octet-stream" sparkle:edSignature="/9QX/YCqHK4ZencQZXM2pOYamgB4v1zuCDFUcMZNmlNkN4bXnCM4BHom0DLWlmSVv8tJV8SrDqkkGxvdGfGyDw=="></enclosure>
+            <enclosure url="https://download.tokenmini.cc/releases/v0.18.4/TokenMini-0.18.4.dmg" length="9355721" type="application/octet-stream" sparkle:edSignature="5K8u9heNr0OPAd/9nMIrQsKuL4cpd+GE3iBgn3fvQzUkexLSiQ980I02LvGIz3M+Klg4jU81Y/wZ0RWp7hdsDA=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: JVu6d0/arb85ZI32zr5CQgWARK0PzM/JtgVUWVn6lQGhQZHE0oDBVbYUO4MtUEBy70UjouDT7DFt4uHEdJqjAA==
-length: 3247
+edSignature: IYXKr7SFPqTuWQipfsYyYVY8ndnSyZcBuho9c2Sfo8VPjafHjvMecjKThnBIi1jnqUeMjYwBsUbn6q14UFtRCA==
+length: 4549
 -->

@@ -112,23 +112,23 @@ export default function Home({ initialPlatform }: { initialPlatform: Platform })
       </div>
       <div className="release-platforms">
         <article>
-          <h3>macOS</h3>
-          <h4>{t("先扫描用量，再同步排行榜")}</h4>
-          <p>{t("加入排行后，每次启动都会先扫描本机用量，再同步，避免空记录覆盖当天的用量。同步成功后，应用会刷新榜单和个人排名。")}</p>
-          <h4>{t("更快切换时间范围和筛选条件")}</h4>
-          <p>{t("重启后，应用会跳过 Claude Code 等工具中未变动的日志。近 30 天用量和最近的筛选结果会暂存，方便来回切换。已选标签也会跟随主题。")}</p>
+          <h3>ZOPC</h3>
+          <h4>{t("多台电脑的用量合并看")}</h4>
+          <p>{t("在每台电脑上升级并打开 TokenMini，登录同一 ZOPC 账号。榜单会合并本周、本月能读取的每日用量，通常每 15 分钟更新一次。监控台仍只显示本机。")}</p>
+          <h4>{t("哪些记录会重复计算？")}</h4>
+          <p>{t("整日记录相同只计一次，部分重叠仍可能重复。某天收到新版上报后，旧版对这天的上报会被忽略。")}</p>
         </article>
         <article>
           <h3>Windows</h3>
-          <h4>{t("同步时跳过空记录")}</h4>
-          <p>{t("如果某天的 Token 用量和预估费用都为零，TokenMini 会跳过这一天。即使从另一台电脑同步，榜上已有的当天用量也不会被零值覆盖。")}</p>
+          <h4>{t("Kimi Code 和 8 套主题")}</h4>
+          <p>{t("Windows 版能读取本机 Kimi Code 的用量记录。在浮窗、中控台或排行榜切换主题，其他窗口也会跟着变。")}</p>
           <h4>{t("如何升级")}</h4>
-          <p>{t("在 0.18.2 中，右键点击托盘图标，选择「检查更新」，再点「立即更新」下载安装包。0.18.1 用户请从本页下载。核对校验值后，运行安装包即可升级。")}</p>
+          <p>{t("0.18.2 及以上版本可右键点击托盘图标，选择「检查更新」。更早版本请从本页下载。核对校验值后，运行安装包即可升级。")}</p>
         </article>
         <article>
           <h3>macOS + Windows</h3>
           <h4>{t("更多模型支持费用估算")}</h4>
-          <p>{t("两端都能估算 Gemini Helium、DeepSeek V4.1 Flash 1214、MiniMax M3.1 Flash 和 Codex Auto Review 的费用。Antigravity 记录里的模型名缺失或只是占位符时，应用会尝试根据同一会话中的其他记录推断。")}</p>
+          <p>{t("两端更新了 Claude Opus 5.6、Sonnet 5.6、Kimi K3.2 Flash、腾讯 HY 和混元、字节 Seed 的计价。Seed 2.0 按单次输入长度分档。Mac 版遇到无法确定档位的 TRAE Work 会话合计时，仍会保留 Token 数。")}</p>
         </article>
       </div>
     </section>
