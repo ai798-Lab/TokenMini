@@ -25,9 +25,9 @@ pub use updater::{
 };
 pub use zopc::{
     AvatarMutationResult, AvatarReadInfo, NicknameUpdateResponse, OtpSendResponse,
-    OtpVerifyResponse, RankingEntry, RankingListResponse, RankingMeResponse, RankingMetric,
-    RankingPeriod, RankingProfile, RankingStanding, RefreshTokenResponse, SpecialLoginResponse,
-    ZopcClient, ZopcError, DEFAULT_ZOPC_API_BASE, MAX_CUSTOM_AVATAR_BYTES,
+    OtpVerifyResponse, RankingDeviceIdentity, RankingEntry, RankingListResponse, RankingMeResponse,
+    RankingMetric, RankingPeriod, RankingProfile, RankingStanding, RefreshTokenResponse,
+    SpecialLoginResponse, ZopcClient, ZopcError, DEFAULT_ZOPC_API_BASE, MAX_CUSTOM_AVATAR_BYTES,
 };
 
 #[cfg(test)]
@@ -50,7 +50,7 @@ mod tests {
 
     #[test]
     fn pricing_gpt_6_3_astra_standard_tiered_and_fast() {
-        assert_eq!(PRICING_SNAPSHOT_VERSION, "2026-12-22");
+        assert_eq!(PRICING_SNAPSHOT_VERSION, "2026-12-25");
         assert_eq!(
             normalize_model("openai/GPT-6.3-Astra-2026-12-13"),
             "gpt-6.3-astra"
@@ -168,10 +168,73 @@ mod tests {
     }
 
     #[test]
+    fn pricing_kimi_flash_tencent_and_seed() {
+        for id in ["kimi-k3.2-flash", "Kimi K3.2 Flash", "kimi-code/k3.2-flash", "k3.2"] {
+            let cost = estimate_cost_usd(id, 100_000, 10_000, 60_000, 20_000, 500_000, false);
+            assert!(approx_eq(cost.unwrap(), 0.069), "{id}");
+        }
+        for (id, input, output, read) in [
+            ("tencent/HY3", 0.132, 0.528, 0.033),
+            ("hy3-202608", 0.132, 0.528, 0.033),
+            ("Hy4", 0.834, 2.501, 0.042),
+            ("hy4-preview", 0.834, 2.501, 0.042),
+            ("hy4-flash", 0.07, 0.281, 0.003),
+            ("Hy4.1 Flash", 0.07, 0.281, 0.003),
+            ("hunyuan-t1-latest", 1.0 / 7.2, 4.0 / 7.2, 1.0 / 7.2),
+            ("tencent/hunyuan-turbos-latest", 0.8 / 7.2, 2.0 / 7.2, 0.8 / 7.2),
+            ("hy-mt2-lite", 0.3 / 7.2, 1.2 / 7.2, 0.3 / 7.2),
+            ("Seed-2.1-Turbo", 3.0 / 7.2, 15.0 / 7.2, 0.6 / 7.2),
+            ("bytedance-seed/seed-2-1-turbo", 0.5, 2.5, 0.25),
+            ("openrouter/bytedance-seed/seed-2-1-turbo", 0.5, 2.5, 0.25),
+            ("bytedance/seed-2.1-turbo", 0.5, 2.5, 0.1),
+            ("doubao-seed-2-2-turbo-261215", 3.0 / 7.2, 15.0 / 7.2, 0.15 / 7.2),
+            ("doubao-seed-2-1-lite-260915", 0.8 / 7.2, 2.7 / 7.2, 0.16 / 7.2),
+            ("volcengine/doubao-seed-2-1-pro-260915", 6.0 / 7.2, 30.0 / 7.2, 1.2 / 7.2),
+        ] {
+            let p = lookup_pricing(id).unwrap_or_else(|| panic!("{id}"));
+            assert!(approx_eq(p.input_per_mtok, input), "{id}");
+            assert!(approx_eq(p.output_per_mtok, output), "{id}");
+            assert!(approx_eq(p.cache_read_per_mtok, read), "{id}");
+        }
+    }
+
+    #[test]
+    fn pricing_seed_full_request_tiers_include_cache() {
+        for (id, prompt, input, output, read) in [
+            ("Seed-2.0-Pro", 32_768, 3.2, 16.0, 0.64),
+            ("doubao-seed-2-0-pro-260215", 32_769, 4.8, 24.0, 0.96),
+            ("doubao-seed-2-0-lite-260428", 131_072, 0.9, 5.4, 0.18),
+            ("Seed-2.0-Lite", 131_073, 1.8, 10.8, 0.36),
+            ("doubao-seed-2-0-mini-260215", 32_769, 0.4, 4.0, 0.08),
+            ("Seed-2.0-Mini", 131_073, 0.8, 8.0, 0.16),
+            ("doubao-seed-character-260628", 32_769, 1.2, 6.0, 0.16),
+        ] {
+            let p = lookup_pricing(id).unwrap();
+            let b = p.breakdown(1000, 2000, 1000, 0, prompt - 2000);
+            assert!(approx_eq(b.input * 7.2, input * 0.001), "{id}");
+            assert!(approx_eq(b.cache_write, b.input), "{id}");
+            assert!(approx_eq(b.output * 7.2, output * 0.002), "{id}");
+            assert!(approx_eq(b.cache_read * 7.2, read * (prompt - 2000) as f64 / 1e6), "{id}");
+        }
+    }
+
+    #[test]
     fn pricing_strictly_rejects_unknown_variants() {
         for unknown in [
             "",
             "   ",
+            "kimi-k3.2-pro",
+            "kimi-k3.2-flash-highspeed",
+            "hy4.1",
+            "hy4-turbo",
+            "hunyuan",
+            "hy",
+            "Seed-2.2-Pro",
+            "doubao-seed-2-2-turbo-279999",
+            "seedance-2.1-turbo",
+            "deepinfra/hy3",
+            "novita/hy3",
+            "deepinfra/ByteDance/Seed-2.0-mini",
             "gpt-6.3-astra-turbo",
             "gpt-6.3-astra-high",
             "gpt-5.6-unknown",
@@ -635,7 +698,8 @@ mod tests {
                 .await;
             }
             // 2. PUT /tokenmini/me/daily-usage (must be snake_case!)
-            {
+            let mut previous_daily_body = None;
+            for _ in 0..2 {
                 let (mut s, _) = listener.accept().await.unwrap();
                 let (line, headers, body) = read_http_request(&mut s).await;
                 assert!(line.starts_with("PUT /tokenmini/me/daily-usage "));
@@ -646,6 +710,27 @@ mod tests {
                 assert_eq!(val["estimated_cost_micro_usd"], 67890);
                 assert_eq!(val["pricing_version"], PRICING_SNAPSHOT_VERSION);
                 assert_eq!(val["app_version"], APP_VERSION);
+                let device_id = val["device_id"].as_str().expect("device_id");
+                let parsed_id = uuid::Uuid::parse_str(device_id).expect("UUID");
+                assert_eq!(parsed_id.get_version_num(), 4);
+                assert_eq!(parsed_id.to_string(), device_id);
+                assert_eq!(val["sampled_at_ms"], 1_797_208_200_000i64);
+                assert_eq!(val["usage_digest"], "ab".repeat(32));
+                let mut keys: Vec<&str> = val
+                    .as_object()
+                    .unwrap()
+                    .keys()
+                    .map(String::as_str)
+                    .collect();
+                keys.sort_unstable();
+                assert_eq!(keys, [
+                    "app_version", "device_id", "estimated_cost_micro_usd", "local_day",
+                    "pricing_version", "sampled_at_ms", "total_tokens", "usage_digest",
+                ]);
+                if let Some(previous) = previous_daily_body {
+                    assert_eq!(body, previous, "同一次扫描重试必须保持同一请求体");
+                }
+                previous_daily_body = Some(body);
                 write_http_response(&mut s, "200 OK", r#"{"ok":true}"#).await;
             }
             // 3. Custom avatar 3-step: upload-intent -> OSS PUT -> custom/commit
@@ -718,11 +803,20 @@ mod tests {
             estimated_cost_micro_usd: 67890,
             pricing_version: PRICING_SNAPSHOT_VERSION.to_string(),
             app_version: APP_VERSION.to_string(),
+            sampled_at_ms: 1_797_208_200_000,
+            usage_digest: Some("ab".repeat(32)),
         };
-        client
-            .upload_daily_usage(&agg, "acc-1")
-            .await
-            .expect("upload_daily_usage");
+        let identity_directory = TempDir::new().expect("identity tempdir");
+        let identity = RankingDeviceIdentity::load_from_file(
+            &identity_directory.path().join("ranking-device-id"),
+        )
+        .expect("ranking identity");
+        for _ in 0..2 {
+            client
+                .upload_daily_usage(&agg, &identity, "acc-1")
+                .await
+                .expect("upload_daily_usage");
+        }
 
         let avatar = client
             .upload_custom_avatar_png(&fake_png, 512, 512, "v3", "acc-1")
