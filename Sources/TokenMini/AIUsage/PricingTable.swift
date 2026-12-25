@@ -6,7 +6,7 @@ import Foundation
 enum PricingTable {
 
     /// 随排行榜日汇总一起上报，便于后台识别不同版本价格表造成的估值差异。
-    static let snapshotVersion = "2026-12-22"
+    static let snapshotVersion = "2026-12-25"
 
     // 计价热路径:每次 pricing(for:) 都做 normalize(多个正则)+ 前缀匹配,
     // 而 distinct 模型只有几十个。memo 把十几万次调用降到几十次实算。
@@ -18,7 +18,9 @@ enum PricingTable {
         memoLock.lock()
         if let hit = memo[model] { memoLock.unlock(); return hit }
         memoLock.unlock()
-        let result = match(normalize(model)) ?? communityPrices[model.trimmingCharacters(in: .whitespacesAndNewlines)]
+        let custom = customPrices()
+        let key = normalize(model, preserving: { custom[$0] != nil })
+        let result = custom[key] ?? table[key] ?? communityPrices[model.trimmingCharacters(in: .whitespacesAndNewlines)]
         memoLock.lock(); memo[model] = .some(result); memoLock.unlock()
         return result
     }
@@ -54,7 +56,8 @@ enum PricingTable {
         guard rate.valid, !normalize(model).isEmpty else { throw CocoaError(.validationMissingMandatoryProperty) }
         let data = UserDefaults.standard.data(forKey: "modelPriceOverrides") ?? Data()
         var rates = (try? JSONDecoder().decode([String: CustomRate].self, from: data)) ?? [:]
-        rates[normalize(model)] = rate
+        let key = normalize(model, preserving: { rates[$0] != nil })
+        rates[key] = rate
         UserDefaults.standard.set(try JSONEncoder().encode(rates), forKey: "modelPriceOverrides")
         reloadCustomPrices()
     }
@@ -77,14 +80,48 @@ enum PricingTable {
 
     // MARK: - 归一化(内部纯函数,可测)
 
+    // 方舟六位版本号逐个登记，未知版本不能靠截断后缀套价。
+    private static let providerAliases: [String: String] = {
+        let groups = [
+            "kimi-k3.2-flash": ["k3.2-flash", "k3.2", "kimi-k3.2", "kimi k3.2", "kimi k3.2 flash", "k3.2 flash", "kimi-k3-2-flash"],
+            "hy3": ["hy-3", "hy3-202608", "hunyuan-hy3", "hunyuan-3.0", "混元hy3", "混元 hy3"],
+            "hy4": ["hy-4", "hunyuan-hy4", "hunyuan-4.0", "混元hy4", "混元 hy4"],
+            "hy4-flash": ["hy4 flash", "hy4.1-flash", "hy4.1 flash", "hunyuan-hy4-flash", "hy-4-flash"],
+            "hy-mt3-plus": ["hy-mt2-plus"],
+            "hy-mt3-pro": ["hy-mt2-pro"],
+            "hy-mt3-lite": ["hy-mt2-lite"],
+            "hunyuan-t1": ["hunyuan t1", "混元t1", "混元 t1"],
+            "hunyuan-turbos": ["hunyuan turbo s", "hunyuan-turbo-s", "混元turbo s"],
+            "doubao-seed-2.2-turbo": ["seed-2.2-turbo", "doubao-seed-2-2-turbo", "seed-2-2-turbo", "seed 2.2 turbo", "doubao-seed-2-2-turbo-261215"],
+            "doubao-seed-2.1-pro": ["seed-2.1-pro", "doubao-seed-2-1-pro", "seed-2-1-pro", "seed 2.1 pro", "doubao-seed-2-1-pro-260628", "doubao-seed-2-1-pro-260915"],
+            "doubao-seed-2.1-lite": ["seed-2.1-lite", "doubao-seed-2-1-lite", "seed-2-1-lite", "seed 2.1 lite", "doubao-seed-2-1-lite-260915"],
+            "doubao-seed-2.1-turbo": ["seed-2.1-turbo", "doubao-seed-2-1-turbo", "seed-2-1-turbo", "seed 2.1 turbo", "doubao-seed-2-1-turbo-260628"],
+            "doubao-seed-2.0-pro": ["seed-2.0-pro", "doubao-seed-2-0-pro", "seed-2-0-pro", "seed 2.0 pro", "doubao-seed-2-0-pro-260215"],
+            "doubao-seed-2.0-code": ["seed-2.0-code", "doubao-seed-2-0-code", "seed-2-0-code", "seed 2.0 code", "doubao-seed-2-0-code-preview-260215"],
+            "doubao-seed-2.0-lite": ["seed-2.0-lite", "doubao-seed-2-0-lite", "seed-2-0-lite", "seed 2.0 lite", "doubao-seed-2-0-lite-260215", "doubao-seed-2-0-lite-260428"],
+            "doubao-seed-2.0-mini": ["seed-2.0-mini", "doubao-seed-2-0-mini", "seed-2-0-mini", "seed 2.0 mini", "doubao-seed-2-0-mini-260215", "doubao-seed-2-0-mini-260428"],
+            "doubao-seed-character": ["seed-character", "doubao-seed-character-251128", "doubao-seed-character-260628"],
+            "doubao-seed-translation": ["seed-translation", "doubao-seed-translation-250915"],
+            "doubao-seed-evolving": ["seed-evolving"],
+        ]
+        return Dictionary(uniqueKeysWithValues: groups.flatMap { id, aliases in aliases.map { ($0, id) } })
+    }()
+
     /// 各来源实际出现的模型名形态:claude-sonnet-4-5-20250929、us.anthropic.claude-opus-4-8、
     /// vertex_ai/claude-fable-5@20260201、anthropic.claude-3-5-sonnet-20241022-v2:0、
     /// gemini-3-pro-preview、claude-sonnet-4-5[1m]。
-    static func normalize(_ raw: String) -> String {
+    static func normalize(_ raw: String, preserving hasOverride: (String) -> Bool = { _ in false }) -> String {
         var m = raw.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         // 去 provider 前缀:anthropic/、openai/、vertex_ai/ 等,取 "/" 最后一段
         if let slash = m.lastIndex(of: "/") {
-            m = String(m[m.index(after: slash)...])
+            let tail = String(m[m.index(after: slash)...])
+            // 这些渠道独立定价，保留完整 ID，继续精确查询各自的社区报价。
+            if m.hasPrefix("openrouter/bytedance-seed/") { m.removeFirst("openrouter/".count) }
+            if (m.hasPrefix("bytedance-seed/") || m.hasPrefix("bytedance/")),
+               table[m] != nil, !hasOverride(tail) { return m }
+            if (m.hasPrefix("deepinfra/") || m.hasPrefix("novita/")),
+               (tail == "hy3" || tail.hasPrefix("seed-2.")), !hasOverride(tail) { return m }
+            m = tail
         }
         m.replace(#/^(us|eu|au|jp|apac|global)\.anthropic\./#, with: "")
         m.replace(#/^anthropic\./#, with: "")
@@ -92,7 +129,12 @@ enum PricingTable {
         m.replace(#/\[1m\]$/#, with: "")
         m.replace(#/[-@](?:20\d{6}|20\d{2}-\d{2}-\d{2}).*$/#, with: "")
         m.replace(#/-v\d+(:\d+)?$/#, with: "")
+        let isRoleLatest = m == "hunyuan-role-latest"
         m.replace(#/-(latest|preview)$/#, with: "")
+        // 旧版允许给未收录的名称单独设置价格。新增别名后仍优先用用户的原价。
+        if hasOverride(m) { return m }
+        if isRoleLatest { return "hy-role" }
+        if let canonical = providerAliases[m] { return canonical }
         let aliases = [
             "claude-opus-5.6": "claude-opus-5-6", "claude-sonnet-5.6": "claude-sonnet-5-6",
             "claude-fable-5.2": "claude-fable-5-2",
@@ -172,10 +214,74 @@ enum PricingTable {
 
     // MARK: - 价格表(USD / 1M token)
 
+    // 只有人民币报价的模型按 Mac 默认汇率折为美元，两端使用同一基准。
+    // 日志里的缓存写入已从普通输入扣除，未命中的部分按输入单价计一次。
+    // 方舟显式缓存按存储时长另收费，不能把每小时存储价当作写入单价。
+    private static let cnyPerUSD = 7.2
+    private static func yuan(_ input: Double, _ output: Double, _ read: Double? = nil,
+                             tiers: [ModelPricing.PromptTier]? = nil) -> ModelPricing {
+        ModelPricing(inputPerMTok: input / cnyPerUSD, outputPerMTok: output / cnyPerUSD,
+                     cacheWritePerMTok: input / cnyPerUSD, cacheReadPerMTok: (read ?? input) / cnyPerUSD,
+                     promptTiers: tiers)
+    }
+    private static func tier(_ aboveK: Int, _ input: Double, _ output: Double, _ read: Double) -> ModelPricing.PromptTier {
+        .init(above: aboveK * 1024, input: input / cnyPerUSD, output: output / cnyPerUSD, read: read / cnyPerUSD)
+    }
+    private static let seedPro = yuan(3.2, 16, 0.64, tiers: [tier(32, 4.8, 24, 0.96), tier(128, 9.6, 48, 1.92)])
+
     /// Anthropic:cacheWrite = 5 分钟 TTL 写入价(1.25x 输入),cacheWrite1h = 1 小时 TTL(2x 输入),
     /// cacheRead = 0.1x 输入。Claude Code 的缓存写入以 1h 为主,两档必须分开计。
     /// OpenAI 常规模型 / Gemini 无 cache 写入费；GPT-5.6 的延长缓存写入按官方倍率单列。
     static let table: [String: ModelPricing] = [
+        // 独立渠道沿用随包报价，不能去前缀后套方舟价。https://openrouter.ai/bytedance-seed/seed-2-1-turbo
+        "bytedance-seed/seed-2-1-turbo": ModelPricing(inputPerMTok: 0.5, outputPerMTok: 2.5, cacheWritePerMTok: 0.5, cacheReadPerMTok: 0.25),
+        "bytedance/seed-2.1-turbo": ModelPricing(inputPerMTok: 0.5, outputPerMTok: 2.5, cacheWritePerMTok: 0.5, cacheReadPerMTok: 0.1),
+        "bytedance/doubao-seed-2.1-turbo": ModelPricing(inputPerMTok: 0.5, outputPerMTok: 2.5, cacheWritePerMTok: 0.5, cacheReadPerMTok: 0.25),
+        "bytedance/doubao-seed-2.1-pro": ModelPricing(inputPerMTok: 1, outputPerMTok: 5, cacheWritePerMTok: 1, cacheReadPerMTok: 0.5),
+        "bytedance/doubao-seed-character": ModelPricing(inputPerMTok: 0.1179, outputPerMTok: 0.2947, cacheWritePerMTok: 0.0025, cacheReadPerMTok: 0.0236),
+        // 2026-12-25，官方标准美元价。K3.2 Flash 已公布参考价，尚未全面开放 API。
+        // https://platform.kimi.ai/docs/pricing/chat
+        "kimi-k3.2-flash": ModelPricing(inputPerMTok: 0.30, outputPerMTok: 1.20, cacheWritePerMTok: 0.30,
+                                        cacheReadPerMTok: 0.006, cacheWrite1hPerMTok: 0.60),
+        // https://www.tencentcloud.com/document/product/1300/78937
+        // 按在线推理目录价，不含限时优惠。Hy4.1 Flash 的 API ID 仍为 hy4-flash。
+        "hy4-flash": ModelPricing(inputPerMTok: 0.07, outputPerMTok: 0.281, cacheWritePerMTok: 0.07, cacheReadPerMTok: 0.003),
+        "hy4": ModelPricing(inputPerMTok: 0.834, outputPerMTok: 2.501, cacheWritePerMTok: 0.834, cacheReadPerMTok: 0.042),
+        "hy3": ModelPricing(inputPerMTok: 0.132, outputPerMTok: 0.528, cacheWritePerMTok: 0.132, cacheReadPerMTok: 0.033),
+        // https://cloud.tencent.com/document/product/1823/130055
+        // https://cloud.tencent.com/document/product/1729/97731
+        // https://main.qcloudimg.com/raw/document/product/pdf/1759_104196_cn.pdf#page=45
+        "hy-role": yuan(2.4, 9.6),
+        "hy-mt3-pro": yuan(0.5, 2),
+        "hy-mt3-plus": yuan(0.5, 2),
+        "hy-mt3-lite": yuan(0.3, 1.2),
+        "hy-vision-2.0-instruct": yuan(7.5, 17.5),
+        "hy-vision-1.5-thinking": yuan(3, 9),
+        "hy-vision-1.5-instruct": yuan(3, 9),
+        "hy-vision-video": yuan(3, 9),
+        "hunyuan-t1": yuan(1, 4),
+        "hunyuan-turbos": yuan(0.8, 2),
+        "hunyuan-a13b": yuan(0.5, 2),
+        "hunyuan-translation": yuan(1.2, 3.6),
+        "hunyuan-translation-lite": yuan(1, 3),
+        "hunyuan-t1-vision": yuan(3, 9),
+        "hunyuan-turbos-vision": yuan(3, 9),
+        "hunyuan-turbos-vision-video": yuan(3, 9),
+        "hunyuan-embedding": yuan(0.7, 0.7),
+        // 火山方舟常规在线推理，非音频。分档看含缓存的整次输入。
+        // https://docs.volcengine.com/docs/ark/model-pricing?lang=zh
+        // https://console.volcengine.com/ark/region:cn-beijing/model/detail?Id=doubao-seed-2-0-code
+        "doubao-seed-evolving": yuan(3, 15, 0.15),
+        "doubao-seed-2.2-turbo": yuan(3, 15, 0.15),
+        "doubao-seed-2.1-pro": yuan(6, 30, 1.2),
+        "doubao-seed-2.1-turbo": yuan(3, 15, 0.6),
+        "doubao-seed-2.1-lite": yuan(0.8, 2.7, 0.16),
+        "doubao-seed-2.0-pro": seedPro,
+        "doubao-seed-2.0-code": seedPro,
+        "doubao-seed-2.0-lite": yuan(0.6, 3.6, 0.12, tiers: [tier(32, 0.9, 5.4, 0.18), tier(128, 1.8, 10.8, 0.36)]),
+        "doubao-seed-2.0-mini": yuan(0.2, 2, 0.04, tiers: [tier(32, 0.4, 4, 0.08), tier(128, 0.8, 8, 0.16)]),
+        "doubao-seed-character": yuan(0.8, 2, 0.16, tiers: [tier(32, 1.2, 6, 0.16)]),
+        "doubao-seed-translation": yuan(1.2, 3.6),
         // Verified 2026-12-22, official Anthropic standard USD / MTok (Claude Opus 5.6 & Sonnet 5.6, unified 1M context).
         // https://platform.claude.com/docs/en/about-claude/pricing
         "claude-opus-5-6": ModelPricing(inputPerMTok: 4, outputPerMTok: 20, cacheWritePerMTok: 5,

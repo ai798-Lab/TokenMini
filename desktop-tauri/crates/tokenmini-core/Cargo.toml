@@ -1,6 +1,6 @@
 [package]
 name = "tokenmini-core"
-version = "0.18.3"
+version = "0.18.4"
 edition = "2021"
 description = "Pure Rust core engine for TokenMini: model pricing, cross-platform local AI coding-agent usage scanners, and ZOPC leaderboard/profile HTTP client."
 license = "MIT"

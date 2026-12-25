@@ -12,7 +12,8 @@ use tauri_plugin_opener::OpenerExt;
 use tokenmini_core::scanner::{scan_all_default, RankingDailyAggregate, UsageSnapshot};
 use tokenmini_core::updater::{check_for_update, is_allowed_external_url, UpdateCheckResult};
 use tokenmini_core::zopc::{
-    RankingListResponse, RankingMeResponse, RankingMetric, RankingPeriod, ZopcClient, ZopcError,
+    RankingDeviceIdentity, RankingListResponse, RankingMeResponse, RankingMetric, RankingPeriod,
+    ZopcClient, ZopcError,
 };
 
 use crate::keyring_store::SessionManager;
@@ -68,10 +69,6 @@ impl AppState {
     }
 }
 
-fn aggregate_fingerprint(agg: &RankingDailyAggregate) -> String {
-    format!("{}:{}", agg.total_tokens, agg.estimated_cost_micro_usd)
-}
-
 async fn sync_snapshot_aggregates(
     state: &AppState,
     snapshot: &UsageSnapshot,
@@ -88,6 +85,11 @@ async fn sync_snapshot_aggregates(
     .filter(|agg| agg.total_tokens > 0 || agg.estimated_cost_micro_usd > 0)
     .collect();
 
+    if aggregates.is_empty() {
+        return Ok(());
+    }
+    let identity = Arc::new(RankingDeviceIdentity::load()?);
+
     let to_upload: Vec<RankingDailyAggregate> = if force {
         aggregates
     } else {
@@ -97,12 +99,15 @@ async fn sync_snapshot_aggregates(
             .unwrap_or_else(|e| e.into_inner());
         aggregates
             .into_iter()
-            .filter(|agg| guard.get(&agg.local_day).map(String::as_str) != Some(aggregate_fingerprint(agg).as_str()))
+            .filter(|agg| {
+                guard.get(&agg.local_day).map(String::as_str)
+                    != Some(identity.upload_fingerprint(agg).as_str())
+            })
             .collect()
     };
 
     for agg in to_upload {
-        let fp = aggregate_fingerprint(&agg);
+        let fp = identity.upload_fingerprint(&agg);
         let day = agg.local_day.clone();
         let agg = Arc::new(agg);
         state
@@ -110,7 +115,8 @@ async fn sync_snapshot_aggregates(
             .authorized(&state.zopc, |token| {
                 let zopc = Arc::clone(&state.zopc);
                 let payload = Arc::clone(&agg);
-                async move { zopc.upload_daily_usage(&payload, &token).await }
+                let identity = Arc::clone(&identity);
+                async move { zopc.upload_daily_usage(&payload, &identity, &token).await }
             })
             .await?;
 

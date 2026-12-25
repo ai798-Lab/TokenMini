@@ -26,6 +26,18 @@ final class LeaderboardStore: ObservableObject {
     private var refreshToken: String?
     private var refreshTask: Task<RankingRefreshResponse, Swift.Error>?
     private var uploadedDayFingerprints: [String: String] = [:]
+    private var preparingUpload = false
+    // 仅用于排行榜。与可选的产品统计分开，退出登录或升级均沿用同一个随机值。
+    private lazy var rankingDeviceID = persistTokens ? Self.installationID(in: .standard) : UUID().uuidString.lowercased()
+    static func installationID(in defaults: UserDefaults) -> String {
+        let key = "tokenmini.ranking.installationID.v1"
+        if let saved = defaults.string(forKey: key), let id = UUID(uuidString: saved) {
+            return id.uuidString.lowercased()
+        }
+        let id = UUID().uuidString.lowercased()
+        defaults.set(id, forKey: key)
+        return id
+    }
     private static let uploadedDaysDefaultsKey = "tokenmini.ranking.uploadedDayFingerprints.v1"
     private let uploadIntervalSeconds: TimeInterval = 15 * 60
     private let uploadJitterSeconds: TimeInterval = Double(Int.random(in: 0...120))
@@ -304,21 +316,26 @@ final class LeaderboardStore: ObservableObject {
 
     func syncIfNeeded(force: Bool = false) async {
         // 首次本地日志扫描完成前绝不上报，避免用空的 0:0 覆盖服务端已有记录并触发 15 分钟节流锁死真实上报。
-        guard isJoined, let usage, usage.lastScan != nil, !syncing else { return }
-        let allAggregates = usage.rankingBackfillAggregates()
-        guard let todayDay = allAggregates.last?.localDay else { return }
+        guard isJoined, let usage, let sampledAt = usage.lastScan, !syncing, !preparingUpload else { return }
+        preparingUpload = true
+        let allAggregates = await usage.rankingBackfillAggregates(now: sampledAt)
+        preparingUpload = false
+        guard isJoined, let todayDay = allAggregates.last?.localDay else { return }
         // 绝不上报 0:0：零消耗不会上榜，且严禁覆盖同日已有正值记录（如多设备或重启过渡态）。
-        let aggregates = allAggregates.filter { $0.totalTokens > 0 || $0.estimatedCostMicroUSD > 0 }
+        let aggregates = allAggregates.compactMap { summary -> RankingDailyAggregate? in
+            guard summary.totalTokens > 0 || summary.estimatedCostMicroUSD > 0 else { return nil }
+            var upload = summary
+            upload.deviceID = rankingDeviceID
+            upload.sampledAtMs = Int64(sampledAt.timeIntervalSince1970 * 1000)
+            return upload
+        }
         guard !aggregates.isEmpty else {
             syncedInitialScan = true
             return
         }
 
-        func dayFingerprint(_ agg: RankingDailyAggregate) -> String {
-            "\(agg.totalTokens):\(agg.estimatedCostMicroUSD)"
-        }
-
-        let changed = aggregates.filter { uploadedDayFingerprints[$0.localDay] != dayFingerprint($0) }
+        // 旧版仅存总量和费用，首次升级时即使总量没变也要补传设备身份。
+        let changed = aggregates.filter { uploadedDayFingerprints[$0.localDay] != $0.uploadFingerprint }
         let historicalPending = changed.filter { $0.localDay != todayDay }
         let todayPending = changed.first { $0.localDay == todayDay }
 
@@ -344,7 +361,7 @@ final class LeaderboardStore: ObservableObject {
                 try await authorized { token in
                     try await self.api.upload(aggregate, accessToken: token)
                 }
-                uploadedDayFingerprints[aggregate.localDay] = dayFingerprint(aggregate)
+                uploadedDayFingerprints[aggregate.localDay] = aggregate.uploadFingerprint
                 uploadedAny = true
             }
             persistUploadedDayFingerprints()

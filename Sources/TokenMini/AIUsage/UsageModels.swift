@@ -142,7 +142,12 @@ struct PricedEvent: Sendable {
     static func from(_ e: UsageEvent) -> PricedEvent { from(e, snapshot: nil) }
 
     static func from(_ e: UsageEvent, snapshot: PricingSnapshot?) -> PricedEvent {
-        let pricing = snapshot.map { $0.pricing(for: e.model, at: e.timestamp) } ?? PricingTable.pricing(for: e.model)
+        var pricing = snapshot.map { $0.pricing(for: e.model, at: e.timestamp) } ?? PricingTable.pricing(for: e.model)
+        // Trae Work 返回会话汇总。超过首档后无法据此推断每次请求的长度。
+        if e.sourceApp == ToolKind.traeWork.rawValue,
+           pricing?.promptTier(input: e.inputTokens, cacheWrite: e.cacheCreationTokens, cacheRead: e.cacheReadTokens) != nil {
+            pricing = nil
+        }
         var cb = pricing?.breakdown(
             input: e.inputTokens, output: e.outputTokens,
             cacheWrite: e.cacheCreationTokens, cacheWrite1h: e.cacheCreation1hTokens,
@@ -176,7 +181,8 @@ struct PricedEvent: Sendable {
             cacheWrite: e.cacheCreationTokens,
             cacheRead: e.cacheReadTokens,
             cost: cb,
-            cacheSavedUSD: pricing?.cacheSaved(cacheRead: e.cacheReadTokens) ?? 0,
+            cacheSavedUSD: pricing?.cacheSaved(cacheRead: e.cacheReadTokens, input: e.inputTokens,
+                                              cacheWrite: e.cacheCreationTokens) ?? 0,
             isPriced: pricing != nil || e.costUSD != nil, reportedCostUSD: e.costUSD,
             isBilledCost: e.isBilledCost, costHasNoTokenBreakdown: !hasComponentPricing && e.costUSD != nil,
             hasTokenCounts: e.hasTokenCounts, hasCacheBreakdown: e.hasCacheBreakdown)

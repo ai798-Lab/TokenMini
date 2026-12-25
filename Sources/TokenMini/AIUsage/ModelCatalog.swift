@@ -36,7 +36,8 @@ struct ModelCatalog: Codable, Sendable {
             let rates = [p.inputPerMTok, p.outputPerMTok, p.cacheWritePerMTok, p.cacheReadPerMTok,
                          p.cacheWrite1hPerMTok, p.above200kInputPerMTok, p.above200kOutputPerMTok,
                          p.above200kCacheReadPerMTok].compactMap { $0 }
-            guard !e.id.isEmpty, e.id.count <= 160, e.aliases.count <= 20,
+            // schema 1 不支持多档整单计价，旧客户端会忽略该字段。
+            guard p.promptTiers == nil, !e.id.isEmpty, e.id.count <= 160, e.aliases.count <= 20,
                   e.source.scheme == "https", e.source.host != nil,
                   rates.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 1_000_000 }),
                   [e.fastMultiplier, p.fullRequestInputMultiplier, p.fullRequestOutputMultiplier]
@@ -78,7 +79,9 @@ final class PricingSnapshot: @unchecked Sendable {
     private func key(_ model: String) -> String {
         memoLock.lock(); defer { memoLock.unlock() }
         if let key = normalized[model] { return key }
-        let key = PricingTable.normalize(model); normalized[model] = key; return key
+        let key = PricingTable.normalize(model, preserving: { overrides[$0] != nil })
+        normalized[model] = key
+        return key
     }
     private func entry(_ model: String, at date: Date) -> ModelCatalog.Entry? {
         remote[key(model)]?.first { date >= $0.validFrom && ($0.validUntil.map { date < $0 } ?? true) }

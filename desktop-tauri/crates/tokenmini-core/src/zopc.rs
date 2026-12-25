@@ -6,6 +6,9 @@ use reqwest::header::{HeaderMap, HeaderName, HeaderValue, ACCEPT, AUTHORIZATION,
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
+use std::fs::{self, OpenOptions};
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::time::Duration;
 use thiserror::Error;
@@ -16,6 +19,95 @@ pub const DEFAULT_ZOPC_API_BASE: &str = "https://api.ai798lab.com";
 
 /// Maximum accepted custom avatar upload size (4 MiB, matching ZOPC backend).
 pub const MAX_CUSTOM_AVATAR_BYTES: usize = 4 * 1024 * 1024;
+
+/// 榜单专用的本地身份，不支持序列化，也不提供公开的 ID 读取接口。
+pub struct RankingDeviceIdentity {
+    device_id: String,
+}
+
+impl RankingDeviceIdentity {
+    /// 从本地应用数据目录加载，独立于漫游配置和账号钥匙串。
+    pub fn load() -> Result<Self, ZopcError> {
+        let root = dirs::data_local_dir().ok_or_else(|| {
+            ZopcError::Configuration("无法定位本地应用数据目录，已停止榜单同步".to_string())
+        })?;
+        Self::load_from_file(&root.join("TokenMini").join("ranking-device-id"))
+    }
+
+    pub(crate) fn load_from_file(file_path: &Path) -> Result<Self, ZopcError> {
+        match fs::read_to_string(file_path) {
+            Ok(contents) => return Self::from_stored(&contents),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {}
+            Err(_) => return Err(device_identity_io_error()),
+        }
+
+        let parent = file_path.parent().ok_or_else(device_identity_io_error)?;
+        fs::create_dir_all(parent).map_err(|_| device_identity_io_error())?;
+        let device_id = Uuid::new_v4().to_string();
+        let temporary = DeviceIdentityTemporaryFile(
+            parent.join(format!(".ranking-device-{}.tmp", Uuid::new_v4())),
+        );
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temporary.0)
+            .map_err(|_| device_identity_io_error())?;
+        file.write_all(format!("{device_id}\n").as_bytes())
+            .and_then(|_| file.sync_all())
+            .map_err(|_| device_identity_io_error())?;
+        drop(file);
+
+        // 先完整落盘，再用独占硬链接发布，所有竞争进程采用同一份完整 UUID。
+        match fs::hard_link(&temporary.0, file_path) {
+            Ok(()) => Ok(Self { device_id }),
+            Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {
+                let contents =
+                    fs::read_to_string(file_path).map_err(|_| device_identity_io_error())?;
+                Self::from_stored(&contents)
+            }
+            Err(_) => Err(device_identity_io_error()),
+        }
+    }
+
+    fn from_stored(contents: &str) -> Result<Self, ZopcError> {
+        let raw = contents.strip_suffix('\n').unwrap_or(contents);
+        let parsed = Uuid::parse_str(raw).ok();
+        if parsed.as_ref().is_some_and(|id| {
+            id.get_version_num() == 4
+                && id.get_variant() == uuid::Variant::RFC4122
+                && id.to_string() == raw
+        }) {
+            Ok(Self {
+                device_id: raw.to_string(),
+            })
+        } else {
+            Err(ZopcError::Configuration(
+                "本机榜单设备标识无效，已停止同步以避免生成新身份".to_string(),
+            ))
+        }
+    }
+
+    /// 上传去重键包含全部业务字段，排除每次扫描变化的时间戳。
+    pub fn upload_fingerprint(&self, aggregate: &RankingDailyAggregate) -> String {
+        let content = DailyUsageFingerprintBody::new(aggregate, self);
+        let encoded = serde_json::to_vec(&content).expect("string and integer fields serialize");
+        sha256_hex_lowercase(&encoded)
+    }
+}
+
+fn device_identity_io_error() -> ZopcError {
+    ZopcError::Configuration(
+        "无法安全保存本机榜单设备标识，已停止同步，请检查本地应用数据目录权限".to_string(),
+    )
+}
+
+struct DeviceIdentityTemporaryFile(PathBuf);
+
+impl Drop for DeviceIdentityTemporaryFile {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+    }
+}
 
 /// Errors returned by `ZopcClient`.
 #[derive(Debug, Error)]
@@ -328,12 +420,36 @@ struct RefreshTokenBody<'a> {
 }
 
 #[derive(Serialize)]
-struct DailyUsageUploadBody<'a> {
+struct DailyUsageFingerprintBody<'a> {
     local_day: &'a str,
     total_tokens: i64,
     estimated_cost_micro_usd: i64,
     pricing_version: &'a str,
     app_version: &'a str,
+    device_id: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    usage_digest: Option<&'a str>,
+}
+
+impl<'a> DailyUsageFingerprintBody<'a> {
+    fn new(aggregate: &'a RankingDailyAggregate, identity: &'a RankingDeviceIdentity) -> Self {
+        Self {
+            local_day: &aggregate.local_day,
+            total_tokens: aggregate.total_tokens,
+            estimated_cost_micro_usd: aggregate.estimated_cost_micro_usd,
+            pricing_version: &aggregate.pricing_version,
+            app_version: &aggregate.app_version,
+            device_id: &identity.device_id,
+            usage_digest: aggregate.usage_digest.as_deref(),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct DailyUsageUploadBody<'a> {
+    #[serde(flatten)]
+    content: DailyUsageFingerprintBody<'a>,
+    sampled_at_ms: i64,
 }
 
 #[derive(Serialize)]
@@ -556,15 +672,29 @@ impl ZopcClient {
     pub async fn upload_daily_usage(
         &self,
         aggregate: &RankingDailyAggregate,
+        identity: &RankingDeviceIdentity,
         access_token: &str,
     ) -> Result<(), ZopcError> {
+        if aggregate.sampled_at_ms <= 0 {
+            return Err(ZopcError::Configuration(
+                "榜单扫描时间无效，请重新扫描后同步".to_string(),
+            ));
+        }
+        let valid_digest = aggregate.usage_digest.as_deref().is_some_and(|digest| {
+            digest.len() == 64
+                && digest
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        });
+        if (aggregate.total_tokens > 0 || aggregate.usage_digest.is_some()) && !valid_digest {
+            return Err(ZopcError::Configuration(
+                "榜单用量摘要无效，请重新扫描后同步".to_string(),
+            ));
+        }
         let url = format!("{}/tokenmini/me/daily-usage", self.base_url);
         let body = DailyUsageUploadBody {
-            local_day: &aggregate.local_day,
-            total_tokens: aggregate.total_tokens,
-            estimated_cost_micro_usd: aggregate.estimated_cost_micro_usd,
-            pricing_version: &aggregate.pricing_version,
-            app_version: &aggregate.app_version,
+            content: DailyUsageFingerprintBody::new(aggregate, identity),
+            sampled_at_ms: aggregate.sampled_at_ms,
         };
         let resp = self
             .http
@@ -837,4 +967,253 @@ pub(crate) fn sha256_hex_lowercase(bytes: &[u8]) -> String {
     let mut hasher = Sha256::new();
     hasher.update(bytes);
     hex::encode(hasher.finalize())
+}
+
+#[cfg(test)]
+mod ranking_sync_tests {
+    use super::*;
+    use std::process::{Command, Stdio};
+    use tempfile::TempDir;
+
+    fn aggregate() -> RankingDailyAggregate {
+        RankingDailyAggregate {
+            local_day: "2026-12-25".to_string(),
+            total_tokens: 100,
+            estimated_cost_micro_usd: 25,
+            pricing_version: crate::pricing::PRICING_SNAPSHOT_VERSION.to_string(),
+            app_version: APP_VERSION.to_string(),
+            sampled_at_ms: 1_798_171_200_000,
+            usage_digest: Some("ab".repeat(32)),
+        }
+    }
+
+    #[test]
+    fn device_identity_persists_and_different_local_directories_are_independent() {
+        let temporary = TempDir::new().unwrap();
+        let file_path = temporary
+            .path()
+            .join("local-app-data/TokenMini/ranking-device-id");
+        let first = RankingDeviceIdentity::load_from_file(&file_path).unwrap();
+        let stored = fs::read_to_string(&file_path).unwrap();
+        let parsed = Uuid::parse_str(&first.device_id).unwrap();
+        assert_eq!(parsed.get_version_num(), 4);
+        assert_eq!(parsed.to_string(), first.device_id);
+        assert_eq!(stored, format!("{}\n", first.device_id));
+        assert_eq!(
+            fs::read_dir(file_path.parent().unwrap()).unwrap().count(),
+            1
+        );
+        let reloaded = RankingDeviceIdentity::load_from_file(&file_path).unwrap();
+        assert_eq!(first.device_id, reloaded.device_id);
+        assert_eq!(fs::read_to_string(&file_path).unwrap(), stored);
+
+        let other = RankingDeviceIdentity::load_from_file(
+            &temporary
+                .path()
+                .join("other-local-app-data/TokenMini/ranking-device-id"),
+        )
+        .unwrap();
+        assert_ne!(first.device_id, other.device_id);
+    }
+
+    #[test]
+    fn invalid_or_unwritable_identity_does_not_create_a_replacement() {
+        let temporary = TempDir::new().unwrap();
+        let file_path = temporary.path().join("ranking-device-id");
+        for invalid in [
+            "",
+            "truncated",
+            "550e8400-e29b-11d4-a716-446655440000\n",
+            "550e8400-e29b-41d4-1716-446655440000\n",
+            "550E8400-E29B-41D4-A716-446655440000\n",
+            "550e8400-e29b-41d4-a716-446655440000\n\n",
+        ] {
+            fs::write(&file_path, invalid).unwrap();
+            assert!(RankingDeviceIdentity::load_from_file(&file_path).is_err());
+            assert_eq!(fs::read_to_string(&file_path).unwrap(), invalid);
+        }
+
+        let blocked = temporary.path().join("blocked-parent");
+        fs::write(&blocked, b"a file cannot contain another file").unwrap();
+        let error = RankingDeviceIdentity::load_from_file(&blocked.join("ranking-device-id"))
+            .err()
+            .expect("persistence failure")
+            .to_string();
+        assert!(!error.contains(&blocked.to_string_lossy().to_string()));
+        assert_eq!(
+            fs::read(&blocked).unwrap(),
+            b"a file cannot contain another file"
+        );
+    }
+
+    #[test]
+    fn device_identity_process_probe() {
+        let Some(file_path) = std::env::var_os("TOKENMINI_TEST_RANKING_ID_FILE") else {
+            return;
+        };
+        let output = std::env::var_os("TOKENMINI_TEST_RANKING_ID_OUTPUT").expect("probe output");
+        let identity = RankingDeviceIdentity::load_from_file(Path::new(&file_path)).unwrap();
+        fs::write(output, identity.device_id).unwrap();
+    }
+
+    #[test]
+    fn concurrent_processes_and_restarted_process_keep_one_device_identity() {
+        let temporary = TempDir::new().unwrap();
+        let file_path = temporary
+            .path()
+            .join("LocalAppData/TokenMini/ranking-device-id");
+        let executable = std::env::current_exe().unwrap();
+        let mut children = Vec::new();
+        for index in 0..8 {
+            let output = temporary.path().join(format!("probe-{index}"));
+            let child = Command::new(&executable)
+                .args([
+                    "--exact",
+                    "zopc::ranking_sync_tests::device_identity_process_probe",
+                ])
+                .env("TOKENMINI_TEST_RANKING_ID_FILE", &file_path)
+                .env("TOKENMINI_TEST_RANKING_ID_OUTPUT", &output)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap();
+            children.push((child, output));
+        }
+        let mut observed = Vec::new();
+        for (child, output) in children {
+            let result = child.wait_with_output().unwrap();
+            assert!(
+                result.status.success(),
+                "{}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            observed.push(fs::read_to_string(output).unwrap());
+        }
+        let restarted_output = temporary.path().join("restarted-output");
+        let result = Command::new(executable)
+            .args([
+                "--exact",
+                "zopc::ranking_sync_tests::device_identity_process_probe",
+            ])
+            .env("TOKENMINI_TEST_RANKING_ID_FILE", &file_path)
+            .env("TOKENMINI_TEST_RANKING_ID_OUTPUT", &restarted_output)
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        observed.push(fs::read_to_string(restarted_output).unwrap());
+        assert!(observed.iter().all(|id| id == &observed[0]));
+        assert_eq!(
+            fs::read_to_string(&file_path).unwrap(),
+            format!("{}\n", observed[0])
+        );
+        assert_eq!(
+            fs::read_dir(file_path.parent().unwrap()).unwrap().count(),
+            1
+        );
+    }
+
+    #[test]
+    fn upload_fingerprint_covers_all_content_but_excludes_sample_time() {
+        let identity = RankingDeviceIdentity {
+            device_id: "550e8400-e29b-41d4-a716-446655440000".to_string(),
+        };
+        let aggregate = aggregate();
+        let original = identity.upload_fingerprint(&aggregate);
+        let mut newer_sample = aggregate.clone();
+        newer_sample.sampled_at_ms += 1;
+        assert_eq!(original, identity.upload_fingerprint(&newer_sample));
+
+        let mut alternatives = Vec::new();
+        let mut changed = aggregate.clone();
+        changed.local_day = "2026-12-24".to_string();
+        alternatives.push(changed);
+        let mut changed = aggregate.clone();
+        changed.total_tokens += 1;
+        alternatives.push(changed);
+        let mut changed = aggregate.clone();
+        changed.estimated_cost_micro_usd += 1;
+        alternatives.push(changed);
+        let mut changed = aggregate.clone();
+        changed.pricing_version.push_str("-updated");
+        alternatives.push(changed);
+        let mut changed = aggregate.clone();
+        changed.app_version.push_str("-updated");
+        alternatives.push(changed);
+        let mut changed = aggregate.clone();
+        changed.usage_digest = Some("cd".repeat(32));
+        alternatives.push(changed);
+        let mut changed = aggregate.clone();
+        changed.usage_digest = None;
+        alternatives.push(changed);
+        for changed in alternatives {
+            assert_ne!(original, identity.upload_fingerprint(&changed));
+        }
+        let other = RankingDeviceIdentity {
+            device_id: "550e8400-e29b-41d4-a716-446655440001".to_string(),
+        };
+        assert_ne!(original, other.upload_fingerprint(&aggregate));
+    }
+
+    #[test]
+    fn cost_only_upload_body_omits_digest_and_has_no_detail_fields() {
+        let identity = RankingDeviceIdentity {
+            device_id: "550e8400-e29b-41d4-a716-446655440000".to_string(),
+        };
+        let mut aggregate = aggregate();
+        aggregate.total_tokens = 0;
+        aggregate.usage_digest = None;
+        let body = DailyUsageUploadBody {
+            content: DailyUsageFingerprintBody::new(&aggregate, &identity),
+            sampled_at_ms: aggregate.sampled_at_ms,
+        };
+        let serialized = serde_json::to_value(body).unwrap();
+        assert!(serialized.get("usage_digest").is_none());
+        let mut keys: Vec<&str> = serialized
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        keys.sort_unstable();
+        assert_eq!(
+            keys,
+            [
+                "app_version",
+                "device_id",
+                "estimated_cost_micro_usd",
+                "local_day",
+                "pricing_version",
+                "sampled_at_ms",
+                "total_tokens"
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn invalid_sync_metadata_is_rejected_before_network_access() {
+        let client = ZopcClient::new("http://127.0.0.1:1").unwrap();
+        let identity = RankingDeviceIdentity {
+            device_id: "550e8400-e29b-41d4-a716-446655440000".to_string(),
+        };
+        let mut usage = aggregate();
+        usage.sampled_at_ms = 0;
+        assert!(matches!(
+            client.upload_daily_usage(&usage, &identity, "unused").await,
+            Err(ZopcError::Configuration(_))
+        ));
+        usage.sampled_at_ms = 1;
+        for invalid in [None, Some("ab".to_string()), Some("AB".repeat(32))] {
+            usage.usage_digest = invalid;
+            assert!(matches!(
+                client.upload_daily_usage(&usage, &identity, "unused").await,
+                Err(ZopcError::Configuration(_))
+            ));
+        }
+    }
 }

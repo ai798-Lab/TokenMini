@@ -1,6 +1,6 @@
 [package]
 name = "tokenmini-desktop"
-version = "0.18.3"
+version = "0.18.4"
 description = "TokenMini desktop monitor & ZOPC leaderboard shell"
 authors = ["TokenMini Contributors"]
 edition = "2021"

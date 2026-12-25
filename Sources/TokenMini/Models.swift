@@ -271,6 +271,18 @@ struct ModelPricing: Sendable, Codable {
     var fullRequestThreshold: Int? = nil
     var fullRequestInputMultiplier: Double = 1
     var fullRequestOutputMultiplier: Double = 1
+    // 多档整单计价。每档用绝对单价，缓存命中价不一定和输入价同比变化。
+    struct PromptTier: Sendable, Codable {
+        let above: Int
+        let input, output, read: Double
+    }
+    var promptTiers: [PromptTier]? = nil
+
+    func promptTier(input: Int, cacheWrite: Int, cacheRead: Int) -> PromptTier? {
+        guard let promptTiers else { return nil }
+        let length = Double(max(0, input)) + Double(max(0, cacheWrite)) + Double(max(0, cacheRead))
+        return promptTiers.last { length > Double($0.above) }
+    }
 
     static let tierThreshold = 200_000
 
@@ -291,6 +303,12 @@ struct ModelPricing: Sendable, Codable {
         }
         let safeInput = max(input, 0), safeOutput = max(output, 0)
         let safeWrite = max(cacheWrite, 0), safeRead = max(cacheRead, 0)
+        if let tier = promptTier(input: safeInput, cacheWrite: safeWrite, cacheRead: safeRead) {
+            return CostBreakdown(input: Double(safeInput) * tier.input / 1e6,
+                                 output: Double(safeOutput) * tier.output / 1e6,
+                                 cacheWrite: Double(safeWrite) * tier.input / 1e6,
+                                 cacheRead: Double(safeRead) * tier.read / 1e6)
+        }
         // cacheWrite 是 5m+1h 总量;1h 明细缺失(老版本 JSONL)时全部按 5m 价
         let write1h = min(max(cacheWrite1h, 0), safeWrite)
         let write5m = safeWrite - write1h
@@ -308,10 +326,11 @@ struct ModelPricing: Sendable, Codable {
     }
 
     /// 缓存读若按满价输入计,与实际缓存读价之差 = 缓存省下的钱(美元)
-    func cacheSaved(cacheRead: Int) -> Double {
+    func cacheSaved(cacheRead: Int, input: Int = 0, cacheWrite: Int = 0) -> Double {
         guard cacheRead > 0 else { return 0 }
-        let full = Double(cacheRead) * inputPerMTok / 1_000_000
-        let actual = Double(cacheRead) * cacheReadPerMTok / 1_000_000
+        let tier = promptTier(input: input, cacheWrite: cacheWrite, cacheRead: cacheRead)
+        let full = Double(cacheRead) * (tier?.input ?? inputPerMTok) / 1_000_000
+        let actual = Double(cacheRead) * (tier?.read ?? cacheReadPerMTok) / 1_000_000
         return max(0, full - actual)
     }
 }
@@ -667,6 +686,15 @@ struct RankingDailyAggregate: Codable, Sendable, Equatable {
     let estimatedCostMicroUSD: Int64
     let pricingVersion: String
     let appVersion: String
+    var usageDigest: String?
+    var deviceID: String?
+    var sampledAtMs: Int64?
+
+    // 扫描时间只用于判断乱序，不能导致未变化的历史日反复上报。
+    var uploadFingerprint: String {
+        [deviceID ?? "", appVersion, pricingVersion, String(totalTokens),
+         String(estimatedCostMicroUSD), usageDigest ?? ""].joined(separator: ":")
+    }
 
     enum CodingKeys: String, CodingKey {
         case localDay = "local_day"
@@ -674,6 +702,9 @@ struct RankingDailyAggregate: Codable, Sendable, Equatable {
         case estimatedCostMicroUSD = "estimated_cost_micro_usd"
         case pricingVersion = "pricing_version"
         case appVersion = "app_version"
+        case deviceID = "device_id"
+        case sampledAtMs = "sampled_at_ms"
+        case usageDigest = "usage_digest"
     }
 }
 
