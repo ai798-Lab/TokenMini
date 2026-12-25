@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.4 (37)
+
+- Combine daily leaderboard totals from computers signed in to the same ZOPC account. Update and open the app on every device. Dashboards remain local. Identical full-day records count once, but partial overlaps may still count twice.
+- Include a ranking-specific random installation ID, scan time and usage digest in daily reports. See the [privacy policy](https://tokenmini.cc/privacy/) for details.
+- Read local Kimi Code usage on Windows and apply any of eight themes across the popover, dashboard and leaderboard.
+- Update pricing and aliases for Claude Opus 5.6, Claude Sonnet 5.6, Gemini Helium, Kimi K3.2 Flash, Tencent HY and Hunyuan, and ByteDance Seed. Apply Seed 2.0 tiers per request. Keep token counts visible on Mac when TRAE Work session totals cannot establish the applicable tier.
+
 ## 0.18.3 (36)
 
 - Skip empty daily reports on macOS and Windows so they cannot overwrite existing leaderboard totals. On macOS, wait for the first scan and refresh rankings after syncing.

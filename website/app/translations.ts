@@ -1,16 +1,16 @@
 export const english = {
   "本版更新": "What’s new",
   "在 GitHub 查看发布说明": "View release notes on GitHub",
-  "先扫描用量，再同步排行榜": "Rankings wait for the first scan",
-  "加入排行后，每次启动都会先扫描本机用量，再同步，避免空记录覆盖当天的用量。同步成功后，应用会刷新榜单和个人排名。": "If you’ve joined the leaderboard, TokenMini scans your usage at startup before syncing. This keeps empty reports from erasing today’s totals. After a successful sync, it reloads the board and your rank.",
-  "更快切换时间范围和筛选条件": "Faster date and filter changes",
-  "重启后，应用会跳过 Claude Code 等工具中未变动的日志。近 30 天用量和最近的筛选结果会暂存，方便来回切换。已选标签也会跟随主题。": "After a restart, TokenMini reuses scan results for unchanged logs from tools like Claude Code. It also reuses calculations for the last 30 days and recent filters. Selected filters now match your theme.",
-  "同步时跳过空记录": "Empty days no longer overwrite totals",
-  "如果某天的 Token 用量和预估费用都为零，TokenMini 会跳过这一天。即使从另一台电脑同步，榜上已有的当天用量也不会被零值覆盖。": "TokenMini skips days when both usage and estimated cost are zero. An empty report from another computer can no longer replace the totals already on the leaderboard.",
+  "多台电脑的用量合并看": "Combined usage across computers",
+  "在每台电脑上升级并打开 TokenMini，登录同一 ZOPC 账号。榜单会合并本周、本月能读取的每日用量，通常每 15 分钟更新一次。监控台仍只显示本机。": "Update and open TokenMini on each computer and sign in to the same ZOPC account. Rankings combine daily totals for this week and month and usually refresh every 15 minutes. The dashboard shows local usage.",
+  "哪些记录会重复计算？": "How duplicate records are counted",
+  "整日记录相同只计一次，部分重叠仍可能重复。某天收到新版上报后，旧版对这天的上报会被忽略。": "Identical full-day records count once. Partial overlaps may count twice. Once the new version reports a day, older versions’ reports for that day are ignored.",
+  "Kimi Code 和 8 套主题": "Kimi Code and eight themes",
+  "Windows 版能读取本机 Kimi Code 的用量记录。在浮窗、中控台或排行榜切换主题，其他窗口也会跟着变。": "TokenMini now reads local Kimi Code usage on Windows. Choose a theme in the popover, dashboard or leaderboard to apply it to all three windows.",
   "如何升级": "How to upgrade",
-  "在 0.18.2 中，右键点击托盘图标，选择「检查更新」，再点「立即更新」下载安装包。0.18.1 用户请从本页下载。核对校验值后，运行安装包即可升级。": "On 0.18.2, right-click the tray icon, choose Check for updates, then select Update now to download the installer. On 0.18.1, download it from this page. Verify the checksum and run the installer.",
+  "0.18.2 及以上版本可右键点击托盘图标，选择「检查更新」。更早版本请从本页下载。核对校验值后，运行安装包即可升级。": "On 0.18.2 or later, right-click the tray icon and choose Check for updates. For older versions, download the installer here. Verify the checksum and run the installer.",
   "更多模型支持费用估算": "Cost estimates for more models",
-  "两端都能估算 Gemini Helium、DeepSeek V4.1 Flash 1214、MiniMax M3.1 Flash 和 Codex Auto Review 的费用。Antigravity 记录里的模型名缺失或只是占位符时，应用会尝试根据同一会话中的其他记录推断。": "Both apps now estimate costs for Gemini Helium, DeepSeek V4.1 Flash 1214, MiniMax M3.1 Flash and Codex Auto Review. When an Antigravity entry has a missing or placeholder model name, TokenMini tries to infer it from other entries in that session.",
+  "两端更新了 Claude Opus 5.6、Sonnet 5.6、Kimi K3.2 Flash、腾讯 HY 和混元、字节 Seed 的计价。Seed 2.0 按单次输入长度分档。Mac 版遇到无法确定档位的 TRAE Work 会话合计时，仍会保留 Token 数。": "Updated estimates cover Claude Opus 5.6, Sonnet 5.6, Kimi K3.2 Flash, Tencent HY and Hunyuan, and ByteDance Seed. Seed 2.0 pricing depends on input length per request. On Mac, token counts remain visible when TRAE Work totals leave the price tier unclear.",
   "加入排行榜后，TokenMini 会同步每日用量和预估费用汇总。昵称和头像按你的隐私设置展示。": "If you join the rankings, TokenMini syncs daily token totals and estimated costs. Your privacy settings control how your name and avatar appear.",
   "每一枚，都有迹可循。": "Every token, accounted for.",
   "两端都能按产品和模型查看本地用量与预估费用。macOS 版目录收录 114 款产品，其中 11 项可读取本机记录。Windows 版支持 Claude Code、Codex CLI、Gemini CLI、Antigravity 和 Kimi Code。": "Both apps break down local usage and estimated costs by product and model. The macOS directory lists 114 products, including 11 with local readers. Windows supports Claude Code, Codex CLI, Gemini CLI, Antigravity and Kimi Code.",
@@ -83,6 +83,8 @@ export const english = {
   "登录时使用的账号信息、昵称和你选择的头像。旧版 Google 登录使用 Google 账号标识、邮箱和昵称。": "Your sign-in details, display name and chosen avatar. Legacy Google sign-in uses your Google account ID, email address and display name.",
   "你选择的个人资料显示方式，包括昵称打码设置。": "Your profile visibility preference, including display-name masking.",
   "上海时区每日 Token 总量、API 等价费用汇总、价格表版本和 TokenMini 版本。": "Daily token totals and API-equivalent cost totals in the Shanghai time zone, the pricing-table version, and your TokenMini version.",
+  "从 0.18.4 起，日汇总还包含排行榜专用的随机安装标识、扫描时间和当天用量的摘要。摘要由每条用量的时间、工具类型和 Token 计数在本机生成。仅有费用、没有 Token 的日期不含摘要。安装标识与可选的产品统计相互独立，退出登录后保留在本机。": "Starting with 0.18.4, daily summaries also include a random installation ID specific to rankings, the scan time and a digest of the day’s usage. TokenMini generates the digest locally from each record’s timestamp, tool type and token counts. Days with costs but no tokens have no digest. The ranking ID is separate from optional analytics and stays on your device after sign-out.",
+  "服务端按账号和日期对标识与摘要分别做不可逆转换，用于更新同一设备的累计值、合并不同设备和识别整日相同的用量记录。榜单不展示安装标识和摘要。设备之间不会互传本地记录。": "The server applies a one-way transformation to the ID and digest separately for each account and date. This lets it update totals for one device, combine totals across devices and identify identical full-day records. The leaderboard never displays the ID or digest. Devices do not exchange local records.",
   "加入时间、退出时间、最后同步时间和必要的安全审计记录。": "Join, leave, and last-sync timestamps, plus necessary security audit records.",
   "桌面端登录令牌保存在 macOS 钥匙串或 Windows 凭据管理器。退出排行会停止同步并清除本机排行登录凭据，不影响本地监控。": "Desktop sign-in tokens are stored in macOS Keychain or Windows Credential Manager. Leaving the rankings stops syncing and clears local ranking credentials. Local monitoring continues.",
   "在 macOS 上，主动开启 Claude 额度时，TokenMini 使用本机已有授权查询 Anthropic。主动开启 DeepSeek 官方余额和模型查询时，TokenMini 向 DeepSeek 查询。TRAE Work 用量需先授权再手动同步。": "On macOS, optional Claude quota checks use your existing local authorization to query Anthropic. Enabling DeepSeek balance and model lookups queries DeepSeek. TRAE Work usage is synced only when you authorize it and request a sync.",
@@ -133,6 +135,6 @@ export const english = {
   "本地优先": "LOCAL FIRST",
   "经典": "CLASSIC",
   "TOKENMINI 社区": "TOKENMINI COMMUNITY",
-  "隐私 · 2026-12-21": "PRIVACY · 2026-12-21"
+  "隐私 · 2026-12-25": "PRIVACY · 2026-12-25"
 } as const;
 export type TranslationKey = keyof typeof english;

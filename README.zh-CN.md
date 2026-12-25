@@ -19,8 +19,8 @@
   </p>
 
   <p>
-    <a href="https://download.tokenmini.cc/releases/v0.18.3/TokenMini-0.18.3.dmg"><strong>下载 macOS 版</strong></a>
-    · <a href="https://download.tokenmini.cc/releases/v0.18.3/TokenMini_0.18.3_x64-setup.exe"><strong>下载 Windows 版</strong></a>
+    <a href="https://download.tokenmini.cc/releases/v0.18.4/TokenMini-0.18.4.dmg"><strong>下载 macOS 版</strong></a>
+    · <a href="https://download.tokenmini.cc/releases/v0.18.4/TokenMini_0.18.4_x64-setup.exe"><strong>下载 Windows 版</strong></a>
     · <a href="#下载与要求">校验安装包</a>
     · <a href="https://tokenmini.cc/zh/">官网</a>
     · <a href="#产品图集">产品图集</a>
@@ -31,11 +31,11 @@
 ![TokenMini 品牌主视觉](website/public/brand/hero.png)
 
 > [!IMPORTANT]
-> **[TokenMini 0.18.3（Build 36）](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.3)** 修复了排行榜用量可能被空记录覆盖的问题，新增多款模型的费用估算。
+> **[TokenMini 0.18.4（Build 37）](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.4)** 支持在榜单上合并多台电脑的用量，监控台仍只显示本机。
 >
-> - **macOS** · 启动后先扫描本机记录，再同步排行榜。应用会复用未变动日志的扫描结果，加快时间范围和筛选条件的切换。已选标签会随主题改变样式。
-> - **Windows** · 同步排行榜时跳过 Token 用量和费用均为零的日期。0.18.2 用户可右键点击托盘图标检查更新，0.18.1 用户请手动下载安装包。
-> - **两端** · 支持估算 Gemini Helium、DeepSeek V4.1 Flash 1214、MiniMax M3.1 Flash 和 Codex Auto Review 的费用。Antigravity 记录缺少模型名时，会尝试从同一会话的其他记录推断。
+> - **消耗排行** · 在每台电脑上升级并打开 TokenMini，登录同一 ZOPC 账号。榜单通常每 15 分钟更新一次。
+> - **Windows** · 新增对本机 Kimi Code 用量记录的支持。可在浮窗、中控台或排行榜选择 8 套主题，三个窗口同步切换。
+> - **费用估算** · 两端更新了 Claude Opus 5.6、Sonnet 5.6、Gemini Helium、Kimi K3.2 Flash、腾讯 HY 和混元、字节 Seed 的计价或别名。Seed 2.0 按单次输入长度分档。
 
 ## 为什么是 TokenMini
 
@@ -46,7 +46,7 @@
 | **系统监控（macOS）** | 在菜单栏查看 CPU、内存、网络、磁盘、电池、温度、风扇和高占用进程。 |
 | **账户额度（macOS）** | 连接支持的账户或打开额度文件，查看共享额度、模型专属额度、余额与重置时间。 |
 
-Windows 版读取本机的 Claude Code、Codex、Antigravity 和 Gemini CLI 用量记录，可查看近 14 天趋势并切换人民币或美元。macOS 版可在「一眼看懂」模式下快速查看额度、费用与系统负载，切换到分析模式可查看模型和项目明细。
+Windows 版读取本机的 Claude Code、Codex、Antigravity、Gemini CLI 和 Kimi Code 用量记录，可查看近 14 天趋势并切换人民币或美元。macOS 版可在「一眼看懂」模式下快速查看额度、费用与系统负载，切换到分析模式可查看模型和项目明细。
 
 ## 产品图集
 
@@ -109,13 +109,13 @@ Windows 版读取本机的 Claude Code、Codex、Antigravity 和 Gemini CLI 用�
 
 | 系统 | 安装包 | SHA-256 | 签名 |
 | --- | --- | --- | --- |
-| macOS 14 及以上 · Apple Silicon | [下载 DMG](https://download.tokenmini.cc/releases/v0.18.3/TokenMini-0.18.3.dmg) | [DMG 校验值](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.3/TokenMini-0.18.3.dmg.sha256) | Developer ID 签名，已通过 Apple 公证 |
-| Windows x64 | [下载 EXE](https://download.tokenmini.cc/releases/v0.18.3/TokenMini_0.18.3_x64-setup.exe) | [EXE 校验值](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.3/TokenMini_0.18.3_x64-setup.exe.sha256) | 未签名 |
+| macOS 14 及以上 · Apple Silicon | [下载 DMG](https://download.tokenmini.cc/releases/v0.18.4/TokenMini-0.18.4.dmg) | [DMG 校验值](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.4/TokenMini-0.18.4.dmg.sha256) | Developer ID 签名，已通过 Apple 公证 |
+| Windows x64 | [下载 EXE](https://download.tokenmini.cc/releases/v0.18.4/TokenMini_0.18.4_x64-setup.exe) | [EXE 校验值](https://github.com/ai798-Lab/TokenMini/releases/download/v0.18.4/TokenMini_0.18.4_x64-setup.exe.sha256) | 未签名 |
 
-从上表或 [GitHub Releases](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.3) 下载安装包。在下载目录执行对应命令，将结果与表中的 SHA-256 校验值逐位核对（不区分大小写）。若不一致，请勿打开文件。
+从上表或 [GitHub Releases](https://github.com/ai798-Lab/TokenMini/releases/tag/v0.18.4) 下载安装包。在下载目录执行对应命令，将结果与表中的 SHA-256 校验值逐位核对（不区分大小写）。若不一致，请勿打开文件。
 
-- **macOS** · 在终端执行 `shasum -a 256 TokenMini-0.18.3.dmg`。校验通过后打开 DMG，将 `TokenMini.app` 拖入「应用程序」并启动。后续可通过 Sparkle 获取已签名更新。
-- **Windows** · 在 PowerShell 执行 `Get-FileHash .\TokenMini_0.18.3_x64-setup.exe -Algorithm SHA256`。校验通过后运行 EXE，选择简体中文或英文安装。如果正在使用 Windows 版 TokenMini 0.18.1，请手动下载并运行 0.18.3 安装包，覆盖升级。
+- **macOS** · 在终端执行 `shasum -a 256 TokenMini-0.18.4.dmg`。校验通过后打开 DMG，将 `TokenMini.app` 拖入「应用程序」并启动。后续可通过 Sparkle 获取已签名更新。
+- **Windows** · 在 PowerShell 执行 `Get-FileHash .\TokenMini_0.18.4_x64-setup.exe -Algorithm SHA256`。校验通过后运行 EXE，选择简体中文或英文安装。如果正在使用 Windows 版 TokenMini 0.18.1，请手动下载并运行 0.18.4 安装包，覆盖升级。
 
 从 0.18.2 起，Windows 版在启动时及运行期间每 6 小时检查更新。你也可以右键点击托盘图标，选择「检查更新」。发现新版后，点击浮窗、中控台或排行榜顶部的「立即更新」，即可在浏览器中下载安装包。校验通过后自行运行安装程序完成升级。
 
@@ -128,7 +128,7 @@ Windows 版读取本机的 Claude Code、Codex、Antigravity 和 Gemini CLI 用�
 
 在 TokenMini 中登录 ZOPC 后会自动加入排行，默认公开昵称、头像和 ID。开启打码后仍会同步每日汇总，退出排行即可停止同步。汇总包含日期、Token 总量、预估费用、应用版本和价格表版本。两端均会自动同步本月和本周的日汇总，覆盖跨月周。加入排行后，Windows 版在运行期间每 15 分钟检查一次，发送尚未同步或有变化的日汇总。会话正文、提示词和项目路径保留在本机。
 
-从 0.18.4 起，日汇总会附带排行榜专用的随机安装标识、扫描时间和用量摘要。使用多台电脑时，请全部升级并各打开一次，让每台电脑补传本地仍可读取的记录。榜单按账号汇总，监控台只显示本机。某天收到新版上报后，服务端会忽略旧版对这一天的上报。整日明细相同的两份用量只计一次，部分重叠的记录仍可能重复。
+从 0.18.4 起，日汇总会附带排行榜专用的随机安装标识、扫描时间和用量摘要。仅有费用、没有 Token 的日期不含摘要。使用多台电脑时，请全部升级并各打开一次，让每台电脑补传本地仍可读取的记录。榜单按账号汇总，监控台只显示本机。某天收到新版上报后，服务端会忽略旧版对这一天的上报。整日明细相同的两份用量只计一次，部分重叠的记录仍可能重复。
 
 macOS 版联网获取签名模型价格表与应用更新，也可按需查询服务商额度、手动同步 TRAE Work 或安装 Skill。macOS 产品统计需配置接收服务并获得用户同意。Windows 版使用内置价格表，并从 `tokenmini.cc/release.json` 读取版本清单以检查更新。详见[隐私说明](PRIVACY.md)与[安全策略](SECURITY.md)。
 
@@ -140,7 +140,7 @@ Windows 版的 Rust 测试、界面构建和打包步骤见 [Tauri 2 项目](des
 
 ```bash
 ./scripts/test.sh
-./scripts/build.sh 0.18.3 36
+./scripts/build.sh 0.18.4 37
 open dist/TokenMini.app
 ```
 

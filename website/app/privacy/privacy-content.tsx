@@ -16,6 +16,8 @@ const getRankingData = (t: ReturnType<typeof useLanguage>["t"]) => [
   t("登录时使用的账号信息、昵称和你选择的头像。旧版 Google 登录使用 Google 账号标识、邮箱和昵称。"),
   t("你选择的个人资料显示方式，包括昵称打码设置。"),
   t("上海时区每日 Token 总量、API 等价费用汇总、价格表版本和 TokenMini 版本。"),
+  t("从 0.18.4 起，日汇总还包含排行榜专用的随机安装标识、扫描时间和当天用量的摘要。摘要由每条用量的时间、工具类型和 Token 计数在本机生成。仅有费用、没有 Token 的日期不含摘要。安装标识与可选的产品统计相互独立，退出登录后保留在本机。"),
+  t("服务端按账号和日期对标识与摘要分别做不可逆转换，用于更新同一设备的累计值、合并不同设备和识别整日相同的用量记录。榜单不展示安装标识和摘要。设备之间不会互传本地记录。"),
   t("加入时间、退出时间、最后同步时间和必要的安全审计记录。"),
 ];
 
@@ -33,7 +35,7 @@ export default function PrivacyPage() {
 
       <article className="policy-shell shell">
         <header className="policy-heading">
-          <p className="eyebrow">{t("隐私 · 2026-12-21")}</p>
+          <p className="eyebrow">{t("隐私 · 2026-12-25")}</p>
           <h1>{t("隐私说明")}</h1>
           <p>{t("TokenMini 是支持 macOS 与 Windows 的开源应用。本地监控无需账号，默认不发送产品统计、广告追踪数据或自动崩溃报告。")}</p>
         </header>

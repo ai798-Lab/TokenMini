@@ -6,7 +6,7 @@ TokenMini 是支持 macOS 和 Windows 的开源应用。无需登录即可在本
 
 ## 本地读取的数据
 
-TokenMini 只读访问支持的本机用量记录，在本机按产品和模型汇总。两端均可读取 Claude Code 和 Codex 的用量记录。Windows 版还支持 Antigravity 和 Gemini CLI。
+TokenMini 只读访问支持的本机用量记录，在本机按产品和模型汇总。两端均可读取 Claude Code 和 Codex 的用量记录。Windows 版还支持 Antigravity、Gemini CLI 和 Kimi Code。
 
 macOS 版还会根据使用的功能处理以下数据。
 

@@ -1,6 +1,6 @@
 export const sourceUrl = "https://github.com/ai798-Lab/TokenMini";
-export const publicVersion = "0.18.3";
-export const publicBuild = 36;
+export const publicVersion = "0.18.4";
+export const publicBuild = 37;
 const downloadBase = `https://download.tokenmini.cc/releases/v${publicVersion}`;
 const windowsFile = `TokenMini_${publicVersion}_x64-setup.exe`;
 export const releaseUrl = `${downloadBase}/TokenMini-${publicVersion}.dmg`;

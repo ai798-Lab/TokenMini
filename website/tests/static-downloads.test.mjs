@@ -34,6 +34,17 @@ test("the production release manifest and both Sparkle feeds agree", async () =>
 });
 
 for (const locale of ["", "zh/"]) {
+  test(`static /${locale}privacy/ describes local and synced ranking data`, async () => {
+    const policy = await read(locale + "privacy/index.html");
+    assert.match(policy, /Kimi Code/);
+    const disclosures = locale
+      ? ["随机安装标识", "扫描时间", "摘要", "退出登录后保留在本机"]
+      : ["random installation ID", "scan time", "digest", "after sign-out"];
+    for (const disclosure of disclosures) {
+      assert.ok(policy.includes(disclosure), disclosure);
+    }
+  });
+
   test(`static /${locale} offers both installers even without scripts`, async () => {
     const html = await read(locale + "index.html");
     const links = Array.from(html.matchAll(/<a [^>]*href="([^"]+)"/g), m => m[1]);
